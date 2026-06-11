@@ -1,0 +1,69 @@
+gemma4-e2b-v1.0 — File Manifest
+================================
+Updated: 2026-06-11
+
+ARCHIVE CONTENTS
+----------------
+gemma4-e2b-v1.0/
+├── install.sh                  Linux / macOS / Termux installer
+├── install.bat                 Windows installer
+├── MANIFEST.txt                This file
+├── README.md                   Main project documentation
+├── AGENTS.md                   Contributor guide for coding agents
+├── CONTRIBUTING.md             Contributor workflow
+├── SECURITY.md                 Local exposure and token guidance
+├── LICENSE                     Project license
+├── .gitignore                  Generated file ignore rules
+└── gemma4-e2b-app/
+    ├── server.py               FastAPI backend server
+    ├── ui.html                 Single-file chat frontend
+    ├── test_server.py          pytest test suite (148 tests)
+    ├── requirements.txt        Python dependencies
+    ├── README.md               Setup & usage documentation
+    ├── gemma4-e2b-tutorial.html  Interactive tutorial (standalone)
+    ├── patch-mobile-sidebar.py Maintenance helper for mobile sidebar UI
+    ├── patch-ui-stats.py       Maintenance helper for UI stats display
+    └── cli-tester/             Manual showcase and benchmark scripts
+
+INSTALL PATHS (defaults, overridable via GEMMA4_INSTALL_DIR env)
+-----------------------------------------------------------------
+Linux / macOS / WSL  →  ~/gemma4-e2b-app/
+Termux (Android)     →  ~/gemma4-e2b-app/   ($HOME = /data/data/com.termux/files/home)
+Windows              →  %USERPROFILE%\gemma4-e2b-app\
+
+QUICK START
+-----------
+Linux / macOS:
+  tar xzf gemma4-e2b-v1.0.tar.gz
+  cd gemma4-e2b-v1.0
+  bash install.sh
+  cd ~/gemma4-e2b-app && bash start.sh
+
+Termux (OnePlus 13):
+  tar xzf gemma4-e2b-v1.0.tar.gz
+  cd gemma4-e2b-v1.0
+  bash install.sh
+  # (in separate Termux session) ollama run hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0
+  cd ~/gemma4-e2b-app && bash start.sh
+
+Windows:
+  Unzip gemma4-e2b-v1.0.zip
+  Double-click install.bat
+  Edit %USERPROFILE%\gemma4-e2b-app\start.bat and run it
+
+DEPENDENCIES (auto-installed by installer)
+------------------------------------------
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+httpx>=0.27.0
+python-multipart>=0.0.9
+Pillow>=10.0.0
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+
+TEST SUITE
+----------
+cd ~/gemma4-e2b-app
+pytest test_server.py -v          # full suite (148 tests, no model needed)
+pytest test_server.py -k "audio"  # filter group
+pytest test_server.py --tb=short  # compact output

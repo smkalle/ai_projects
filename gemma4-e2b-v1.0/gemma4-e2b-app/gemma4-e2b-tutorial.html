@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemma 4 E2B · AI Engineer's Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c10;
+  --surface: #0d1117;
+  --surface2: #161b22;
+  --surface3: #21262d;
+  --border: #30363d;
+  --accent: #79c0ff;
+  --accent2: #56d364;
+  --accent3: #ff7b72;
+  --accent4: #d2a8ff;
+  --accent5: #ffa657;
+  --text: #e6edf3;
+  --text2: #8b949e;
+  --text3: #484f58;
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc04;
+  --google-red: #ea4335;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* GRID BG */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(121,192,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(121,192,255,0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events:none; z-index:0;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  position:fixed; top:0; left:0;
+  width:240px; height:100vh;
+  background: var(--surface);
+  border-right:1px solid var(--border);
+  overflow-y:auto; z-index:100;
+  padding: 24px 0;
+}
+#sidebar::-webkit-scrollbar { width:4px; }
+#sidebar::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.sidebar-logo {
+  padding: 0 20px 20px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:16px;
+}
+.sidebar-logo .model-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background: linear-gradient(135deg, #1a2332, #0d1117);
+  border:1px solid var(--google-blue);
+  border-radius:6px;
+  padding:6px 10px;
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px; color:var(--google-blue);
+  margin-bottom:8px;
+}
+.sidebar-logo h2 {
+  font-size:12px; color:var(--text2);
+  font-family:'Space Mono', monospace;
+  font-weight:400;
+}
+
+.nav-section {
+  padding: 0 12px;
+  margin-bottom:4px;
+}
+.nav-section-label {
+  font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+  color:var(--text3); padding:8px 8px 4px;
+  font-family:'JetBrains Mono', monospace;
+}
+.nav-item {
+  display:flex; align-items:center; gap:8px;
+  padding:7px 8px;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:13px; color:var(--text2);
+  transition:all .15s;
+  text-decoration:none;
+  border:none; background:none; width:100%; text-align:left;
+}
+.nav-item:hover { background:var(--surface2); color:var(--text); }
+.nav-item.active { background:rgba(121,192,255,.12); color:var(--accent); }
+.nav-item .step-num {
+  width:18px; height:18px; border-radius:50%;
+  background:var(--surface3); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-family:'JetBrains Mono', monospace;
+  flex-shrink:0; color:var(--text3);
+}
+.nav-item.active .step-num { background:var(--accent); color:#000; border-color:var(--accent); }
+.nav-item.done .step-num { background:var(--accent2); color:#000; border-color:var(--accent2); }
+
+/* ── MAIN ── */
+#main {
+  margin-left:240px;
+  min-height:100vh;
+  position:relative; z-index:1;
+}
+
+/* ── HERO ── */
+#hero {
+  background: linear-gradient(135deg, #0a1628 0%, #080c10 50%, #0d1117 100%);
+  border-bottom:1px solid var(--border);
+  padding:60px 48px 48px;
+  position:relative; overflow:hidden;
+}
+#hero::before {
+  content:'';
+  position:absolute; top:-100px; right:-100px;
+  width:500px; height:500px;
+  background: radial-gradient(circle, rgba(66,133,244,.08) 0%, transparent 70%);
+  pointer-events:none;
+}
+#hero::after {
+  content:'';
+  position:absolute; bottom:-50px; left:200px;
+  width:300px; height:300px;
+  background: radial-gradient(circle, rgba(86,211,100,.06) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+.hero-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(66,133,244,.1); border:1px solid rgba(66,133,244,.3);
+  border-radius:20px; padding:4px 14px;
+  font-size:12px; color:var(--google-blue);
+  font-family:'JetBrains Mono', monospace;
+  margin-bottom:20px;
+}
+.hero-tag span { width:6px; height:6px; border-radius:50%; background:var(--google-blue); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+#hero h1 {
+  font-size:48px; font-weight:800; line-height:1.1;
+  background: linear-gradient(135deg, #e6edf3 0%, #79c0ff 50%, #56d364 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:16px;
+}
+#hero .subtitle {
+  font-size:16px; color:var(--text2); max-width:600px; line-height:1.7;
+  font-family:'Space Mono', monospace; font-weight:400;
+}
+
+.hero-meta {
+  display:flex; gap:24px; margin-top:32px; flex-wrap:wrap;
+}
+.meta-chip {
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:8px 14px;
+  font-size:12px; font-family:'JetBrains Mono', monospace;
+}
+.meta-chip .dot { width:8px; height:8px; border-radius:50%; }
+.chip-blue .dot { background:var(--google-blue); }
+.chip-green .dot { background:var(--google-green); }
+.chip-yellow .dot { background:var(--google-yellow); }
+.chip-red .dot { background:var(--google-red); }
+.chip-purple .dot { background:var(--accent4); }
+
+/* ── SECTIONS ── */
+.section {
+  padding:40px 48px;
+  border-bottom:1px solid var(--border);
+  display:none;
+}
+.section.active { display:block; }
+
+.section-header {
+  display:flex; align-items:flex-start; gap:16px; margin-bottom:32px;
+}
+.section-num {
+  width:40px; height:40px; border-radius:10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent4));
+  display:flex; align-items:center; justify-content:center;
+  font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:600;
+  color:#000; flex-shrink:0; margin-top:4px;
+}
+.section-header h2 { font-size:28px; font-weight:800; margin-bottom:6px; }
+.section-header p { color:var(--text2); font-size:15px; }
+
+/* ── CARDS ── */
+.card-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+  gap:16px; margin:24px 0;
+}
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:20px;
+  transition:border-color .2s, transform .2s;
+}
+.card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.card-icon { font-size:24px; margin-bottom:12px; }
+.card h3 { font-size:14px; font-weight:700; margin-bottom:6px; }
+.card p { font-size:13px; color:var(--text2); line-height:1.5; }
+.card .badge {
+  display:inline-block; margin-top:10px;
+  background:rgba(121,192,255,.1); border:1px solid rgba(121,192,255,.3);
+  border-radius:4px; padding:2px 8px;
+  font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--accent);
+}
+
+/* ── CODE BLOCKS ── */
+.code-wrap {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; overflow:hidden; margin:20px 0;
+}
+.code-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px; background:var(--surface2);
+  border-bottom:1px solid var(--border);
+}
+.code-lang {
+  font-family:'JetBrains Mono', monospace; font-size:11px;
+  color:var(--text2); display:flex; align-items:center; gap:8px;
+}
+.code-lang .dot { width:8px; height:8px; border-radius:50%; }
+.lang-py .dot { background:#3572A5; }
+.lang-sh .dot { background:var(--accent2); }
+.lang-json .dot { background:var(--accent5); }
+.copy-btn {
+  background:var(--surface3); border:1px solid var(--border);
+  color:var(--text2); padding:4px 10px; border-radius:4px;
+  font-size:11px; cursor:pointer; font-family:'JetBrains Mono', monospace;
+  transition:all .2s;
+}
+.copy-btn:hover { background:var(--accent); color:#000; border-color:var(--accent); }
+.copy-btn.copied { background:var(--accent2); color:#000; border-color:var(--accent2); }
+
+pre {
+  padding:20px 20px;
+  overflow-x:auto; font-family:'JetBrains Mono', monospace;
+  font-size:13px; line-height:1.7; color:var(--text);
+}
+pre::-webkit-scrollbar { height:4px; }
+pre::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* Syntax highlight */
+.kw { color:var(--accent4); }
+.fn { color:var(--accent); }
+.st { color:var(--accent2); }
+.cm { color:var(--text3); font-style:italic; }
+.nu { color:var(--accent5); }
+.cl { color:var(--google-yellow); }
+.at { color:var(--accent3); }
+.im { color:var(--accent4); }
+
+/* ── ALERTS ── */
+.alert {
+  display:flex; gap:12px;
+  border-radius:8px; padding:14px 16px; margin:16px 0;
+  font-size:14px; line-height:1.5;
+}
+.alert-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+.alert.info { background:rgba(121,192,255,.08); border:1px solid rgba(121,192,255,.25); }
+.alert.success { background:rgba(86,211,100,.08); border:1px solid rgba(86,211,100,.25); }
+.alert.warn { background:rgba(255,166,87,.08); border:1px solid rgba(255,166,87,.25); }
+.alert.danger { background:rgba(255,123,114,.08); border:1px solid rgba(255,123,114,.25); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x:auto; margin:20px 0; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { background:var(--surface2); }
+th { padding:10px 14px; text-align:left; font-weight:600;
+     border-bottom:2px solid var(--border); white-space:nowrap;
+     font-family:'JetBrains Mono', monospace; font-size:11px;
+     letter-spacing:.5px; color:var(--text2); }
+td { padding:9px 14px; border-bottom:1px solid var(--border); color:var(--text); }
+tr:hover td { background:rgba(255,255,255,.02); }
+.td-good { color:var(--accent2); font-family:'JetBrains Mono',monospace; }
+.td-mid  { color:var(--accent5); font-family:'JetBrains Mono',monospace; }
+.td-low  { color:var(--accent3); font-family:'JetBrains Mono',monospace; }
+.td-mono { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); }
+
+/* ── STEP LIST ── */
+.steps { counter-reset:step; list-style:none; margin:20px 0; }
+.steps li {
+  counter-increment:step;
+  display:flex; gap:16px; margin-bottom:20px; position:relative;
+}
+.steps li::before {
+  content:counter(step);
+  width:28px; height:28px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent4));
+  color:#000; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px;
+}
+.step-content h4 { font-size:15px; font-weight:700; margin-bottom:4px; }
+.step-content p { font-size:14px; color:var(--text2); }
+
+/* ── INLINE CODE ── */
+code {
+  font-family:'JetBrains Mono', monospace; font-size:12px;
+  background:rgba(121,192,255,.1); color:var(--accent);
+  padding:1px 6px; border-radius:4px;
+}
+
+/* ── BENCHMARK BARS ── */
+.bench-item { margin:12px 0; }
+.bench-label { display:flex; justify-content:space-between; margin-bottom:4px; }
+.bench-label span { font-size:13px; }
+.bench-label .bench-val { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); }
+.bench-bar-bg { background:var(--surface3); border-radius:4px; height:8px; overflow:hidden; }
+.bench-bar { height:100%; border-radius:4px; transition:width 1s ease; }
+
+/* ── TABS ── */
+.tabs { display:flex; gap:4px; margin-bottom:20px; flex-wrap:wrap; }
+.tab-btn {
+  padding:7px 16px; border-radius:6px;
+  background:var(--surface); border:1px solid var(--border);
+  color:var(--text2); cursor:pointer; font-size:13px; font-weight:600;
+  transition:all .2s;
+}
+.tab-btn:hover { border-color:var(--accent); color:var(--accent); }
+.tab-btn.active { background:rgba(121,192,255,.12); border-color:var(--accent); color:var(--accent); }
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+
+/* ── PROGRESS ── */
+.progress-bar {
+  height:3px; background:var(--surface3);
+  border-bottom:1px solid var(--border);
+  position:fixed; top:0; left:240px; right:0; z-index:200;
+}
+.progress-fill {
+  height:100%;
+  background: linear-gradient(90deg, var(--google-blue), var(--google-green), var(--accent4));
+  width:0%; transition:width .3s;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:24px 48px; border-top:1px solid var(--border);
+  background:var(--surface);
+}
+.nav-btn {
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:10px 20px; border-radius:8px;
+  cursor:pointer; font-size:14px; font-weight:600;
+  transition:all .2s; font-family:'Syne', sans-serif;
+}
+.nav-btn:hover { border-color:var(--accent); color:var(--accent); }
+.nav-btn:disabled { opacity:.3; cursor:not-allowed; }
+.nav-btn.primary { background:var(--accent); color:#000; border-color:var(--accent); }
+.nav-btn.primary:hover { background:#5ba5e8; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px) {
+  #sidebar { display:none; }
+  #main { margin-left:0; }
+  .progress-bar { left:0; }
+  .section { padding:24px 20px; }
+  #hero { padding:32px 20px; }
+  #hero h1 { font-size:32px; }
+  .bottom-nav { padding:16px 20px; }
+}
+
+/* ── FEATURE FLAG GRID ── */
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:12px; margin:20px 0; }
+.feature-item {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:16px;
+  display:flex; gap:12px; align-items:flex-start;
+}
+.feature-item .fi-icon {
+  width:36px; height:36px; border-radius:8px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px;
+}
+.fi-blue .fi-icon { background:rgba(66,133,244,.15); }
+.fi-green .fi-icon { background:rgba(52,168,83,.15); }
+.fi-yellow .fi-icon { background:rgba(251,188,4,.15); }
+.fi-red .fi-icon { background:rgba(234,67,53,.15); }
+.fi-purple .fi-icon { background:rgba(210,168,255,.15); }
+.feature-item h4 { font-size:13px; font-weight:700; margin-bottom:2px; }
+.feature-item p { font-size:12px; color:var(--text2); }
+
+/* ── ARCH DIAGRAM ── */
+.arch-diagram {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:24px; margin:20px 0;
+  font-family:'JetBrains Mono', monospace; font-size:12px;
+}
+.arch-row { display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; }
+.arch-box {
+  padding:6px 14px; border-radius:6px; white-space:nowrap;
+  font-size:11px; font-weight:600;
+}
+.arch-arrow { color:var(--text3); font-size:16px; }
+.ab-blue { background:rgba(66,133,244,.2); border:1px solid rgba(66,133,244,.4); color:var(--google-blue); }
+.ab-green { background:rgba(52,168,83,.2); border:1px solid rgba(52,168,83,.4); color:var(--google-green); }
+.ab-yellow { background:rgba(251,188,4,.2); border:1px solid rgba(251,188,4,.4); color:var(--google-yellow); }
+.ab-purple { background:rgba(210,168,255,.2); border:1px solid rgba(210,168,255,.4); color:var(--accent4); }
+.ab-orange { background:rgba(255,166,87,.2); border:1px solid rgba(255,166,87,.4); color:var(--accent5); }
+.ab-gray { background:var(--surface2); border:1px solid var(--border); color:var(--text2); }
+
+/* ── CALLOUT ── */
+.callout {
+  border-left:3px solid var(--accent); background:rgba(121,192,255,.05);
+  padding:14px 18px; border-radius:0 8px 8px 0; margin:16px 0;
+  font-size:14px;
+}
+.callout strong { color:var(--accent); }
+
+h3.sub { font-size:17px; font-weight:700; margin:28px 0 12px; color:var(--text); }
+h4.sub2 { font-size:14px; font-weight:600; margin:20px 0 8px; color:var(--accent); }
+
+.pill {
+  display:inline-block; padding:2px 8px; border-radius:20px;
+  font-size:11px; font-family:'JetBrains Mono',monospace; font-weight:600;
+}
+.pill-blue { background:rgba(66,133,244,.15); color:var(--google-blue); }
+.pill-green { background:rgba(86,211,100,.15); color:var(--accent2); }
+.pill-orange { background:rgba(255,166,87,.15); color:var(--accent5); }
+.pill-purple { background:rgba(210,168,255,.15); color:var(--accent4); }
+.pill-red { background:rgba(255,123,114,.15); color:var(--accent3); }
+
+/* ── QUIZ ── */
+.quiz-question { margin:20px 0; }
+.quiz-question p { font-size:15px; font-weight:600; margin-bottom:12px; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:10px 16px;
+  cursor:pointer; font-size:14px; transition:all .2s;
+}
+.quiz-opt:hover { border-color:var(--accent); }
+.quiz-opt.correct { background:rgba(86,211,100,.1); border-color:var(--accent2); color:var(--accent2); }
+.quiz-opt.wrong { background:rgba(255,123,114,.1); border-color:var(--accent3); color:var(--accent3); }
+
+.toc-complete {
+  background:linear-gradient(135deg,rgba(86,211,100,.1),rgba(121,192,255,.05));
+  border:1px solid rgba(86,211,100,.3); border-radius:12px;
+  padding:24px; text-align:center; margin:20px 0;
+}
+.toc-complete h3 { color:var(--accent2); font-size:20px; margin-bottom:8px; }
+.toc-complete p { color:var(--text2); font-size:14px; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="model-badge">● gemma-4-E2B-it-qat-q4_0</div>
+    <h2>AI Engineer's Handbook</h2>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Overview</div>
+    <button class="nav-item active" onclick="showSection(0, this)">
+      <span class="step-num">00</span> Introduction
+    </button>
+    <button class="nav-item" onclick="showSection(1, this)">
+      <span class="step-num">01</span> Architecture
+    </button>
+    <button class="nav-item" onclick="showSection(2, this)">
+      <span class="step-num">02</span> Benchmarks
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Setup</div>
+    <button class="nav-item" onclick="showSection(3, this)">
+      <span class="step-num">03</span> Installation
+    </button>
+    <button class="nav-item" onclick="showSection(4, this)">
+      <span class="step-num">04</span> Loading & Inference
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Capabilities</div>
+    <button class="nav-item" onclick="showSection(5, this)">
+      <span class="step-num">05</span> Text Generation
+    </button>
+    <button class="nav-item" onclick="showSection(6, this)">
+      <span class="step-num">06</span> Vision (Images)
+    </button>
+    <button class="nav-item" onclick="showSection(7, this)">
+      <span class="step-num">07</span> Audio (ASR/AST)
+    </button>
+    <button class="nav-item" onclick="showSection(8, this)">
+      <span class="step-num">08</span> Thinking Mode
+    </button>
+    <button class="nav-item" onclick="showSection(9, this)">
+      <span class="step-num">09</span> Function Calling
+    </button>
+    <button class="nav-item" onclick="showSection(10, this)">
+      <span class="step-num">10</span> Long Context
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Production</div>
+    <button class="nav-item" onclick="showSection(11, this)">
+      <span class="step-num">11</span> Deployment Options
+    </button>
+    <button class="nav-item" onclick="showSection(12, this)">
+      <span class="step-num">12</span> Best Practices
+    </button>
+    <button class="nav-item" onclick="showSection(13, this)">
+      <span class="step-num">13</span> Fine-Tuning
+    </button>
+    <button class="nav-item" onclick="showSection(14, this)">
+      <span class="step-num">14</span> Knowledge Check
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- HERO (always visible) -->
+  <div id="hero">
+    <div class="hero-tag"><span></span> Google DeepMind · Gemma 4 Family · QAT Q4_0 GGUF</div>
+    <h1>Gemma 4 E2B<br>AI Engineer's Handbook</h1>
+    <p class="subtitle">Hands-on, practical deep-dive into Gemma 4 E2B — a 2.3B effective parameter multimodal model with Text, Image, and Audio capabilities. QAT-optimized for on-device and edge deployment.</p>
+    <div class="hero-meta">
+      <div class="meta-chip chip-blue"><span class="dot"></span> 2.3B Effective Params</div>
+      <div class="meta-chip chip-green"><span class="dot"></span> 128K Context</div>
+      <div class="meta-chip chip-yellow"><span class="dot"></span> QAT Q4_0 GGUF</div>
+      <div class="meta-chip chip-red"><span class="dot"></span> Text + Image + Audio</div>
+      <div class="meta-chip chip-purple"><span class="dot"></span> Apache 2.0</div>
+    </div>
+  </div>
+
+  <!-- ───── SECTION 0: INTRODUCTION ───── -->
+  <section class="section active" id="sec0">
+    <div class="section-header">
+      <div class="section-num">00</div>
+      <div>
+        <h2>Introduction & Model Overview</h2>
+        <p>What is Gemma 4 E2B QAT, and why does it matter for AI engineers?</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>TL;DR for engineers:</strong> Gemma 4 E2B QAT is Google's smallest production-grade multimodal LLM — optimized via Quantization-Aware Training to match bfloat16 quality at ~2× less memory. It runs on-device, supports 128K context, and natively handles text, images, and audio.
+    </div>
+
+    <h3 class="sub">Model Variants in the Gemma 4 QAT Family</h3>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('variants','unquant',this)">Unquantized QAT</button>
+      <button class="tab-btn" onclick="switchTab('variants','gguf',this)">GGUF Q4_0</button>
+      <button class="tab-btn" onclick="switchTab('variants','mobile',this)">Mobile (wNa8o8)</button>
+      <button class="tab-btn" onclick="switchTab('variants','ct',this)">Compressed Tensors</button>
+    </div>
+
+    <div id="variants-unquant" class="tab-pane active">
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">🔬</div><h3>Purpose</h3><p>Half-precision weights extracted from the QAT pipeline. Ideal for <strong>custom downstream compilation</strong> and research.</p><span class="badge">bf16 quality</span></div>
+        <div class="card"><div class="card-icon">📦</div><h3>Available For</h3><p>Gemma 4 E2B, E4B, 12B, 26B A4B, and 31B plus drafter models.</p></div>
+        <div class="card"><div class="card-icon">⚙️</div><h3>Use Case</h3><p>Fine-tuning, distillation, custom quantization schemes, academic research.</p></div>
+      </div>
+    </div>
+
+    <div id="variants-gguf" class="tab-pane">
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">🚀</div><h3>Purpose</h3><p><strong>Ready-to-deploy</strong> GGUF format for maximum ecosystem compatibility — this model card.</p><span class="badge">Q4_0 quantized</span></div>
+        <div class="card"><div class="card-icon">🛠️</div><h3>Tooling</h3><p>Works with llama.cpp, Ollama, LM Studio, Jan, llama-cpp-python, Transformers (GGUF backend).</p></div>
+        <div class="card"><div class="card-icon">💻</div><h3>Target Hardware</h3><p>Laptops, consumer GPUs, local servers. Significant memory savings vs full precision.</p></div>
+      </div>
+    </div>
+
+    <div id="variants-mobile" class="tab-pane">
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">📱</div><h3>Schema</h3><p>Custom wNa8o8 schema — engineered explicitly for <strong>mobile hardware efficiency</strong>.</p></div>
+        <div class="card"><div class="card-icon">⚡</div><h3>Features</h3><p>Targeted 2-bit decoding layers, optimized KV caches, static activations to maximize VRAM savings.</p></div>
+        <div class="card"><div class="card-icon">🎯</div><h3>Available For</h3><p>Gemma 4 E2B and E4B only — designed for phone and tablet deployment.</p></div>
+      </div>
+    </div>
+
+    <div id="variants-ct" class="tab-pane">
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">⚡</div><h3>Format</h3><p>QAT checkpoints serialized in <strong>compressed-tensors</strong> format for vLLM inference.</p><span class="badge">w4a16</span></div>
+        <div class="card"><div class="card-icon">🏎️</div><h3>Purpose</h3><p>Native, optimized inference with vLLM. Production server deployment with high throughput.</p></div>
+        <div class="card"><div class="card-icon">📋</div><h3>Available For</h3><p>Gemma 4 E2B, E4B, 12B, and 31B.</p></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Why QAT over Standard Post-Training Quantization?</h3>
+
+    <div class="feature-grid">
+      <div class="feature-item fi-blue"><div class="fi-icon">🎯</div><div><h4>Quality Preservation</h4><p>QAT trains the model knowing it will be quantized — minimizing accuracy loss vs PTQ methods that quantize after training.</p></div></div>
+      <div class="feature-item fi-green"><div class="fi-icon">💾</div><div><h4>Memory Efficiency</h4><p>~2× less VRAM compared to bfloat16 at nearly identical benchmark scores. Critical for edge deployment.</p></div></div>
+      <div class="feature-item fi-yellow"><div class="fi-icon">⚡</div><div><h4>Inference Speed</h4><p>Q4_0 reduces compute requirements enabling higher token/s on CPU and edge-GPU hardware.</p></div></div>
+      <div class="feature-item fi-purple"><div class="fi-icon">🔄</div><div><h4>Ecosystem Ready</h4><p>GGUF format works out-of-the-box with the entire llama.cpp ecosystem — no extra tooling needed.</p></div></div>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">ℹ️</span><div>The "E" in E2B stands for <strong>effective parameters</strong>. The model uses Per-Layer Embeddings (PLE) — each decoder layer gets its own embedding table per token. Total parameter count including embeddings is <strong>5.1B</strong>, but only <strong>2.3B are active</strong> during inference computation.</div></div>
+  </section>
+
+  <!-- ───── SECTION 1: ARCHITECTURE ───── -->
+  <section class="section" id="sec1">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div><h2>Architecture Deep-Dive</h2><p>Understanding the model design choices that make E2B unique.</p></div>
+    </div>
+
+    <h3 class="sub">E2B Model Specifications</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Property</th><th>E2B Value</th><th>E4B (reference)</th><th>12B (reference)</th></tr></thead>
+        <tbody>
+          <tr><td>Effective Parameters</td><td class="td-mono">2.3B</td><td class="td-mono">4.5B</td><td class="td-mono">11.95B</td></tr>
+          <tr><td>Total w/ Embeddings</td><td class="td-mono">5.1B</td><td class="td-mono">8B</td><td class="td-mono">11.95B</td></tr>
+          <tr><td>Layers</td><td class="td-mono">35</td><td class="td-mono">42</td><td class="td-mono">48</td></tr>
+          <tr><td>Sliding Window</td><td class="td-mono">512 tokens</td><td class="td-mono">512 tokens</td><td class="td-mono">1024 tokens</td></tr>
+          <tr><td>Context Length</td><td class="td-mono">128K tokens</td><td class="td-mono">128K tokens</td><td class="td-mono">256K tokens</td></tr>
+          <tr><td>Vocabulary Size</td><td class="td-mono">262K</td><td class="td-mono">262K</td><td class="td-mono">262K</td></tr>
+          <tr><td>Modalities</td><td>Text, Image, <strong>Audio</strong></td><td>Text, Image, <strong>Audio</strong></td><td>Text, Image, <strong>Audio</strong></td></tr>
+          <tr><td>Vision Encoder</td><td class="td-mono">~150M params</td><td class="td-mono">~150M params</td><td>Unified (encoder-free)</td></tr>
+          <tr><td>Audio Encoder</td><td class="td-mono">~300M params</td><td class="td-mono">~300M params</td><td class="td-mono">~N/A (unified)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Hybrid Attention Mechanism</h3>
+
+    <div class="arch-diagram">
+      <p style="color:var(--text2);margin-bottom:16px;font-size:11px;">LAYER ATTENTION PATTERN (35 layers total)</p>
+      <div class="arch-row">
+        <div class="arch-box ab-blue">L1–L34</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-gray">Interleaved: Local Sliding (512) + Global Full</div>
+      </div>
+      <div class="arch-row" style="margin-top:8px;">
+        <div class="arch-box ab-green">L35 (Final)</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-gray">Always Global Attention</div>
+      </div>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <p style="color:var(--text2);margin-bottom:8px;font-size:11px;">GLOBAL LAYERS — MEMORY OPTIMIZATIONS</p>
+        <div class="arch-row">
+          <div class="arch-box ab-purple">Unified K/V</div>
+          <span class="arch-arrow">+</span>
+          <div class="arch-box ab-yellow">p-RoPE (Proportional RoPE)</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box ab-gray">Optimized long-context memory</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert success"><span class="alert-icon">✅</span><div><strong>Key insight:</strong> The hybrid attention design gives E2B the processing speed of a local attention model for most tokens, but retains full global awareness for complex reasoning. The final layer being always-global ensures holistic output generation.</div></div>
+
+    <h3 class="sub">Per-Layer Embeddings (PLE)</h3>
+
+    <div class="callout">
+      <strong>What is PLE?</strong> Instead of a single shared embedding table, each of the 35 decoder layers has its own small embedding for every token. These tables are large (~2.8B of the 5.1B total) but act as fast lookup tables — not compute-heavy matrix multiplications. This is why <strong>effective FLOP-equivalent parameters = 2.3B</strong> despite 5.1B total.
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-item fi-blue"><div class="fi-icon">📊</div><div><h4>Memory vs. Compute Split</h4><p>PLE tables live in VRAM/RAM but barely touch GPU compute. Embedding lookup is O(1) — you load, you read, done.</p></div></div>
+      <div class="feature-item fi-green"><div class="fi-icon">🎯</div><div><h4>Why It's Efficient</h4><p>Each layer gets richer token representations without adding transformer compute. It's parameter efficiency without speed penalty.</p></div></div>
+      <div class="feature-item fi-yellow"><div class="fi-icon">⚠️</div><div><h4>RAM Implication</h4><p>In GGUF Q4_0, the ~5.1B params compress to ~2.6GB. Keep this in mind for hardware planning — it's not a 2.3B-sized file.</p></div></div>
+    </div>
+
+    <h3 class="sub">Multimodal Architecture (E2B Encoders)</h3>
+
+    <div class="arch-diagram">
+      <p style="color:var(--text2);margin-bottom:16px;font-size:11px;">INPUT PROCESSING PIPELINE</p>
+      <div class="arch-row">
+        <div class="arch-box ab-blue">Image Input</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-gray">Vision Encoder (~150M)</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-purple">Token Projector</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-green">Decoder Layers</div>
+      </div>
+      <div class="arch-row" style="margin-top:8px;">
+        <div class="arch-box ab-orange">Audio Input</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-gray">Audio Encoder (~300M)</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-purple">Token Projector</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-green">Decoder Layers</div>
+      </div>
+      <div class="arch-row" style="margin-top:8px;">
+        <div class="arch-box ab-gray">Text Input</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-gray">PLE Embedding Lookup (per layer)</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-green">Decoder Layers</div>
+      </div>
+      <div class="arch-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <div class="arch-box ab-green">Decoder Layers ×35</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-blue">Language Model Head</div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-box ab-yellow">Text Output</div>
+      </div>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">💡</span><div>E2B uses <strong>separate encoders</strong> (unlike the 12B Unified model which is encoder-free). The advantage: dedicated encoders are highly optimized for their modality. The tradeoff: you can't fine-tune all modalities in a single end-to-end pass as easily.</div></div>
+  </section>
+
+  <!-- ───── SECTION 2: BENCHMARKS ───── -->
+  <section class="section" id="sec2">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div><h2>Benchmark Results</h2><p>Where E2B excels and where to calibrate expectations.</p></div>
+    </div>
+
+    <h3 class="sub">Text Reasoning Benchmarks</h3>
+
+    <div class="bench-item">
+      <div class="bench-label"><span>MMLU Pro (knowledge)</span><div><span class="bench-val">60.0%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:60%;background:linear-gradient(90deg,#4285f4,#79c0ff);"></div></div>
+    </div>
+    <div class="bench-item">
+      <div class="bench-label"><span>AIME 2026 (math, no tools)</span><div><span class="bench-val">37.5%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:37.5%;background:linear-gradient(90deg,#fbbc04,#ffa657);"></div></div>
+    </div>
+    <div class="bench-item">
+      <div class="bench-label"><span>LiveCodeBench v6 (coding)</span><div><span class="bench-val">44.0%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:44%;background:linear-gradient(90deg,#34a853,#56d364);"></div></div>
+    </div>
+    <div class="bench-item">
+      <div class="bench-label"><span>GPQA Diamond (science PhD)</span><div><span class="bench-val">43.4%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:43.4%;background:linear-gradient(90deg,#d2a8ff,#a371f7);"></div></div>
+    </div>
+    <div class="bench-item">
+      <div class="bench-label"><span>MMMLU (multilingual)</span><div><span class="bench-val">67.4%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:67.4%;background:linear-gradient(90deg,#4285f4,#56d364);"></div></div>
+    </div>
+
+    <h3 class="sub">Vision Benchmarks</h3>
+
+    <div class="bench-item">
+      <div class="bench-label"><span>MMMU Pro (multimodal reasoning)</span><div><span class="bench-val">44.2%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:44.2%;background:linear-gradient(90deg,#4285f4,#79c0ff);"></div></div>
+    </div>
+    <div class="bench-item">
+      <div class="bench-label"><span>MATH-Vision (visual math)</span><div><span class="bench-val">52.4%</span></div></div>
+      <div class="bench-bar-bg"><div class="bench-bar" style="width:52.4%;background:linear-gradient(90deg,#fbbc04,#ffa657);"></div></div>
+    </div>
+
+    <h3 class="sub">Audio Benchmarks (E2B)</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Benchmark</th><th>E2B Score</th><th>E4B Score</th><th>12B Score</th><th>What It Measures</th></tr></thead>
+        <tbody>
+          <tr><td>CoVoST (AST)</td><td class="td-good">33.47</td><td class="td-good">35.54</td><td class="td-good">38.5</td><td>Speech-to-translated-text</td></tr>
+          <tr><td>FLEURS WER (↓ better)</td><td class="td-good">0.09</td><td class="td-good">0.08</td><td class="td-good">0.069</td><td>Word Error Rate for ASR</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">E2B vs Gemma 3 27B — Size vs. Quality</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Task</th><th>E2B (2.3B eff.)</th><th>Gemma 3 27B</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td>MMLU Pro</td><td class="td-low">60.0%</td><td class="td-good">67.6%</td><td><span class="pill pill-orange">27B wins</span></td></tr>
+          <tr><td>AIME 2026</td><td class="td-low">37.5%</td><td class="td-good">20.8%</td><td><span class="pill pill-green">E2B wins! ✨</span></td></tr>
+          <tr><td>LiveCodeBench</td><td class="td-mid">44.0%</td><td class="td-low">29.1%</td><td><span class="pill pill-green">E2B wins! ✨</span></td></tr>
+          <tr><td>GPQA Diamond</td><td class="td-mid">43.4%</td><td class="td-mid">42.4%</td><td><span class="pill pill-blue">Tie</span></td></tr>
+          <tr><td>BigBench Extra Hard</td><td class="td-low">21.9%</td><td class="td-low">19.3%</td><td><span class="pill pill-green">E2B wins! ✨</span></td></tr>
+          <tr><td>MATH-Vision</td><td class="td-mid">52.4%</td><td class="td-mid">46.0%</td><td><span class="pill pill-green">E2B wins! ✨</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert success"><span class="alert-icon">🎉</span><div><strong>Key takeaway:</strong> E2B — at 2.3B effective parameters — outperforms Gemma 3 27B on math (AIME), coding (LiveCodeBench), and visual reasoning (MATH-Vision). This is the generational leap of Gemma 4's architecture + QAT.</div></div>
+  </section>
+
+  <!-- ───── SECTION 3: INSTALLATION ───── -->
+  <section class="section" id="sec3">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div><h2>Installation & Setup</h2><p>Get Gemma 4 E2B running in your environment — multiple paths covered.</p></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('install','pip',this)">🐍 Python / HF</button>
+      <button class="tab-btn" onclick="switchTab('install','ollama',this)">🦙 Ollama</button>
+      <button class="tab-btn" onclick="switchTab('install','llamacpp',this)">⚙️ llama.cpp</button>
+      <button class="tab-btn" onclick="switchTab('install','docker',this)">🐳 Docker</button>
+    </div>
+
+    <div id="install-pip" class="tab-pane active">
+      <h4 class="sub2">Step 1 — Install Dependencies</h4>
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-sh"><span class="dot"></span> bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="cm"># Core dependencies</span>
+pip install -U transformers torch accelerate
+
+<span class="cm"># For vision tasks (images, video)</span>
+pip install -U transformers torch torchvision accelerate
+
+<span class="cm"># Full multimodal (vision + audio)</span>
+pip install -U transformers torch torchvision librosa accelerate
+
+<span class="cm"># Optional: GGUF backend in transformers</span>
+pip install -U transformers[gguf] torch accelerate</pre>
+      </div>
+
+      <h4 class="sub2">Step 2 — Verify GPU / Memory</h4>
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-py"><span class="dot"></span> python</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> <span class="im">torch</span>
+
+<span class="cm"># Check CUDA availability</span>
+<span class="fn">print</span>(<span class="st">f"CUDA available: {torch.cuda.is_available()}"</span>)
+<span class="kw">if</span> torch.cuda.is_available():
+    <span class="fn">print</span>(<span class="st">f"GPU: {torch.cuda.get_device_name(0)}"</span>)
+    mem = torch.cuda.get_device_properties(<span class="nu">0</span>).total_memory / <span class="nu">1e9</span>
+    <span class="fn">print</span>(<span class="st">f"VRAM: {mem:.1f} GB"</span>)
+
+<span class="cm"># E2B QAT Q4_0 GGUF: ~2.6 GB model file
+# Recommended: 4+ GB VRAM or 8+ GB RAM for CPU inference</span></pre>
+      </div>
+
+      <div class="alert warn"><span class="alert-icon">⚠️</span><div><strong>HF Token Required:</strong> Gemma 4 models require accepting Google's license on HuggingFace. Run <code>huggingface-cli login</code> and use a token with read access after accepting the license at <code>hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf</code>.</div></div>
+    </div>
+
+    <div id="install-ollama" class="tab-pane">
+      <h4 class="sub2">One-line install and run</h4>
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-sh"><span class="dot"></span> bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="cm"># Install Ollama (macOS/Linux)</span>
+curl -fsSL https://ollama.ai/install.sh | sh
+
+<span class="cm"># Pull and run directly from HuggingFace GGUF</span>
+ollama run hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0
+
+<span class="cm"># Or for interactive chat with a system prompt</span>
+ollama run hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0 \
+  --system "You are a helpful AI assistant."</pre>
+      </div>
+      <h4 class="sub2">Via Ollama Python SDK</h4>
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-py"><span class="dot"></span> python</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> <span class="im">ollama</span>
+
+response = ollama.<span class="fn">chat</span>(
+    model=<span class="st">"hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0"</span>,
+    messages=[
+        {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"Explain QAT quantization in 3 sentences."</span>}
+    ]
+)
+<span class="fn">print</span>(response[<span class="st">'message'</span>][<span class="st">'content'</span>])</pre>
+      </div>
+    </div>
+
+    <div id="install-llamacpp" class="tab-pane">
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-sh"><span class="dot"></span> bash — macOS (brew)</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="cm"># Install</span>
+brew install llama.cpp
+
+<span class="cm"># Start OpenAI-compatible server with web UI</span>
+llama-server -hf google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0 \
+  --port <span class="nu">8080</span> --ctx-size <span class="nu">8192</span>
+
+<span class="cm"># Direct CLI inference</span>
+llama-cli -hf google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0 \
+  -p <span class="st">"[INST] Write a Python hello world [/INST]"</span></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-sh"><span class="dot"></span> bash — Build from source (GPU)</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>git clone https://github.com/ggerganov/llama.cpp.git
+cd llama.cpp
+
+<span class="cm"># CUDA build</span>
+cmake -B build -DGGML_CUDA=ON
+cmake --build build -j --target llama-server llama-cli
+
+<span class="cm"># Run with GPU layers</span>
+./build/bin/llama-server \
+  -hf google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0 \
+  --n-gpu-layers <span class="nu">35</span> \
+  --ctx-size <span class="nu">32768</span></pre>
+      </div>
+    </div>
+
+    <div id="install-docker" class="tab-pane">
+      <div class="code-wrap">
+        <div class="code-header">
+          <div class="code-lang lang-sh"><span class="dot"></span> bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><span class="cm"># Docker Model Runner (simplest path)</span>
+docker model run hf.co/google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0
+
+<span class="cm"># Or via docker-compose for persistent server</span>
+cat &gt; docker-compose.yml &lt;&lt;'EOF'
+services:
+  gemma:
+    image: ghcr.io/ggerganov/llama.cpp:server
+    command: >
+      -hf google/gemma-4-E2B-it-qat-q4_0-gguf:Q4_0
+      --port 8080
+      --ctx-size 8192
+    ports:
+      - "8080:8080"
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+EOF
+docker-compose up -d</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 4: LOADING ───── -->
+  <section class="section" id="sec4">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div><h2>Loading the Model & Basic Inference</h2><p>Production-ready model loading patterns with memory optimization.</p></div>
+    </div>
+
+    <h3 class="sub">Standard Loading (Transformers)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">from</span> <span class="im">transformers</span> <span class="kw">import</span> <span class="cl">AutoProcessor</span>, <span class="cl">AutoModelForMultimodalLM</span>
+<span class="kw">import</span> <span class="im">torch</span>
+
+<span class="at">MODEL_ID</span> = <span class="st">"google/gemma-4-E2B-it-qat-q4_0-gguf"</span>
+
+<span class="cm"># Load processor (handles tokenization + vision + audio)</span>
+processor = <span class="cl">AutoProcessor</span>.<span class="fn">from_pretrained</span>(<span class="at">MODEL_ID</span>)
+
+<span class="cm"># Load model — dtype="auto" picks bf16/fp16 based on GPU</span>
+model = <span class="cl">AutoModelForMultimodalLM</span>.<span class="fn">from_pretrained</span>(
+    <span class="at">MODEL_ID</span>,
+    dtype=<span class="st">"auto"</span>,         <span class="cm"># auto-selects optimal dtype</span>
+    device_map=<span class="st">"auto"</span>   <span class="cm"># spreads across available devices</span>
+)
+
+<span class="fn">print</span>(<span class="st">f"Model loaded on: {model.device}"</span>)
+<span class="fn">print</span>(<span class="st">f"Parameters: {sum(p.numel() for p in model.parameters())/1e9:.2f}B"</span>)</pre>
+    </div>
+
+    <h3 class="sub">Memory-Optimized Loading Patterns</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python — Low VRAM (4–8 GB)</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">from</span> <span class="im">transformers</span> <span class="kw">import</span> <span class="cl">AutoModelForMultimodalLM</span>, <span class="cl">BitsAndBytesConfig</span>
+
+<span class="cm"># 4-bit quantized loading via bitsandbytes (further compression)</span>
+bnb_config = <span class="cl">BitsAndBytesConfig</span>(
+    load_in_4bit=<span class="kw">True</span>,
+    bnb_4bit_quant_type=<span class="st">"nf4"</span>,
+    bnb_4bit_compute_dtype=torch.float16,
+    bnb_4bit_use_double_quant=<span class="kw">True</span>,
+)
+
+model = <span class="cl">AutoModelForMultimodalLM</span>.<span class="fn">from_pretrained</span>(
+    <span class="at">MODEL_ID</span>,
+    quantization_config=bnb_config,
+    device_map=<span class="st">"auto"</span>
+)
+
+<span class="cm"># For CPU-only inference (slow but works on any machine)</span>
+model_cpu = <span class="cl">AutoModelForMultimodalLM</span>.<span class="fn">from_pretrained</span>(
+    <span class="at">MODEL_ID</span>,
+    dtype=torch.float32,
+    device_map=<span class="st">"cpu"</span>
+)</pre>
+    </div>
+
+    <h3 class="sub">Minimal Inference Template</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">def</span> <span class="fn">generate</span>(messages, max_new_tokens=<span class="nu">512</span>, thinking=<span class="kw">False</span>):
+    <span class="cm">"""Utility wrapper for Gemma 4 inference."""</span>
+    inputs = processor.<span class="fn">apply_chat_template</span>(
+        messages,
+        tokenize=<span class="kw">True</span>,
+        return_dict=<span class="kw">True</span>,
+        return_tensors=<span class="st">"pt"</span>,
+        add_generation_prompt=<span class="kw">True</span>,
+        enable_thinking=thinking
+    ).<span class="fn">to</span>(model.device)
+
+    input_len = inputs[<span class="st">"input_ids"</span>].shape[<span class="nu">-1</span>]
+
+    <span class="kw">with</span> torch.<span class="fn">inference_mode</span>():
+        outputs = model.<span class="fn">generate</span>(
+            **inputs,
+            max_new_tokens=max_new_tokens,
+            temperature=<span class="nu">1.0</span>,  <span class="cm"># recommended sampling params</span>
+            top_p=<span class="nu">0.95</span>,
+            top_k=<span class="nu">64</span>,
+            do_sample=<span class="kw">True</span>
+        )
+
+    raw = processor.<span class="fn">decode</span>(outputs[<span class="nu">0</span>][input_len:], skip_special_tokens=<span class="kw">False</span>)
+    <span class="kw">return</span> processor.<span class="fn">parse_response</span>(raw)
+
+<span class="cm"># Usage</span>
+result = <span class="fn">generate</span>([{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"Hello, what can you do?"</span>}])
+<span class="fn">print</span>(result)</pre>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">💡</span><div>Always pass <code>skip_special_tokens=False</code> to <code>decode()</code> and then call <code>processor.parse_response()</code>. This properly strips thinking tokens, channel markers, and other control tokens — especially important when <code>enable_thinking=True</code>.</div></div>
+  </section>
+
+  <!-- ───── SECTION 5: TEXT GEN ───── -->
+  <section class="section" id="sec5">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div><h2>Text Generation</h2><p>System prompts, multi-turn conversations, and advanced generation control.</p></div>
+    </div>
+
+    <h3 class="sub">System Prompt (Native Support)</h3>
+    <div class="callout">Gemma 4 introduces <strong>native system role support</strong> — a significant upgrade from Gemma 3. You can now directly use <code>"role": "system"</code> for structured, controllable conversations.</div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Native system prompt — NEW in Gemma 4</span>
+messages = [
+    {
+        <span class="st">"role"</span>: <span class="st">"system"</span>,
+        <span class="st">"content"</span>: <span class="st">"""You are a senior Python engineer at a fintech company.
+Always provide production-ready code with error handling.
+Use type hints. Keep responses concise."""</span>
+    },
+    {
+        <span class="st">"role"</span>: <span class="st">"user"</span>,
+        <span class="st">"content"</span>: <span class="st">"Write a function to validate IBAN numbers."</span>
+    }
+]
+
+result = <span class="fn">generate</span>(messages, max_new_tokens=<span class="nu">800</span>)
+<span class="fn">print</span>(result)</pre>
+    </div>
+
+    <h3 class="sub">Multi-Turn Conversation</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">class</span> <span class="cl">GemmaChat</span>:
+    <span class="st">"""Stateful multi-turn chat with Gemma 4 E2B."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="kw">self</span>, system_prompt: <span class="cl">str</span> = <span class="st">""</span>):
+        <span class="kw">self</span>.history = []
+        <span class="kw">if</span> system_prompt:
+            <span class="kw">self</span>.history.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: system_prompt})
+
+    <span class="kw">def</span> <span class="fn">chat</span>(<span class="kw">self</span>, user_message: <span class="cl">str</span>, thinking: <span class="cl">bool</span> = <span class="kw">False</span>) -> <span class="cl">str</span>:
+        <span class="kw">self</span>.history.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_message})
+
+        response = <span class="fn">generate</span>(<span class="kw">self</span>.history, thinking=thinking)
+
+        <span class="cm"># ⚠️ IMPORTANT: Only add final response to history, NOT thinking tokens</span>
+        <span class="kw">self</span>.history.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response})
+        <span class="kw">return</span> response
+
+<span class="cm"># Demo conversation</span>
+bot = <span class="cl">GemmaChat</span>(system_prompt=<span class="st">"You are a Bangalore street food expert."</span>)
+<span class="fn">print</span>(bot.<span class="fn">chat</span>(<span class="st">"Best dosa places?"</span>))
+<span class="fn">print</span>(bot.<span class="fn">chat</span>(<span class="st">"Which one has filter coffee?"</span>))  <span class="cm"># context-aware follow-up</span></pre>
+    </div>
+
+    <h3 class="sub">Streaming Output (llama.cpp / OpenAI-compatible API)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python — via OpenAI client</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">from</span> <span class="im">openai</span> <span class="kw">import</span> <span class="cl">OpenAI</span>
+
+<span class="cm"># Point to local llama-server</span>
+client = <span class="cl">OpenAI</span>(base_url=<span class="st">"http://localhost:8080/v1"</span>, api_key=<span class="st">"none"</span>)
+
+stream = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="st">"gemma-4-E2B"</span>,  <span class="cm"># model name can be anything for local</span>
+    messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"Explain attention mechanisms"</span>}],
+    stream=<span class="kw">True</span>,
+    temperature=<span class="nu">1.0</span>,
+    top_p=<span class="nu">0.95</span>,
+)
+
+<span class="kw">for</span> chunk <span class="kw">in</span> stream:
+    delta = chunk.choices[<span class="nu">0</span>].delta.content
+    <span class="kw">if</span> delta:
+        <span class="fn">print</span>(delta, end=<span class="st">""</span>, flush=<span class="kw">True</span>)</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 6: VISION ───── -->
+  <section class="section" id="sec6">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <div><h2>Vision — Image Understanding</h2><p>Image analysis, OCR, document parsing, and visual QA.</p></div>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">📌</span><div><strong>Modality Order Rule:</strong> Always place images <strong>BEFORE</strong> text in the content list for optimal performance. This is a documented best practice for Gemma 4.</div></div>
+
+    <h3 class="sub">Basic Image Analysis (URL)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>messages = [
+    {
+        <span class="st">"role"</span>: <span class="st">"user"</span>,
+        <span class="st">"content"</span>: [
+            <span class="cm"># Image FIRST, then text</span>
+            {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"url"</span>: <span class="st">"https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png"</span>},
+            {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">"Describe this image in detail."</span>}
+        ]
+    }
+]
+result = <span class="fn">generate</span>(messages)
+<span class="fn">print</span>(result)</pre>
+    </div>
+
+    <h3 class="sub">Local Image File</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">from</span> <span class="im">PIL</span> <span class="kw">import</span> <span class="cl">Image</span>
+<span class="kw">import</span> <span class="im">base64</span>
+<span class="kw">from</span> <span class="im">io</span> <span class="kw">import</span> <span class="cl">BytesIO</span>
+
+<span class="kw">def</span> <span class="fn">image_to_data_url</span>(path: <span class="cl">str</span>) -> <span class="cl">str</span>:
+    <span class="kw">with</span> <span class="cl">Image</span>.<span class="fn">open</span>(path) <span class="kw">as</span> img:
+        buf = <span class="cl">BytesIO</span>()
+        img.<span class="fn">save</span>(buf, format=<span class="st">"PNG"</span>)
+        b64 = base64.<span class="fn">b64encode</span>(buf.<span class="fn">getvalue</span>()).<span class="fn">decode</span>()
+        <span class="kw">return</span> <span class="st">f"data:image/png;base64,{b64}"</span>
+
+messages = [{
+    <span class="st">"role"</span>: <span class="st">"user"</span>,
+    <span class="st">"content"</span>: [
+        {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"url"</span>: <span class="fn">image_to_data_url</span>(<span class="st">"./screenshot.png"</span>)},
+        {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">"Extract all text from this UI screenshot."</span>}
+    ]
+}]</pre>
+    </div>
+
+    <h3 class="sub">Variable Image Resolution (Token Budget)</h3>
+    <div class="callout">
+      <strong>Engineer's lever:</strong> Control the visual token budget to trade off quality vs. compute. More tokens = more detail = slower inference.
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Supported token budgets: 70, 140, 280, 560, 1120</span>
+
+<span class="cm"># Low budget: classification, captioning, video frames</span>
+inputs = processor.<span class="fn">apply_chat_template</span>(
+    messages,
+    tokenize=<span class="kw">True</span>,
+    return_dict=<span class="kw">True</span>,
+    return_tensors=<span class="st">"pt"</span>,
+    add_generation_prompt=<span class="kw">True</span>,
+    image_token_budget=<span class="nu">70</span>   <span class="cm"># Fast, coarse — use for classification</span>
+)
+
+<span class="cm"># High budget: OCR, document parsing, small text</span>
+inputs = processor.<span class="fn">apply_chat_template</span>(
+    messages,
+    tokenize=<span class="kw">True</span>,
+    return_dict=<span class="kw">True</span>,
+    return_tensors=<span class="st">"pt"</span>,
+    add_generation_prompt=<span class="kw">True</span>,
+    image_token_budget=<span class="nu">1120</span>  <span class="cm"># Detailed — use for OCR/docs</span>
+)</pre>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Token Budget</th><th>Latency</th><th>Best For</th></tr></thead>
+        <tbody>
+          <tr><td class="td-mono">70</td><td class="td-good">Fastest</td><td>Classification, captioning, video frames</td></tr>
+          <tr><td class="td-mono">140</td><td class="td-good">Fast</td><td>Scene understanding, general QA</td></tr>
+          <tr><td class="td-mono">280</td><td class="td-mid">Medium</td><td>Chart/graph comprehension</td></tr>
+          <tr><td class="td-mono">560</td><td class="td-mid">Slower</td><td>Dense document pages</td></tr>
+          <tr><td class="td-mono">1120</td><td class="td-low">Slowest</td><td>OCR, small text, handwriting recognition</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Interleaved Multi-Image Prompts</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Mix images and text freely in any order</span>
+messages = [{
+    <span class="st">"role"</span>: <span class="st">"user"</span>,
+    <span class="st">"content"</span>: [
+        {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"url"</span>: before_image_url},
+        {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">"This is the before state."</span>},
+        {<span class="st">"type"</span>: <span class="st">"image"</span>, <span class="st">"url"</span>: after_image_url},
+        {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">"This is the after state. What changed?"</span>}
+    ]
+}]</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 7: AUDIO ───── -->
+  <section class="section" id="sec7">
+    <div class="section-header">
+      <div class="section-num">07</div>
+      <div><h2>Audio — ASR & Speech Translation</h2><p>Automatic Speech Recognition and cross-lingual speech-to-text.</p></div>
+    </div>
+
+    <div class="alert warn"><span class="alert-icon">⚠️</span><div><strong>Audio Order Rule:</strong> Place audio content <strong>AFTER</strong> text in the content list (opposite of images). Also: max audio length is <strong>30 seconds</strong>.</div></div>
+
+    <h3 class="sub">ASR (Speech Recognition)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># ASR — Text FIRST, then audio</span>
+messages = [{
+    <span class="st">"role"</span>: <span class="st">"user"</span>,
+    <span class="st">"content"</span>: [
+        {
+            <span class="st">"type"</span>: <span class="st">"text"</span>,
+            <span class="st">"text"</span>: <span class="st">"""Transcribe the following speech segment in English.
+
+Follow these instructions:
+* Only output the transcription, with no newlines.
+* Write numbers as digits (e.g. write 42 not forty-two)."""</span>
+        },
+        <span class="cm"># Audio AFTER text</span>
+        {
+            <span class="st">"type"</span>: <span class="st">"audio"</span>,
+            <span class="st">"audio"</span>: <span class="st">"https://raw.githubusercontent.com/google-gemma/cookbook/refs/heads/main/apps/sample-data/journal1.wav"</span>
+        }
+    ]
+}]
+
+transcription = <span class="fn">generate</span>(messages, max_new_tokens=<span class="nu">512</span>)
+<span class="fn">print</span>(<span class="st">f"Transcription: {transcription}"</span>)</pre>
+    </div>
+
+    <h3 class="sub">Automatic Speech Translation (AST)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre">source_lang = <span class="st">"French"</span>
+target_lang = <span class="st">"English"</span>
+
+messages = [{
+    <span class="st">"role"</span>: <span class="st">"user"</span>,
+    <span class="st">"content"</span>: [
+        {
+            <span class="st">"type"</span>: <span class="st">"text"</span>,
+            <span class="st">"text"</span>: <span class="st">f"""Transcribe the following speech segment in {source_lang},
+then translate it into {target_lang}.
+
+Format:
+1. First output the original {source_lang} transcription.
+2. Then one newline.
+3. Then '{target_lang}: ' followed by the translation."""</span>
+        },
+        {<span class="st">"type"</span>: <span class="st">"audio"</span>, <span class="st">"audio"</span>: audio_url}
+    ]
+}]
+
+result = <span class="fn">generate</span>(messages)
+lines = result.<span class="fn">strip</span>().<span class="fn">split</span>(<span class="st">"\n"</span>)
+<span class="fn">print</span>(<span class="st">f"Source: {lines[0]}"</span>)
+<span class="fn">print</span>(<span class="st">f"Translation: {lines[1] if len(lines) > 1 else 'N/A'}"</span>)</pre>
+    </div>
+
+    <h3 class="sub">Loading Local Audio File</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">import</span> <span class="im">librosa</span>
+<span class="kw">import</span> <span class="im">numpy</span> <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">load_audio</span>(path: <span class="cl">str</span>, target_sr: <span class="cl">int</span> = <span class="nu">16000</span>) -> np.<span class="cl">ndarray</span>:
+    <span class="cm">"""Load audio at 16kHz (model's native sample rate)."""</span>
+    audio, sr = librosa.<span class="fn">load</span>(path, sr=target_sr, mono=<span class="kw">True</span>)
+    duration = len(audio) / sr
+    <span class="kw">if</span> duration > <span class="nu">30</span>:
+        <span class="fn">print</span>(<span class="st">f"⚠️ Audio is {duration:.1f}s — truncating to 30s max"</span>)
+        audio = audio[:<span class="nu">30</span> * sr]
+    <span class="kw">return</span> audio
+
+audio_array = <span class="fn">load_audio</span>(<span class="st">"./my_speech.wav"</span>)
+
+messages = [{
+    <span class="st">"role"</span>: <span class="st">"user"</span>,
+    <span class="st">"content"</span>: [
+        {<span class="st">"type"</span>: <span class="st">"text"</span>, <span class="st">"text"</span>: <span class="st">"Transcribe this audio in English."</span>},
+        {<span class="st">"type"</span>: <span class="st">"audio"</span>, <span class="st">"audio"</span>: audio_array}  <span class="cm"># numpy array accepted</span>
+    ]
+}]</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 8: THINKING ───── -->
+  <section class="section" id="sec8">
+    <div class="section-header">
+      <div class="section-num">08</div>
+      <div><h2>Thinking Mode — Chain-of-Thought Reasoning</h2><p>Enable and control the model's internal reasoning process.</p></div>
+    </div>
+
+    <div class="callout">
+      <strong>What is thinking mode?</strong> Gemma 4 can "think out loud" before answering — it generates an internal reasoning chain wrapped in special tokens, then outputs the final answer. This significantly boosts performance on complex math, logic, and coding tasks.
+    </div>
+
+    <h3 class="sub">Thinking Tokens Explained</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Token</th><th>Meaning</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-mono">&lt;|think|&gt;</td><td>Trigger thinking</td><td>Include in system prompt to enable</td></tr>
+          <tr><td class="td-mono">&lt;|channel&gt;thought\n</td><td>Open thought block</td><td>Model's internal reasoning starts here</td></tr>
+          <tr><td class="td-mono">&lt;channel|&gt;</td><td>Close thought block</td><td>Final answer follows this</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Enable Thinking via apply_chat_template</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre">messages = [
+    {
+        <span class="st">"role"</span>: <span class="st">"user"</span>,
+        <span class="st">"content"</span>: <span class="st">"A train travels 300km in 2.5 hours, then 200km in 1.5 hours. What is the average speed for the whole journey?"</span>
+    }
+]
+
+<span class="cm"># enable_thinking=True injects &lt;|think|&gt; token automatically</span>
+inputs = processor.<span class="fn">apply_chat_template</span>(
+    messages,
+    tokenize=<span class="kw">True</span>,
+    return_dict=<span class="kw">True</span>,
+    return_tensors=<span class="st">"pt"</span>,
+    add_generation_prompt=<span class="kw">True</span>,
+    enable_thinking=<span class="kw">True</span>  <span class="cm"># ← key flag</span>
+).<span class="fn">to</span>(model.device)
+
+input_len = inputs[<span class="st">"input_ids"</span>].shape[<span class="nu">-1</span>]
+outputs = model.<span class="fn">generate</span>(**inputs, max_new_tokens=<span class="nu">2048</span>)
+raw = processor.<span class="fn">decode</span>(outputs[<span class="nu">0</span>][input_len:], skip_special_tokens=<span class="kw">False</span>)
+
+<span class="cm"># parse_response() extracts ONLY the final answer</span>
+answer = processor.<span class="fn">parse_response</span>(raw)
+<span class="fn">print</span>(<span class="st">f"Answer: {answer}"</span>)
+
+<span class="cm"># To access the raw thinking process:</span>
+<span class="fn">print</span>(<span class="st">f"Raw (with thinking): {raw}"</span>)</pre>
+    </div>
+
+    <h3 class="sub">Important: Multi-Turn + Thinking</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="cm"># ❌ WRONG — adding raw thinking tokens to history</span>
+bad_history = [
+    {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"What is 2+2?"</span>},
+    {<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: raw}  <span class="cm"># raw has &lt;|channel&gt;thought tokens!</span>
+]
+
+<span class="cm"># ✅ CORRECT — only final answer in history</span>
+good_history = [
+    {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"What is 2+2?"</span>},
+    {<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: answer}  <span class="cm"># parsed final answer only</span>
+]</pre>
+    </div>
+
+    <div class="alert danger"><span class="alert-icon">🚨</span><div><strong>Critical:</strong> Never include thinking-mode raw output in the conversation history. Only add the <code>parse_response()</code> result. Thinking tokens from previous turns confuse the model and degrade quality.</div></div>
+
+    <h3 class="sub">When To Use Thinking Mode</h3>
+    <div class="feature-grid">
+      <div class="feature-item fi-green"><div class="fi-icon">✅</div><div><h4>Use It For</h4><p>Math problems, logic puzzles, multi-step coding tasks, complex analysis, exam questions.</p></div></div>
+      <div class="feature-item fi-red"><div class="fi-icon">❌</div><div><h4>Skip It For</h4><p>Simple factual QA, summarization, low-latency chat, classification tasks — adds unnecessary tokens and latency.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 9: FUNCTION CALLING ───── -->
+  <section class="section" id="sec9">
+    <div class="section-header">
+      <div class="section-num">09</div>
+      <div><h2>Function Calling — Agentic Workflows</h2><p>Native tool use for building production AI agents.</p></div>
+    </div>
+
+    <div class="callout">
+      Gemma 4 has <strong>native function-calling support</strong> — not a fine-tuned add-on. The model was trained with tool use, enabling reliable JSON-structured function invocation for agentic workflows.
+    </div>
+
+    <h3 class="sub">Define and Register Tools</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">import</span> <span class="im">json</span>
+<span class="kw">from</span> <span class="im">typing</span> <span class="kw">import</span> Any
+
+<span class="cm"># Tool definitions (OpenAI-compatible format)</span>
+tools = [
+    {
+        <span class="st">"type"</span>: <span class="st">"function"</span>,
+        <span class="st">"function"</span>: {
+            <span class="st">"name"</span>: <span class="st">"get_weather"</span>,
+            <span class="st">"description"</span>: <span class="st">"Get current weather for a city."</span>,
+            <span class="st">"parameters"</span>: {
+                <span class="st">"type"</span>: <span class="st">"object"</span>,
+                <span class="st">"properties"</span>: {
+                    <span class="st">"city"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>, <span class="st">"description"</span>: <span class="st">"City name"</span>},
+                    <span class="st">"unit"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>, <span class="st">"enum"</span>: [<span class="st">"celsius"</span>, <span class="st">"fahrenheit"</span>]}
+                },
+                <span class="st">"required"</span>: [<span class="st">"city"</span>]
+            }
+        }
+    },
+    {
+        <span class="st">"type"</span>: <span class="st">"function"</span>,
+        <span class="st">"function"</span>: {
+            <span class="st">"name"</span>: <span class="st">"search_database"</span>,
+            <span class="st">"description"</span>: <span class="st">"Search product database by query."</span>,
+            <span class="st">"parameters"</span>: {
+                <span class="st">"type"</span>: <span class="st">"object"</span>,
+                <span class="st">"properties"</span>: {
+                    <span class="st">"query"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>},
+                    <span class="st">"limit"</span>: {<span class="st">"type"</span>: <span class="st">"integer"</span>, <span class="st">"default"</span>: <span class="nu">5</span>}
+                },
+                <span class="st">"required"</span>: [<span class="st">"query"</span>]
+            }
+        }
+    }
+]</pre>
+    </div>
+
+    <h3 class="sub">Agentic Loop (Tool-Use ReAct Pattern)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">def</span> <span class="fn">tool_executor</span>(tool_name: <span class="cl">str</span>, args: dict) -> <span class="cl">Any</span>:
+    <span class="cm">"""Dispatch tool calls to real implementations."""</span>
+    <span class="kw">if</span> tool_name == <span class="st">"get_weather"</span>:
+        <span class="cm"># Replace with real weather API call</span>
+        <span class="kw">return</span> {<span class="st">"city"</span>: args[<span class="st">"city"</span>], <span class="st">"temp"</span>: <span class="nu">28</span>, <span class="st">"condition"</span>: <span class="st">"sunny"</span>}
+    <span class="kw">elif</span> tool_name == <span class="st">"search_database"</span>:
+        <span class="kw">return</span> [{<span class="st">"id"</span>: <span class="nu">1</span>, <span class="st">"name"</span>: <span class="st">"Widget A"</span>, <span class="st">"price"</span>: <span class="nu">29.99</span>}]
+    <span class="kw">raise</span> <span class="cl">ValueError</span>(<span class="st">f"Unknown tool: {tool_name}"</span>)
+
+<span class="kw">def</span> <span class="fn">agent_loop</span>(user_query: <span class="cl">str</span>, max_rounds: <span class="cl">int</span> = <span class="nu">5</span>) -> <span class="cl">str</span>:
+    messages = [
+        {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"You are a helpful agent. Use tools when needed."</span>},
+        {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_query}
+    ]
+
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(max_rounds):
+        <span class="cm"># Inject tool definitions into the prompt</span>
+        tool_prompt = <span class="st">f"\n\nAvailable tools:\n{json.dumps(tools, indent=2)}"</span>
+        aug_messages = messages.copy()
+        aug_messages[<span class="nu">0</span>][<span class="st">"content"</span>] += tool_prompt
+
+        response = <span class="fn">generate</span>(aug_messages, max_new_tokens=<span class="nu">1024</span>)
+
+        <span class="cm"># Check if model wants to call a tool</span>
+        <span class="kw">if</span> <span class="st">"function_call"</span> <span class="kw">in</span> response.lower() <span class="kw">or</span> response.<span class="fn">startswith</span>(<span class="st">"{"</span>):
+            <span class="kw">try</span>:
+                call = json.<span class="fn">loads</span>(response)
+                result = <span class="fn">tool_executor</span>(call[<span class="st">"name"</span>], call.get(<span class="st">"arguments"</span>, {}))
+                messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"tool"</span>, <span class="st">"content"</span>: json.<span class="fn">dumps</span>(result)})
+            <span class="kw">except</span> json.<span class="cl">JSONDecodeError</span>:
+                messages.<span class="fn">append</span>({<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: response})
+                <span class="kw">break</span>
+        <span class="kw">else</span>:
+            <span class="kw">return</span> response  <span class="cm"># Final answer</span>
+
+    <span class="kw">return</span> response</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 10: LONG CONTEXT ───── -->
+  <section class="section" id="sec10">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <div><h2>Long Context (128K Tokens)</h2><p>RAG, document analysis, and multi-document reasoning.</p></div>
+    </div>
+
+    <h3 class="sub">128K Context Practical Limits</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Content Type</th><th>Approx. Token Count</th><th>Fits in 128K?</th></tr></thead>
+        <tbody>
+          <tr><td>Short novel (~80K words)</td><td class="td-mono">~100K tokens</td><td class="td-good">✅ Yes</td></tr>
+          <tr><td>100-page PDF</td><td class="td-mono">~30–50K tokens</td><td class="td-good">✅ Yes</td></tr>
+          <tr><td>Entire codebase (small)</td><td class="td-mono">~20–80K tokens</td><td class="td-good">✅ Usually</td></tr>
+          <tr><td>3-hour meeting transcript</td><td class="td-mono">~25K tokens</td><td class="td-good">✅ Yes</td></tr>
+          <tr><td>1 year of email (~1000 emails)</td><td class="td-mono">~150K tokens</td><td class="td-low">❌ Exceeds</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Document Q&A Pattern</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">def</span> <span class="fn">document_qa</span>(document_text: <span class="cl">str</span>, question: <span class="cl">str</span>, thinking: <span class="cl">bool</span> = <span class="kw">False</span>) -> <span class="cl">str</span>:
+    <span class="cm">"""Ask questions about a large document using 128K context."""</span>
+
+    <span class="cm"># Estimate token count (rough: 1 token ≈ 4 chars)</span>
+    est_tokens = len(document_text) / <span class="nu">4</span>
+    <span class="kw">if</span> est_tokens > <span class="nu">100_000</span>:
+        <span class="fn">print</span>(<span class="st">f"⚠️  Estimated {est_tokens:,.0f} tokens — may be close to 128K limit"</span>)
+
+    messages = [
+        {
+            <span class="st">"role"</span>: <span class="st">"system"</span>,
+            <span class="st">"content"</span>: <span class="st">"You are a precise document analyst. Answer only from the provided text."</span>
+        },
+        {
+            <span class="st">"role"</span>: <span class="st">"user"</span>,
+            <span class="st">"content"</span>: <span class="st">f"""&lt;document&gt;
+{document_text}
+&lt;/document&gt;
+
+Question: {question}
+
+Provide a precise, cited answer from the document above."""</span>
+        }
+    ]
+
+    <span class="kw">return</span> <span class="fn">generate</span>(messages, max_new_tokens=<span class="nu">1024</span>, thinking=thinking)
+
+<span class="cm"># Usage</span>
+<span class="kw">with</span> <span class="fn">open</span>(<span class="st">"annual_report_2024.txt"</span>) <span class="kw">as</span> f:
+    doc = f.<span class="fn">read</span>()
+
+answer = <span class="fn">document_qa</span>(doc, <span class="st">"What was the Q4 revenue growth?"</span>)
+<span class="fn">print</span>(answer)</pre>
+    </div>
+
+    <h3 class="sub">Multi-Document Synthesis</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">def</span> <span class="fn">multi_doc_synthesis</span>(docs: list[dict], query: <span class="cl">str</span>) -> <span class="cl">str</span>:
+    <span class="cm">"""
+    docs = [{"title": "...", "content": "..."}, ...]
+    Synthesize insights across multiple documents.
+    """</span>
+    doc_block = <span class="st">""</span>.<span class="fn">join</span>([
+        <span class="st">f"\n\n&lt;doc id='{i}' title='{d['title']}'&gt;\n{d['content']}\n&lt;/doc&gt;"</span>
+        <span class="kw">for</span> i, d <span class="kw">in</span> <span class="fn">enumerate</span>(docs)
+    ])
+
+    messages = [{
+        <span class="st">"role"</span>: <span class="st">"user"</span>,
+        <span class="st">"content"</span>: <span class="st">f"""{doc_block}
+
+Based on the {len(docs)} documents above, answer: {query}
+
+Cite document IDs when referencing specific claims."""</span>
+    }]
+
+    <span class="kw">return</span> <span class="fn">generate</span>(messages, max_new_tokens=<span class="nu">2048</span>, thinking=<span class="kw">True</span>)</pre>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">💡</span><div><strong>Long Context + Thinking:</strong> For complex multi-document reasoning, combine <code>enable_thinking=True</code> with large context. The model's reasoning chain can reference specific document sections, improving answer quality significantly.</div></div>
+  </section>
+
+  <!-- ───── SECTION 11: DEPLOYMENT ───── -->
+  <section class="section" id="sec11">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <div><h2>Deployment Options</h2><p>Production deployment patterns from edge to cloud.</p></div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-icon">📱</div>
+        <h3>On-Device / Mobile</h3>
+        <p>Use the wNa8o8 mobile-optimized variant. Works on Snapdragon 8 Elite class devices with 8+ GB RAM.</p>
+        <span class="badge">ExecuTorch / MediaPipe</span>
+      </div>
+      <div class="card">
+        <div class="card-icon">💻</div>
+        <h3>Laptop / Edge</h3>
+        <p>GGUF Q4_0 via Ollama or llama.cpp. 4+ GB RAM. Excellent for developer workstations.</p>
+        <span class="badge">llama.cpp / Ollama</span>
+      </div>
+      <div class="card">
+        <div class="card-icon">🖥️</div>
+        <h3>Server (High Throughput)</h3>
+        <p>Compressed-tensors w4a16 format via vLLM. Best tokens/s for multi-user production APIs.</p>
+        <span class="badge">vLLM w4a16</span>
+      </div>
+      <div class="card">
+        <div class="card-icon">☁️</div>
+        <h3>Cloud API</h3>
+        <p>Use Google AI Studio or Vertex AI for managed inference without infrastructure overhead.</p>
+        <span class="badge">Google AI Studio</span>
+      </div>
+    </div>
+
+    <h3 class="sub">FastAPI Microservice (Production Template)</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python — server.py</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">from</span> <span class="im">fastapi</span> <span class="kw">import</span> <span class="cl">FastAPI</span>, <span class="cl">HTTPException</span>
+<span class="kw">from</span> <span class="im">fastapi.responses</span> <span class="kw">import</span> <span class="cl">StreamingResponse</span>
+<span class="kw">from</span> <span class="im">pydantic</span> <span class="kw">import</span> <span class="cl">BaseModel</span>
+<span class="kw">from</span> <span class="im">contextlib</span> <span class="kw">import</span> asynccontextmanager
+<span class="kw">from</span> <span class="im">typing</span> <span class="kw">import</span> Optional
+<span class="kw">import</span> <span class="im">torch</span>
+
+app = <span class="cl">FastAPI</span>(title=<span class="st">"Gemma 4 E2B API"</span>)
+
+<span class="kw">class</span> <span class="cl">InferenceRequest</span>(<span class="cl">BaseModel</span>):
+    messages: list[dict]
+    max_tokens: <span class="cl">int</span> = <span class="nu">512</span>
+    thinking: <span class="cl">bool</span> = <span class="kw">False</span>
+    temperature: <span class="cl">float</span> = <span class="nu">1.0</span>
+    top_p: <span class="cl">float</span> = <span class="nu">0.95</span>
+
+<span class="at">@app.post</span>(<span class="st">"/v1/chat"</span>)
+<span class="kw">async def</span> <span class="fn">chat</span>(req: <span class="cl">InferenceRequest</span>):
+    <span class="kw">try</span>:
+        inputs = processor.<span class="fn">apply_chat_template</span>(
+            req.messages, tokenize=<span class="kw">True</span>, return_dict=<span class="kw">True</span>,
+            return_tensors=<span class="st">"pt"</span>, add_generation_prompt=<span class="kw">True</span>,
+            enable_thinking=req.thinking
+        ).<span class="fn">to</span>(model.device)
+
+        input_len = inputs[<span class="st">"input_ids"</span>].shape[<span class="nu">-1</span>]
+
+        <span class="kw">with</span> torch.<span class="fn">inference_mode</span>():
+            outputs = model.<span class="fn">generate</span>(
+                **inputs, max_new_tokens=req.max_tokens,
+                temperature=req.temperature, top_p=req.top_p,
+                top_k=<span class="nu">64</span>, do_sample=<span class="kw">True</span>
+            )
+
+        raw = processor.<span class="fn">decode</span>(outputs[<span class="nu">0</span>][input_len:], skip_special_tokens=<span class="kw">False</span>)
+        answer = processor.<span class="fn">parse_response</span>(raw)
+
+        <span class="kw">return</span> {<span class="st">"content"</span>: answer, <span class="st">"model"</span>: <span class="st">"gemma-4-E2B-it-qat"</span>}
+
+    <span class="kw">except</span> <span class="cl">Exception</span> <span class="kw">as</span> e:
+        <span class="kw">raise</span> <span class="cl">HTTPException</span>(status_code=<span class="nu">500</span>, detail=<span class="fn">str</span>(e))
+
+<span class="at">@app.get</span>(<span class="st">"/health"</span>)
+<span class="kw">async def</span> <span class="fn">health</span>():
+    <span class="kw">return</span> {<span class="st">"status"</span>: <span class="st">"ok"</span>, <span class="st">"device"</span>: <span class="fn">str</span>(model.device)}</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 12: BEST PRACTICES ───── -->
+  <section class="section" id="sec12">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <div><h2>Best Practices & Pitfalls</h2><p>Production-hardened guidance from the official documentation.</p></div>
+    </div>
+
+    <h3 class="sub">✅ Recommended Sampling Configuration</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python — Golden Config</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="cm"># Official recommended params from Google DeepMind</span>
+SAMPLING_CONFIG = {
+    <span class="st">"temperature"</span>: <span class="nu">1.0</span>,    <span class="cm"># Keep at 1.0 — don't lower for "safety"</span>
+    <span class="st">"top_p"</span>: <span class="nu">0.95</span>,         <span class="cm"># Nucleus sampling</span>
+    <span class="st">"top_k"</span>: <span class="nu">64</span>,           <span class="cm"># Limits candidate tokens</span>
+    <span class="st">"do_sample"</span>: <span class="kw">True</span>,     <span class="cm"># MUST be True with temperature</span>
+    <span class="st">"repetition_penalty"</span>: <span class="nu">1.0</span>  <span class="cm"># Default; increase to 1.1 if looping</span>
+}
+
+<span class="cm"># For deterministic output (testing/evals only)</span>
+GREEDY_CONFIG = {<span class="st">"do_sample"</span>: <span class="kw">False</span>}</pre>
+    </div>
+
+    <h3 class="sub">🚨 Common Pitfalls</h3>
+
+    <ol class="steps">
+      <li><div class="step-content"><h4>Wrong decode parameters</h4><p>Always use <code>skip_special_tokens=False</code> + <code>parse_response()</code>. Using <code>skip_special_tokens=True</code> will miss thinking tokens and break the parse logic.</p></div></li>
+      <li><div class="step-content"><h4>Thinking tokens in history</h4><p>Only add the <code>parse_response()</code> result to conversation history, never the raw decoded output with channel tokens.</p></div></li>
+      <li><div class="step-content"><h4>Wrong modality order</h4><p>Images BEFORE text. Audio AFTER text. Getting this wrong reduces comprehension quality significantly.</p></div></li>
+      <li><div class="step-content"><h4>Audio over 30 seconds</h4><p>The model hard-caps audio at 30 seconds. Always chunk or truncate before inference.</p></div></li>
+      <li><div class="step-content"><h4>Video over 60 seconds</h4><p>Max 60 seconds at 1 FPS. For longer videos, sample key frames and use them as interleaved images.</p></div></li>
+      <li><div class="step-content"><h4>Not accepting the HF license</h4><p>Model download will fail silently if you haven't accepted Google's license on HuggingFace. Always verify token permissions first.</p></div></li>
+    </ol>
+
+    <h3 class="sub">Memory Estimation Guide</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Format</th><th>Model File Size</th><th>Minimum RAM/VRAM</th><th>Recommended</th></tr></thead>
+        <tbody>
+          <tr><td>GGUF Q4_0 (this model)</td><td class="td-mono">~2.6 GB</td><td class="td-mono">4 GB RAM</td><td class="td-mono">8 GB RAM / 4 GB VRAM</td></tr>
+          <tr><td>bfloat16 (unquantized)</td><td class="td-mono">~10.2 GB</td><td class="td-mono">12 GB VRAM</td><td class="td-mono">16 GB VRAM</td></tr>
+          <tr><td>Mobile wNa8o8</td><td class="td-mono">~1.4 GB</td><td class="td-mono">4 GB device RAM</td><td class="td-mono">8 GB device RAM</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 13: FINE-TUNING ───── -->
+  <section class="section" id="sec13">
+    <div class="section-header">
+      <div class="section-num">13</div>
+      <div><h2>Fine-Tuning & Customization</h2><p>Adapting Gemma 4 E2B for domain-specific tasks.</p></div>
+    </div>
+
+    <div class="alert info"><span class="alert-icon">💡</span><div>For fine-tuning, use the <strong>unquantized QAT checkpoint</strong> (<code>google/gemma-4-E2B-it-qat-q4_0-unquantized</code>), not the GGUF. Fine-tune in bfloat16, then optionally re-quantize with GGUF for deployment.</div></div>
+
+    <h3 class="sub">LoRA Fine-Tuning with PEFT</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">from</span> <span class="im">transformers</span> <span class="kw">import</span> <span class="cl">AutoModelForCausalLM</span>, <span class="cl">TrainingArguments</span>
+<span class="kw">from</span> <span class="im">peft</span> <span class="kw">import</span> <span class="cl">LoraConfig</span>, <span class="fn">get_peft_model</span>
+<span class="kw">from</span> <span class="im">trl</span> <span class="kw">import</span> <span class="cl">SFTTrainer</span>
+
+BASE_MODEL = <span class="st">"google/gemma-4-E2B-it-qat-q4_0-unquantized"</span>
+
+<span class="cm"># LoRA config — efficient fine-tuning</span>
+lora_config = <span class="cl">LoraConfig</span>(
+    r=<span class="nu">16</span>,                    <span class="cm"># Rank — higher = more params</span>
+    lora_alpha=<span class="nu">32</span>,
+    target_modules=[<span class="st">"q_proj"</span>, <span class="st">"v_proj"</span>, <span class="st">"k_proj"</span>, <span class="st">"o_proj"</span>],
+    lora_dropout=<span class="nu">0.05</span>,
+    bias=<span class="st">"none"</span>,
+    task_type=<span class="st">"CAUSAL_LM"</span>
+)
+
+model = <span class="cl">AutoModelForCausalLM</span>.<span class="fn">from_pretrained</span>(
+    BASE_MODEL, dtype=torch.bfloat16, device_map=<span class="st">"auto"</span>
+)
+model = <span class="fn">get_peft_model</span>(model, lora_config)
+model.<span class="fn">print_trainable_parameters</span>()
+<span class="cm"># Output: trainable params: ~8M || all params: ~2.3B || ~0.35%</span>
+
+training_args = <span class="cl">TrainingArguments</span>(
+    output_dir=<span class="st">"./gemma4-e2b-finetuned"</span>,
+    num_train_epochs=<span class="nu">3</span>,
+    per_device_train_batch_size=<span class="nu">2</span>,
+    gradient_accumulation_steps=<span class="nu">8</span>,
+    learning_rate=<span class="nu">2e-4</span>,
+    bf16=<span class="kw">True</span>,
+    save_strategy=<span class="st">"epoch"</span>,
+    logging_steps=<span class="nu">10</span>,
+)
+
+trainer = <span class="cl">SFTTrainer</span>(
+    model=model,
+    args=training_args,
+    train_dataset=train_dataset,  <span class="cm"># your HF dataset</span>
+    dataset_text_field=<span class="st">"text"</span>,
+)
+trainer.<span class="fn">train</span>()</pre>
+    </div>
+
+    <h3 class="sub">Dataset Format for Instruction Tuning</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-lang lang-py"><span class="dot"></span> python</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre"><span class="kw">def</span> <span class="fn">format_example</span>(example: dict) -> dict:
+    <span class="cm">"""Convert dataset rows to Gemma 4 chat format."""</span>
+    messages = [
+        {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"You are a domain expert."</span>},
+        {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: example[<span class="st">"instruction"</span>]},
+        {<span class="st">"role"</span>: <span class="st">"assistant"</span>, <span class="st">"content"</span>: example[<span class="st">"response"</span>]}
+    ]
+    text = processor.<span class="fn">apply_chat_template</span>(
+        messages, tokenize=<span class="kw">False</span>, add_generation_prompt=<span class="kw">False</span>
+    )
+    <span class="kw">return</span> {<span class="st">"text"</span>: text}
+
+<span class="cm"># Apply to your dataset</span>
+formatted_dataset = raw_dataset.<span class="fn">map</span>(format_example)</pre>
+    </div>
+  </section>
+
+  <!-- ───── SECTION 14: QUIZ ───── -->
+  <section class="section" id="sec14">
+    <div class="section-header">
+      <div class="section-num">14</div>
+      <div><h2>Knowledge Check</h2><p>Test your understanding of Gemma 4 E2B concepts.</p></div>
+    </div>
+
+    <div class="quiz-question" id="q1">
+      <p>1. What does the "E" in Gemma 4 E2B stand for?</p>
+      <div class="quiz-options">
+        <div class="quiz-opt" onclick="answerQ(this,'q1','wrong')">Enhanced — the model uses enhanced training techniques</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q1','correct')">Effective — referring to the 2.3B effective (compute-active) parameters</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q1','wrong')">Encoder — the model uses specialized encoders</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q1','wrong')">Efficient — referring to efficiency optimizations</div>
+      </div>
+    </div>
+
+    <div class="quiz-question" id="q2">
+      <p>2. When building a multi-image prompt, what is the correct order?</p>
+      <div class="quiz-options">
+        <div class="quiz-opt" onclick="answerQ(this,'q2','wrong')">Text first, then images</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q2','correct')">Images first, then text</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q2','wrong')">Order does not matter</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q2','wrong')">Alternate image-text-image-text</div>
+      </div>
+    </div>
+
+    <div class="quiz-question" id="q3">
+      <p>3. What is the correct decode pattern when using thinking mode?</p>
+      <div class="quiz-options">
+        <div class="quiz-opt" onclick="answerQ(this,'q3','wrong')"><code>decode(outputs, skip_special_tokens=True)</code></div>
+        <div class="quiz-opt" onclick="answerQ(this,'q3','wrong')"><code>decode(outputs, skip_special_tokens=False)</code> then use raw output</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q3','correct')"><code>decode(outputs, skip_special_tokens=False)</code> then call <code>processor.parse_response(raw)</code></div>
+        <div class="quiz-opt" onclick="answerQ(this,'q3','wrong')">No special handling needed, output is always clean</div>
+      </div>
+    </div>
+
+    <div class="quiz-question" id="q4">
+      <p>4. What token budget should you use for OCR/document parsing tasks?</p>
+      <div class="quiz-options">
+        <div class="quiz-opt" onclick="answerQ(this,'q4','wrong')">70 — lowest budget for accuracy</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q4','wrong')">280 — balanced choice</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q4','correct')">1120 — highest budget preserves fine-grained visual detail</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q4','wrong')">140 — recommended default</div>
+      </div>
+    </div>
+
+    <div class="quiz-question" id="q5">
+      <p>5. What is the maximum audio duration Gemma 4 E2B supports?</p>
+      <div class="quiz-options">
+        <div class="quiz-opt" onclick="answerQ(this,'q5','wrong')">60 seconds</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q5','correct')">30 seconds</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q5','wrong')">120 seconds</div>
+        <div class="quiz-opt" onclick="answerQ(this,'q5','wrong')">Unlimited — chunked automatically</div>
+      </div>
+    </div>
+
+    <div id="quiz-result" style="display:none;">
+      <div class="toc-complete">
+        <h3>🎉 Tutorial Complete!</h3>
+        <p>You've covered Gemma 4 E2B from architecture to production deployment.<br>
+        Check your score above, then explore the official resources below.</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+          <a href="https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf" target="_blank" style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:12px;">→ HuggingFace Model Page</a>
+          <a href="https://ai.google.dev/gemma/docs/core" target="_blank" style="color:var(--accent2);font-family:'JetBrains Mono',monospace;font-size:12px;">→ Official Docs</a>
+          <a href="https://github.com/google-gemma" target="_blank" style="color:var(--accent5);font-family:'JetBrains Mono',monospace;font-size:12px;">→ GitHub Cookbook</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>← Previous</button>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3);" id="sectionIndicator">1 / 15</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+  </div>
+
+</main>
+
+<script>
+let currentSection = 0;
+const totalSections = 15;
+const navItems = document.querySelectorAll('.nav-item');
+
+function showSection(idx, clickedBtn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec' + idx).classList.add('active');
+
+  navItems.forEach(n => n.classList.remove('active'));
+  if (clickedBtn) clickedBtn.classList.add('active');
+  else navItems[idx].classList.add('active');
+
+  currentSection = idx;
+  updateUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function navigate(dir) {
+  const next = currentSection + dir;
+  if (next < 0 || next >= totalSections) return;
+  showSection(next, navItems[next]);
+}
+
+function updateUI() {
+  document.getElementById('prevBtn').disabled = currentSection === 0;
+  document.getElementById('nextBtn').disabled = currentSection === totalSections - 1;
+  document.getElementById('sectionIndicator').textContent = `${currentSection + 1} / ${totalSections}`;
+  const pct = ((currentSection) / (totalSections - 1)) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  // Mark visited
+  navItems.forEach((n, i) => {
+    if (i < currentSection) n.classList.add('done');
+    else n.classList.remove('done');
+  });
+
+  if (currentSection === 14) {
+    document.getElementById('quiz-result').style.display = 'block';
+  }
+}
+
+function switchTab(group, id, btn) {
+  document.querySelectorAll(`[id^="${group}-"]`).forEach(p => p.classList.remove('active'));
+  document.getElementById(`${group}-${id}`).classList.add('active');
+  btn.closest('.tabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrap').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+let quizAnswered = {};
+function answerQ(el, qid, result) {
+  if (quizAnswered[qid]) return;
+  quizAnswered[qid] = true;
+  const opts = el.closest('.quiz-options').querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.style.pointerEvents = 'none');
+  el.classList.add(result);
+
+  // Check if all 5 answered
+  if (Object.keys(quizAnswered).length === 5) {
+    setTimeout(() => {
+      document.getElementById('quiz-result').style.display = 'block';
+    }, 800);
+  }
+}
+
+updateUI();
+</script>
+</body>
+</html>
