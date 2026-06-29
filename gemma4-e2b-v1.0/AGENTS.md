@@ -1,41 +1,57 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Project Structure & Module Organization
+High-signal, repo-specific guidance for coding agents. Run everything from `gemma4-e2b-app/`.
 
-This repository packages a local Gemma 4 E2B studio. The runnable app lives in `gemma4-e2b-app/`: `server.py` is the FastAPI backend, `ui.html` is the single-file browser UI, and `requirements.txt` lists runtime dependencies. `gemma4-e2b-app/test_server.py` contains the endpoint and payload-builder test suite. Helper patch scripts (`patch-ui-stats.py`, `patch-mobile-sidebar.py`) should remain small, one-purpose maintenance utilities. CLI and benchmark assets are under `gemma4-e2b-app/cli-tester/`. Top-level `install.sh`, `install.bat`, `README.md`, and `MANIFEST.txt` support distribution.
+## Layout
 
-## Build, Test, and Development Commands
+- `gemma4-e2b-app/` is the runnable app; everything below runs from there.
+  - `server.py` — FastAPI backend that proxies to llama-server or Ollama via the OpenAI-compatible API.
+  - `ui.html` — single-file frontend, **no build step**. Keep it self-contained; do not introduce a bundler.
+  - `test_server.py` — pytest suite (151 tests, ~3 s, no model required).
+  - `cli-tester/` — `showcase.sh`, `bench-sweep.sh`, `build-llama-server.sh`. These hit a **live** backend on `:8081`; they are not mocked and not part of pytest. `bench-sweep.sh` has a Termux shebang (`/data/data/com.termux/...`).
+  - `patch-ui-stats.py`, `patch-mobile-sidebar.py` — one-purpose maintenance scripts that edit `ui.html`/`server.py` in place. Idempotent: re-running prints `[skip]` for already-applied blocks and `[warn]` if a target vanished. Must be run from `gemma4-e2b-app/` (they `sys.exit` otherwise).
+  - `gemma4-e2b-tutorial.html` — standalone interactive tutorial, not wired into the server.
+- Root `install.sh` / `install.bat` / `MANIFEST.txt` are distribution only.
 
-Run app commands from `gemma4-e2b-app/`.
+## Commands
 
 ```bash
 pip install -r requirements.txt
-python server.py
+python server.py                          # UI on http://127.0.0.1:8000
+BACKEND=ollama python server.py           # force Ollama instead of llama.cpp
+pytest test_server.py -v                  # full suite
+pytest test_server.py -k "status"         # filter by name
+pytest test_server.py::TestPayloadBuilders::test_llama_payload_forwards_tools_and_tool_choice  # single test
+python -m py_compile server.py test_server.py   # syntax check
+pytest test_server.py --cov=server        # needs pytest-cov
 ```
 
-This starts the FastAPI UI proxy on `http://localhost:8000`. Start either `llama-server` on port `8081` or Ollama on port `11434` first for live model responses.
+A model backend is required for live chat but **not** for tests: start `llama-server` on `:8081` or Ollama on `:11434`. Tests mock `httpx.AsyncClient` and `server.get_backend`.
 
-```bash
-BACKEND=ollama python server.py
-LLAMA_SERVER_URL=http://127.0.0.1:8081 BACKEND=llama python server.py
-pytest test_server.py -v
-pytest test_server.py -v -k status
-```
+## Gotchas
 
-Use the backend environment variables to force local integration behavior. Tests mock external HTTP calls, so they do not require a model process.
+- **Python 3.10+ is actually required**, even though README/CONTRIBUTING say 3.9+. `server.py` uses PEP 604 `str | list` annotations (e.g. `Message.content`) with no `from __future__ import annotations`, which raises `TypeError` on 3.9. Match this when editing Pydantic models; do not "fix" it to 3.9 syntax without a reason.
+- No `pytest.ini` / `pyproject.toml` / `conftest.py` exists. Async tests use explicit `@pytest.mark.asyncio` (pytest-asyncio strict mode) — copy that pattern for new async tests.
+- `test_server.py` sets module-level env defaults via `os.environ.setdefault(...)` **before** importing `server` (lines 40-43), then imports `app`, `_build_*_payload`, `get_backend` etc. directly. The `TestClient` fixture uses `raise_server_exceptions=False`, so 500s return responses instead of raising — match that when adding tests that assert on error status codes.
+- Payload builders `_build_llama_payload` / `_build_ollama_payload` must forward `tools` and `tool_choice` when present. This was a real regression (see `gemma4-e2b-app/SCENARIO_STREAK.md`); `TestPayloadBuilders`, `TestShowcase08FunctionCalling`, and `TestRegressionBenchmarks.test_tool_payload_builder_microbenchmark` (1000 iterations, `<250ms`) guard it — keep them passing when touching the chat path.
+- The audit log persists to `~/gemma4-audit.jsonl` (outside the repo, gitignored). `DELETE /api/logs` clears only the in-memory ring buffer, never the file.
+- `API_TOKEN` enforces `Authorization: Bearer <token>` on all `/api/*` routes. Set it whenever binding `HOST=0.0.0.0`. The UI stores the token in `sessionStorage` under key `gemma4_api_token` (not `localStorage`); chat history lives in `localStorage` keys `gemma4_chats` / `gemma4_active`.
+- Images are resized to 1024 px longest side and re-encoded as PNG before embedding; WAV duration is capped at `MAX_AUDIO_SECONDS` (30 s). Pillow is optional at runtime (upload still works without it, with looser validation).
 
-## Coding Style & Naming Conventions
+## Env vars
 
-Use Python 3.9+ and keep backend code compatible with the existing FastAPI and Pydantic style. Follow 4-space indentation, snake_case for functions and variables, PascalCase for Pydantic models, and uppercase names for environment-derived constants such as `MODEL_NAME`. Prefer explicit endpoint names and small helper functions like `_build_llama_payload`. Keep frontend changes in `ui.html` self-contained unless a real build system is introduced.
+Runtime config is env-driven: `BACKEND` (`auto`|`llama`|`ollama`), `LLAMA_SERVER_URL`, `OLLAMA_URL`, `MODEL_NAME`, `HOST`, `PORT`, `API_TOKEN`, `CORS_ORIGINS`, `MAX_IMAGE_MB`, `MAX_AUDIO_MB`, `MAX_AUDIO_SECONDS`. Defaults live at `server.py:36-46`.
 
-## Testing Guidelines
+## Style
 
-Add pytest tests in `test_server.py` or split into `test_*.py` files if the suite grows. Name test classes by behavior area, such as `TestPayloadBuilders`, and test functions with `test_` plus the expected behavior. Mock network calls to llama.cpp and Ollama unless you are deliberately documenting a manual integration check. For coverage runs, install `pytest-cov` and use `pytest test_server.py --cov=server`.
+- 4-space indent; snake_case functions/vars; PascalCase Pydantic models; uppercase env-derived constants (`MODEL_NAME`).
+- Extend the existing `_build_*_payload` / small-helper pattern rather than duplicating request shaping.
+- Mock network calls in tests; do not add real-HTTP integration tests without flagging them as manual.
 
-## Commit & Pull Request Guidelines
+## Commits & PRs
 
-Recent history uses short imperative commit subjects, for example `Add Rubber Ducky dashboard` and `Add agent evals console tutorial`. Keep subjects direct and under about 72 characters. Pull requests should describe the user-visible change, list test commands run, mention backend assumptions, and include screenshots or recordings for UI changes.
+Short imperative subjects under ~72 chars. PRs: describe the user-visible change, list test commands run, note backend assumptions, attach screenshots/recordings for UI changes.
 
-## Security & Configuration Tips
+## Do not commit
 
-Do not commit model files, generated audit logs, uploaded media, or local secrets. Configure runtime behavior through environment variables such as `BACKEND`, `LLAMA_SERVER_URL`, `OLLAMA_URL`, `MODEL_NAME`, `HOST`, `PORT`, `API_TOKEN`, `CORS_ORIGINS`, `MAX_IMAGE_MB`, `MAX_AUDIO_MB`, and `MAX_AUDIO_SECONDS`.
+Model weights, `~/gemma4-audit.jsonl`, uploaded media, `.venv/`, `__pycache__/`, `.pytest_cache/`, secrets/`.env`. (`.gitignore` covers the generated ones.)

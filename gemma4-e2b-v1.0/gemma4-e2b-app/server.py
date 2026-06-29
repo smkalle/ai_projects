@@ -24,7 +24,7 @@ import base64
 import asyncio
 from pathlib import Path
 from io import BytesIO
-from typing import Optional
+from typing import Any, Optional
 
 import httpx
 from fastapi import FastAPI, File, UploadFile, HTTPException, Request
@@ -100,6 +100,8 @@ class ChatRequest(BaseModel):
     stream: bool = True
     thinking: bool = False
     system: Optional[str] = None
+    tools: Optional[list[dict[str, Any]]] = None
+    tool_choice: Optional[str | dict[str, Any]] = None
 
 class BackendStatus(BaseModel):
     backend: str
@@ -173,7 +175,7 @@ def _build_llama_payload(req: ChatRequest) -> dict:
     for m in req.messages:
         messages.append({"role": m.role, "content": m.content})
 
-    return {
+    payload = {
         "model": MODEL_NAME,
         "messages": messages,
         "max_tokens": req.max_tokens,
@@ -182,6 +184,11 @@ def _build_llama_payload(req: ChatRequest) -> dict:
         "top_k": req.top_k,
         "stream": req.stream,
     }
+    if req.tools:
+        payload["tools"] = req.tools
+    if req.tool_choice is not None:
+        payload["tool_choice"] = req.tool_choice
+    return payload
 
 def _build_ollama_payload(req: ChatRequest) -> dict:
     """Build Ollama chat payload."""
@@ -190,7 +197,7 @@ def _build_ollama_payload(req: ChatRequest) -> dict:
     messages.append({"role": "system", "content": sys_content})
     for m in req.messages:
         messages.append({"role": m.role, "content": m.content})
-    return {
+    payload = {
         "model": MODEL_NAME,
         "messages": messages,
         "stream": req.stream,
@@ -201,6 +208,11 @@ def _build_ollama_payload(req: ChatRequest) -> dict:
             "top_k": req.top_k,
         }
     }
+    if req.tools:
+        payload["tools"] = req.tools
+    if req.tool_choice is not None:
+        payload["tool_choice"] = req.tool_choice
+    return payload
 
 async def _stream_llama(url: str, payload: dict):
     """Stream from llama-server OpenAI endpoint."""
