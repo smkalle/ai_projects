@@ -21,6 +21,7 @@ import base64
 import io
 import json
 import struct
+import time
 import wave
 import os
 import sys
@@ -247,6 +248,20 @@ class TestPayloadBuilders:
         p = _build_llama_payload(req)
         user_msg = [m for m in p["messages"] if m["role"] == "user"][0]
         assert isinstance(user_msg["content"], list)
+
+    def test_llama_payload_forwards_tools_and_tool_choice(self):
+        tools = [{"type": "function", "function": {"name": "get_weather"}}]
+        req = self._make_req(tools=tools, tool_choice="auto")
+        p = _build_llama_payload(req)
+        assert p["tools"] == tools
+        assert p["tool_choice"] == "auto"
+
+    def test_ollama_payload_forwards_tools_and_tool_choice(self):
+        tools = [{"type": "function", "function": {"name": "get_weather"}}]
+        req = self._make_req(tools=tools, tool_choice={"type": "function", "function": {"name": "get_weather"}})
+        p = _build_ollama_payload(req)
+        assert p["tools"] == tools
+        assert p["tool_choice"] == {"type": "function", "function": {"name": "get_weather"}}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1718,10 +1733,7 @@ class TestShowcase08FunctionCalling:
                 m.return_value.__aexit__ = AsyncMock(return_value=False)
                 client.post("/api/chat", json=payload)
 
-        # server.py passes the payload through; tools should survive
-        if captured.get("payload"):
-            # The proxy does not strip unknown keys — tools pass through
-            assert captured.get("payload") is not None
+        assert captured["payload"]["tools"] == self._tools()
 
     def test_chat_with_tools_doesnt_crash(self, client):
         mc = _mock_llama_stream('{"name":"get_weather"}')
@@ -1735,6 +1747,44 @@ class TestShowcase08FunctionCalling:
                     "tools": self._tools(), "stream": True, "max_tokens": 128,
                 })
         assert r.status_code == 200
+
+
+class TestRegressionBenchmarks:
+    """Lightweight benchmark coverage for realistic richer request payloads."""
+
+    def test_tool_payload_builder_microbenchmark(self):
+        tools = [{"type": "function", "function": {
+            "name": "get_weather",
+            "description": "Get current weather for a city",
+            "parameters": {"type": "object",
+                           "properties": {"city": {"type": "string"}},
+                           "required": ["city"]}}}]
+        req = ChatRequest(
+            messages=[
+                Message(role="user", content="Weather in Bangalore?"),
+                Message(role="assistant", content='{"name":"get_weather"}'),
+                Message(role="user", content="Use Celsius."),
+            ],
+            max_tokens=256,
+            temperature=0.2,
+            top_p=0.9,
+            top_k=32,
+            stream=True,
+            thinking=False,
+            system="Return tool calls when needed.",
+            tools=tools,
+            tool_choice="auto",
+        )
+
+        iterations = 1000
+        start = time.perf_counter()
+        for _ in range(iterations):
+            payload = _build_llama_payload(req)
+        elapsed_ms = (time.perf_counter() - start) * 1000
+
+        assert payload["tools"] == tools
+        assert payload["tool_choice"] == "auto"
+        assert elapsed_ms < 250
 
 
 # ── SHOWCASE 9 & 10: Vision ───────────────────────────────────────────────────
