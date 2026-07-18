@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiteRT.js Workbench — Live, Working Modules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --bg: #f6f7f9; --surface: #fff; --surface2: #eef1f5; --surface-elevated: #fff;
+    --border: rgba(15,30,50,0.09); --border-bright: rgba(15,30,50,0.18);
+    --text: #0f1e32; --text-dim: #5b6b80; --text-bright: #05101f;
+    --accent: #0369a1; --accent-dim: rgba(3,105,161,0.09);
+    --teal: #0891b2; --teal-dim: rgba(8,145,178,0.09);
+    --amber: #b45309; --amber-dim: rgba(180,83,9,0.09);
+    --rose: #be123c; --rose-dim: rgba(190,18,60,0.09);
+    --green: #15803d; --green-dim: rgba(21,128,61,0.1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a121f; --surface: #101c2e; --surface2: #16233a; --surface-elevated: #132036;
+      --border: rgba(148,178,214,0.12); --border-bright: rgba(148,178,214,0.22);
+      --text: #dde6f2; --text-dim: #8ca0bc; --text-bright: #f2f6fb;
+      --accent: #38bdf8; --accent-dim: rgba(56,189,248,0.14);
+      --teal: #2dd4da; --teal-dim: rgba(45,212,218,0.14);
+      --amber: #f0a83c; --amber-dim: rgba(240,168,60,0.14);
+      --rose: #fb7185; --rose-dim: rgba(251,113,133,0.14);
+      --green: #4ade80; --green-dim: rgba(74,222,128,0.14);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--font-body); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  code { font-family: var(--font-mono); }
+  code.inline {
+    font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 5px; color: var(--accent);
+  }
+
+  /* ---------- Global top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 300;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1280px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .brand-name { font-family: var(--font-mono); font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .brand-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+
+  .runtime-pill {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 12px;
+    border: 1px solid var(--border-bright); border-radius: 100px;
+    padding: 6px 12px; background: var(--surface);
+  }
+  .runtime-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); flex-shrink:0; }
+  .runtime-pill .dot.pending { background: var(--amber); animation: pulse 1.4s ease infinite; }
+  .runtime-pill .dot.ok { background: var(--green); }
+  .runtime-pill .dot.err { background: var(--rose); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    max-width: 1280px; margin: 0 auto;
+    display: grid; grid-template-columns: 220px 1fr; gap: 0 32px;
+    padding: 0 24px;
+  }
+  .sidebar {
+    position: sticky; top: 61px; align-self: start;
+    padding: 28px 0; max-height: calc(100dvh - 61px); overflow-y: auto;
+  }
+  .side-title {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-dim); margin: 20px 0 8px; padding: 0 10px;
+  }
+  .side-title:first-child { margin-top: 0; }
+  .side-link {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13.5px; color: var(--text-dim); text-decoration: none;
+    padding: 8px 10px; border-radius: 8px; border-left: 2px solid transparent;
+    margin-bottom: 2px; cursor: pointer;
+  }
+  .side-link:hover { color: var(--text); background: var(--surface2); }
+  .side-link.active { color: var(--text-bright); background: var(--accent-dim); border-left-color: var(--accent); font-weight: 600; }
+  .side-link .badge {
+    margin-left: auto; font-family: var(--font-mono); font-size: 9.5px;
+    padding: 1px 6px; border-radius: 100px; background: var(--green-dim); color: var(--green); font-weight: 700;
+  }
+
+  .main { min-width: 0; padding: 32px 0 100px; }
+  .module { display: none; }
+  .module.active { display: block; }
+
+  header.hero { margin-bottom: 40px; }
+  .kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap: 8px; }
+  h1 { font-size: clamp(28px, 3.6vw, 40px); margin: 0 0 14px; font-weight: 800; color: var(--text-bright); letter-spacing: -0.015em; line-height: 1.1; }
+  .dek { font-size: 16px; line-height: 1.65; color: var(--text-dim); max-width: 70ch; margin: 0 0 22px; }
+  .hero-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-family: var(--font-mono); font-size: 11.5px; padding: 5px 11px; border-radius: 100px; border: 1px solid var(--border-bright); color: var(--text-dim); background: var(--surface); }
+
+  h2.mod-title { font-size: 22px; font-weight: 800; color: var(--text-bright); margin: 0 0 8px; letter-spacing: -0.01em; }
+  p.mod-dek { font-size: 14.5px; line-height: 1.6; color: var(--text-dim); max-width: 72ch; margin: 0 0 24px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 20px; }
+  .panel h3 { font-size: 14px; margin: 0 0 14px; color: var(--text-bright); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .callout { border-left: 3px solid var(--amber); background: var(--surface); border: 1px solid var(--border-bright); border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13.5px; line-height: 1.55; color: var(--text); }
+  .callout b { color: var(--amber); }
+  .callout.info { border-left-color: var(--accent); }
+  .callout.info b { color: var(--accent); }
+  .callout.good { border-left-color: var(--green); }
+  .callout.good b { color: var(--green); }
+
+  /* ---------- Shared workbench controls ---------- */
+  .backend-select { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .backend-opt {
+    font-family: var(--font-mono); font-size: 12.5px; padding: 7px 13px;
+    border-radius: 7px; border: 1px solid var(--border-bright); background: var(--surface2);
+    color: var(--text-dim); cursor: pointer; user-select: none;
+  }
+  .backend-opt.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); font-weight: 700; }
+  .backend-opt.unavailable {
+    opacity: 0.45; cursor: not-allowed; border-style: dashed;
+  }
+  .backend-opt.unavailable.active { /* don't let an unavailable opt stay active */ }
+  .backend-opt[data-backend="webnn"]::after {
+    content: " · experimental";
+    font-size: 9.5px; opacity: 0.65;
+  }
+
+  .model-select { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .model-opt {
+    flex: 1; min-width: 200px; padding: 12px 14px;
+    border: 1px solid var(--border-bright); border-radius: 9px;
+    background: var(--surface2); cursor: pointer; user-select: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .model-opt:hover { border-color: var(--accent); }
+  .model-opt.active { border-color: var(--accent); background: var(--accent-dim); }
+  .model-opt .model-name { font-size: 13.5px; font-weight: 700; color: var(--text-bright); margin-bottom: 3px; }
+  .model-opt .model-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+  .model-opt.active .model-meta { color: var(--accent); }
+
+  .seg-overlay-wrap { margin-top: 16px; }
+  .seg-overlay-wrap canvas {
+    max-width: 100%; border: 1px solid var(--border-bright); border-radius: 10px; display: block;
+  }
+  .seg-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+  .seg-legend .chip { display: inline-flex; align-items: center; gap: 4px; }
+  .seg-legend .swatch { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-bright); }
+
+  .drop-zone {
+    border: 2px dashed var(--border-bright); border-radius: 10px;
+    padding: 26px; text-align: center; cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: var(--accent-dim); }
+  .drop-zone p { margin: 0; font-size: 13.5px; color: var(--text-dim); }
+  .drop-zone input { display: none; }
+
+  .sample-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .sample-btn {
+    font-family: var(--font-mono); font-size: 12px; padding: 7px 12px;
+    border-radius: 7px; border: 1px solid var(--border-bright); background: var(--surface2);
+    color: var(--text); cursor: pointer;
+  }
+  .sample-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .sample-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .preview-row { display: flex; gap: 20px; align-items: flex-start; margin-top: 18px; flex-wrap: wrap; }
+  .preview-img {
+    width: 150px; height: 150px; object-fit: cover; border-radius: 10px;
+    border: 1px solid var(--border-bright); display: none; background: var(--surface2);
+  }
+
+  button.run-btn {
+    font-family: var(--font-mono); font-weight: 700; font-size: 13.5px;
+    padding: 12px 22px; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--accent); color: #fff; cursor: pointer; letter-spacing: 0.02em;
+  }
+  button.run-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.run-btn:not(:disabled):hover { filter: brightness(1.08); }
+  button.run-btn.secondary { background: var(--surface2); color: var(--text); border-color: var(--border-bright); }
+
+  .result-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .result-label { font-size: 13.5px; width: 190px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .result-bar-fill { height: 100%; background: var(--accent); border-radius: 5px 0 0 5px; transition: width 0.2s ease; }
+  .result-pct { font-family: var(--font-mono); font-size: 12px; width: 52px; text-align: right; color: var(--text-dim); flex-shrink: 0; }
+
+  .timing-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); }
+  .timing-row b { color: var(--text-bright); }
+
+  .log-box {
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.7;
+    background: color-mix(in srgb, var(--bg) 65%, var(--surface) 35%);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+    color: var(--text-dim);
+  }
+  .log-box .err-line { color: var(--rose); }
+  .log-box .ok-line { color: var(--green); }
+
+  /* ---------- Webcam module ---------- */
+  .webcam-wrap { position: relative; display: inline-block; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-bright); background: #000; }
+  #webcamVideo, #webcamCanvas { display: block; width: 100%; max-width: 480px; height: auto; }
+  #webcamCanvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+  .webcam-overlay {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+    padding: 30px 16px 14px; color: #fff;
+  }
+  .webcam-overlay .wc-label { font-size: 16px; font-weight: 700; }
+  .webcam-overlay .wc-conf { font-family: var(--font-mono); font-size: 12px; opacity: 0.85; }
+  .fps-badge {
+    position: absolute; top: 10px; right: 10px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    background: rgba(0,0,0,0.6); color: #fff; padding: 4px 9px; border-radius: 100px;
+  }
+
+  /* ---------- Benchmark module ---------- */
+  .bench-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 16px; }
+  .bench-table th { text-align: left; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); background: var(--surface2); padding: 10px 14px; border-bottom: 1px solid var(--border-bright); }
+  .bench-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .bench-table td.num { font-family: var(--font-mono); }
+  .bench-table tr:last-child td { border-bottom: none; }
+  .bench-bar-track { width: 100%; height: 14px; background: var(--surface2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); margin-top: 4px; }
+  .bench-bar-fill { height: 100%; border-radius: 4px 0 0 4px; }
+
+  /* ---------- Reference (concepts) module ---------- */
+  .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 20px 0; }
+  .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; border-top: 3px solid var(--accent); }
+  .concept-card.teal { border-top-color: var(--teal); }
+  .concept-card.amber { border-top-color: var(--amber); }
+  .concept-card h4 { margin: 0 0 6px; font-size: 14.5px; color: var(--text-bright); }
+  .concept-card p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-dim); }
+
+  .code-block {
+    background: color-mix(in srgb, var(--bg) 65%, var(--surface) 35%);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 14px 0;
+  }
+  .code-block__head { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); background: var(--surface2); gap: 12px; }
+  .code-block pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 12.6px; line-height: 1.6; }
+  .tok-kw { color: var(--rose); } .tok-str { color: var(--teal); } .tok-com { color: var(--text-dim); font-style: italic; } .tok-fn { color: var(--accent); } .tok-num { color: var(--amber); }
+  .copy-btn {
+    font-family: var(--font-mono); font-size: 11px; padding: 4px 10px;
+    border-radius: 6px; border: 1px solid var(--border-bright); background: var(--surface);
+    color: var(--text-dim); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .export-btn {
+    font-family: var(--font-mono); font-size: 11.5px; padding: 8px 14px;
+    border-radius: 7px; border: 1px solid var(--border-bright); background: var(--surface2);
+    color: var(--text); cursor: pointer;
+  }
+  .export-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .export-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .agreement {
+    font-family: var(--font-mono); font-size: 12.5px; padding: 12px 14px;
+    border-radius: 8px; border: 1px solid var(--border-bright);
+    background: var(--surface2); line-height: 1.55;
+  }
+  .agreement.yes { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .agreement.no  { border-color: var(--amber); background: var(--amber-dim); color: var(--amber); }
+  .agreement b { color: inherit; }
+
+  /* ---------- Run All comparison cards (Module 1) ---------- */
+  .cmp-summary {
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px;
+  }
+  .cmp-summary th {
+    text-align: left; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-dim); background: var(--surface2);
+    padding: 10px 14px; border-bottom: 1px solid var(--border-bright);
+  }
+  .cmp-summary td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  .cmp-summary td.num { font-family: var(--font-mono); }
+  .cmp-summary tr:last-child td { border-bottom: none; }
+  .cmp-summary .kind-pill {
+    font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 100px;
+    border: 1px solid var(--border-bright); color: var(--text-dim); background: var(--surface);
+  }
+  .cmp-summary .kind-pill.classification { color: var(--accent); border-color: var(--accent); }
+  .cmp-summary .kind-pill.segmentation    { color: var(--teal);   border-color: var(--teal);   }
+  .cmp-summary .kind-pill.depth           { color: var(--amber);  border-color: var(--amber);  }
+  .cmp-summary .footnote { color: var(--text-dim); font-size: 11px; font-style: italic; }
+  .cmp-summary .top-best { font-weight: 700; color: var(--green); }
+
+  .cmp-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-top: 16px;
+  }
+  .cmp-card__head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px;
+  }
+  .cmp-card__title { font-size: 14.5px; font-weight: 700; color: var(--text-bright); }
+  .cmp-card__meta {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim);
+    display: flex; gap: 14px; flex-wrap: wrap;
+  }
+  .cmp-card__meta b { color: var(--text-bright); font-weight: 700; }
+
+  footer.page-footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim); }
+  footer.page-footer a { color: var(--accent); }
+
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+      position: sticky; top: 61px; max-height: none;
+      display: flex; gap: 4px; overflow-x: auto; padding: 12px 0;
+      border-bottom: 1px solid var(--border); background: var(--bg); z-index: 250;
+    }
+    .side-title { display: none; }
+    .side-link { white-space: nowrap; flex-shrink: 0; border-left: none; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; }
+    .side-link.active { border-left: none; border-bottom-color: var(--accent); }
+    .main { padding-top: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-name">LiteRT.js Workbench</div>
+        <div class="brand-sub">Live modules, not slides</div>
+      </div>
+    </div>
+    <div class="runtime-pill">
+      <div class="dot pending" id="globalStatusDot"></div>
+      <span id="globalStatusText">Initializing runtime…</span>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="side-title">Reference</div>
+    <div class="side-link active" data-target="mod-overview">Overview</div>
+    <div class="side-link" data-target="mod-concepts">Core Concepts</div>
+
+    <div class="side-title">Live Modules</div>
+    <div class="side-link" data-target="mod-classify">Image Classifier <span class="badge">LIVE</span></div>
+    <div class="side-link" data-target="mod-webcam">Webcam Real-Time <span class="badge">LIVE</span></div>
+    <div class="side-link" data-target="mod-bench">Backend Benchmark <span class="badge">LIVE</span></div>
+    <div class="side-link" data-target="mod-ensemble">Model Ensemble <span class="badge">LIVE</span></div>
+
+    <div class="side-title">Applying It</div>
+    <div class="side-link" data-target="mod-apps">Practical Applications</div>
+    <div class="side-link" data-target="mod-pitfalls">Pitfalls Found by Running This</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="module active" id="mod-overview">
+      <header class="hero">
+        <div class="kicker">Practical Workbench · Google LiteRT.js</div>
+        <h1>Stop Reading About It. Run It.</h1>
+        <p class="dek">Every module below loads the real <code class="inline">@litertjs/core</code> runtime from jsDelivr, fetches a real <code class="inline">.tflite</code> model from Hugging Face, and performs genuine on-device inference in this tab — no server, no mock data, no canned outputs. Scroll down or use the sidebar to jump straight to a working tool.</p>
+        <div class="hero-tags">
+          <span class="tag">@litertjs/core v2.5.x</span>
+          <span class="tag">MobileNetV2 · ImageNet-1k</span>
+          <span class="tag">WASM + WebGPU</span>
+        </div>
+      </header>
+
+      <div class="callout info">
+        <b>Open this as a real Chrome tab, not an embedded preview.</b> The modules make live cross-origin fetches to jsDelivr and Hugging Face and need WebAssembly (and ideally WebGPU). Some in-app preview panes block this. Double-click the downloaded <code class="inline">.html</code> file or drag it into a normal Chrome window.
+      </div>
+
+      <div class="panel">
+        <h3>What's actually running under the hood</h3>
+        <div class="concept-grid">
+          <div class="concept-card">
+            <h4>Runtime</h4>
+            <p>Native LiteRT compiled to WebAssembly, loaded once at page load with <code class="inline">jspi: true</code> (required — this page's own build broke without it, see Pitfalls).</p>
+          </div>
+          <div class="concept-card teal">
+            <h4>Model</h4>
+            <p>MobileNetV2, dynamic INT8-weight / FP32-activation quantized, 3.9&nbsp;MB, trained on ImageNet-1k (1,000 classes), fetched live from <code class="inline">litert-community/MobileNet-v2</code>.</p>
+          </div>
+          <div class="concept-card amber">
+            <h4>Backends</h4>
+            <p>Toggle CPU (XNNPACK via wasm) vs GPU (ML Drift via WebGPU) per-module and watch real timing numbers change.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CORE CONCEPTS ============ -->
+    <section class="module" id="mod-concepts">
+      <h2 class="mod-title">Core Concepts, Fast</h2>
+      <p class="mod-dek">The minimum you need before touching the modules below. The same 6-step pipeline powers <i>both</i> models in Module 1 — MobileNetV2 (classification) and LR-ASPP MobileNetV3 (segmentation). What changes between them is the <code class="inline">Tensor</code> shape and how you read the output, not the runtime calls. The same pipeline also runs on three backends — <code class="inline">wasm</code> (CPU via XNNPACK, always available), <code class="inline">webgpu</code> (GPU via ML Drift, Chrome/Edge with WebGPU), and <code class="inline">webnn</code> (NPU, experimental, requires <code class="inline">navigator.ml</code>) — pick by availability, not by vendor benchmark.</p>
+
+      <div class="panel">
+        <h3>The Pipeline</h3>
+        <div class="code-block">
+          <div class="code-block__head"><span>concept.js</span><button class="copy-btn" data-copy-target="concept-code" type="button">Copy</button></div>
+          <pre><code id="concept-code"><span class="tok-kw">import</span> {loadLiteRt, loadAndCompile, Tensor} <span class="tok-kw">from</span> <span class="tok-str">'@litertjs/core'</span>;
+
+<span class="tok-kw">await</span> <span class="tok-fn">loadLiteRt</span>(<span class="tok-str">'.../wasm/'</span>, {jspi: <span class="tok-kw">true</span>});         <span class="tok-com">// 1. init runtime</span>
+<span class="tok-kw">const</span> model = <span class="tok-kw">await</span> <span class="tok-fn">loadAndCompile</span>(<span class="tok-str">'model.tflite'</span>, {  <span class="tok-com">// 2. compile for a backend</span>
+  accelerator: <span class="tok-str">'webgpu'</span>,                            <span class="tok-com">// 'wasm' | 'webgpu' | 'webnn'</span>
+});
+<span class="tok-kw">const</span> input = <span class="tok-kw">new</span> <span class="tok-fn">Tensor</span>(floatData, [<span class="tok-num">1</span>,<span class="tok-num">3</span>,<span class="tok-num">224</span>,<span class="tok-num">224</span>]);  <span class="tok-com">// 3. wrap input</span>
+<span class="tok-kw">const</span> results = <span class="tok-kw">await</span> model.<span class="tok-fn">run</span>(input);            <span class="tok-com">// 4. run</span>
+<span class="tok-kw">const</span> out = (<span class="tok-kw">await</span> results[<span class="tok-num">0</span>].<span class="tok-fn">moveTo</span>(<span class="tok-str">'wasm'</span>)).<span class="tok-fn">toTypedArray</span>(); <span class="tok-com">// 5. read back</span>
+input.<span class="tok-fn">delete</span>(); results.<span class="tok-fn">forEach</span>(t <span class="tok-kw">=></span> t.<span class="tok-fn">delete</span>());      <span class="tok-com">// 6. cleanup — mandatory</span></code></pre>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>No partial delegation</h4>
+          <p>A model runs entirely on one backend — never split across CPU and GPU. If it can't be fully delegated, LiteRT falls back to wasm.</p>
+        </div>
+        <div class="concept-card teal">
+          <h4>Manual memory</h4>
+          <p>Nothing is garbage-collected. Every <code class="inline">Tensor</code> — inputs, outputs, intermediates — needs an explicit <code class="inline">.delete()</code> or you leak GPU/Wasm memory. Confirmed by running this page repeatedly.</p>
+        </div>
+        <div class="concept-card amber">
+          <h4>jspi: true is not optional</h4>
+          <p>Not clearly stated in most examples. Without it, the current Wasm build throws a hard <code class="inline">LinkError</code> at instantiation — verified below in Pitfalls.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MODULE 1: CLASSIFIER ============ -->
+    <section class="module" id="mod-classify">
+      <h2 class="mod-title">Module 1 · Vision Models — Classification & Segmentation</h2>
+      <p class="mod-dek">Four real models, genuinely different I/O signatures, the same 6-step LiteRT.js pipeline. Pick a model and drop a photo (or use a sample). Three ImageNet <b>classifiers</b> produce a flat <code class="inline">[1, 1000]</code> logits vector (top-5 bars). <b>LR-ASPP MobileNetV3</b> produces a structured <code class="inline">[1, 21, 520, 520]</code> tensor of per-pixel per-class logits: per-pixel argmax to color overlay. Same <code class="inline">loadAndCompile → Tensor → model.run → moveTo → delete</code>; different output shape, different post-processing. Or click <b>Run All Models (4)</b> below to run them in sequence and compare side-by-side.</p>
+
+      <div class="panel">
+        <h3>1 · Model</h3>
+        <div class="model-select" id="classifyModelSelect">
+          <div class="model-opt active" data-model="mobilenet_v2">
+            <div class="model-name">MobileNetV2 · ImageNet</div>
+            <div class="model-meta">classification · 3.9 MB · 224×224</div>
+          </div>
+          <div class="model-opt" data-model="mobilenet_v3_large">
+            <div class="model-name">MobileNetV3-Large · ImageNet</div>
+            <div class="model-meta">classification · 5.5 MB · 224×224</div>
+          </div>
+          <div class="model-opt" data-model="efficientnet_b0">
+            <div class="model-name">EfficientNet-B0 · ImageNet</div>
+            <div class="model-meta">classification · 5.7 MB · 224×224</div>
+          </div>
+          <div class="model-opt" data-model="lraspp_mobilenet_v3">
+            <div class="model-name">LR-ASPP MobileNetV3 · VOC</div>
+            <div class="model-meta">segmentation · 3.5 MB · 520×520 → [1, 21, 520, 520]</div>
+          </div>
+        </div>
+
+        <h3>2 · Backend</h3>
+        <div class="backend-select" id="classifyBackendSelect">
+          <div class="backend-opt active" data-backend="wasm">CPU (wasm)</div>
+          <div class="backend-opt" data-backend="webgpu">GPU (webgpu)</div>
+          <div class="backend-opt unavailable" data-backend="webnn" title="WebNN not available on this browser/device">NPU (webnn)</div>
+        </div>
+
+        <h3>3 · Image</h3>
+        <div class="drop-zone" id="classifyDropZone">
+          <p>Drop an image here, or click to choose a file</p>
+          <input type="file" id="classifyFileInput" accept="image/*">
+        </div>
+        <div class="sample-row">
+          <button class="sample-btn" data-sample-url="https://storage.googleapis.com/download.tensorflow.org/example_images/YellowLabradorLooking_new.jpg" disabled>Sample: Labrador</button>
+          <button class="sample-btn" data-sample-url="https://storage.googleapis.com/download.tensorflow.org/example_images/grace_hopper.jpg" disabled>Sample: Portrait</button>
+        </div>
+
+        <div class="preview-row">
+          <img class="preview-img" id="classifyPreview" alt="preview">
+          <div style="flex:1; min-width:200px;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="run-btn" id="classifyRunBtn" disabled>Run Real Inference</button>
+              <button class="run-btn secondary" id="classifyRunAllBtn" disabled>Run All Models (4) · Comparison</button>
+            </div>
+            <div class="timing-row" id="classifyTiming"></div>
+          </div>
+        </div>
+
+        <div id="classifyResults" style="margin-top:20px;"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Console / Load Log</h3>
+        <div class="log-box" id="classifyLog">Waiting for runtime…</div>
+      </div>
+    </section>
+
+    <!-- ============ MODULE 2: WEBCAM ============ -->
+    <section class="module" id="mod-webcam">
+      <h2 class="mod-title">Module 2 · Real-Time Webcam Classification</h2>
+      <p class="mod-dek">Continuous frame-by-frame inference straight from your camera — the practical shape of any real-time on-device vision feature (quality checks, live tagging, accessibility description). Runs entirely locally; no video frame ever leaves your machine.</p>
+
+      <div class="callout">
+        <b>Requires camera permission.</b> Chrome will prompt when you click Start. If you're testing this from a non-HTTPS / non-localhost context, browsers block camera access — open the file directly (<code class="inline">file://</code> is allowed for camera by Chrome) or serve it over HTTPS/localhost.
+      </div>
+
+      <div class="panel">
+        <h3>Backend</h3>
+        <div class="backend-select" id="webcamBackendSelect">
+          <div class="backend-opt active" data-backend="wasm">CPU (wasm)</div>
+          <div class="backend-opt" data-backend="webgpu">GPU (webgpu)</div>
+          <div class="backend-opt unavailable" data-backend="webnn" title="WebNN not available on this browser/device">NPU (webnn)</div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+          <button class="run-btn" id="webcamStartBtn">Start Camera</button>
+          <button class="run-btn secondary" id="webcamStopBtn" disabled>Stop</button>
+        </div>
+
+        <div class="webcam-wrap" id="webcamWrap" style="display:none;">
+          <video id="webcamVideo" autoplay playsinline muted></video>
+          <canvas id="webcamCanvas"></canvas>
+          <div class="fps-badge" id="webcamFps">-- ms/frame</div>
+          <div class="webcam-overlay">
+            <div class="wc-label" id="webcamLabel">—</div>
+            <div class="wc-conf" id="webcamConf">Waiting for first frame…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Console / Load Log</h3>
+        <div class="log-box" id="webcamLog">Idle.</div>
+      </div>
+    </section>
+
+    <!-- ============ MODULE 3: BENCHMARK ============ -->
+    <section class="module" id="mod-bench">
+      <h2 class="mod-title">Module 3 · Backend Benchmark <span id="benchWebnnInline" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--text-dim);"></span></h2>
+      <p class="mod-dek">Runs MobileNetV2 on every backend available on <b>your</b> machine — CPU (wasm), GPU (webgpu), and NPU (webnn, when your browser exposes <code class="inline">navigator.ml</code>) — back-to-back, and reports real numbers: the practical way to decide which backend to ship with, rather than trusting a vendor benchmark run on someone else's hardware. Each backend gets one untimed warmup run so the "Inference (warm)" column reflects steady-state, not first-call JIT/GPU-pipeline cost.</p>
+
+      <div class="panel">
+        <h3>1 · Image (drop one here, or reuse the classifier's image if you've already loaded one)</h3>
+        <div class="drop-zone" id="benchDropZone">
+          <p>Drop an image here, or click to choose a file</p>
+          <input type="file" id="benchFileInput" accept="image/*">
+        </div>
+        <div class="sample-row">
+          <button class="sample-btn" id="benchReuseBtn" disabled>Reuse classifier's image</button>
+        </div>
+        <div class="preview-row">
+          <img class="preview-img" id="benchPreview" alt="preview">
+          <div style="flex:1; min-width:200px;">
+            <button class="run-btn" id="benchRunBtn" disabled>Run Benchmark (all available backends)</button>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button class="export-btn" id="benchExportCsv" disabled>Export CSV</button>
+              <button class="export-btn" id="benchExportJson" disabled>Export JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <table class="bench-table" id="benchTable" style="display:none;">
+          <thead><tr><th>Backend</th><th>Compile time</th><th>Inference (warm)</th><th>Relative</th></tr></thead>
+          <tbody id="benchTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>Console / Load Log</h3>
+        <div class="log-box" id="benchLog">Waiting for an image…</div>
+      </div>
+    </section>
+
+    <!-- ============ MODULE 4: MODEL ENSEMBLE ============ -->
+    <section class="module" id="mod-ensemble">
+      <h2 class="mod-title">Module 4 · Model Ensemble</h2>
+      <p class="mod-dek">Runs three diverse ImageNet classifiers — <b>MobileNetV2</b> (~71.8% top-1), <b>MobileNetV3-Large</b> (~75.2% top-1), and <b>EfficientNet-B0</b> (~77.7% top-1) — on the same image, in <b>parallel</b>, then averages their per-class softmax probabilities. This is the simplest real ensemble — no stacking, no DistilBERT-of-classifiers meta-learning, just <code class="inline">mean(softmax₁, softmax₂, softmax₃)</code>. What you actually see: ensemble top-5 vs. each model's top-5 side by side, per-model inference time, and a "do they agree?" indicator. Three model architectures → three independent errors → ensemble usually beats the best single model on the first prediction. The whole module is just the same 6-step LiteRT.js pipeline (load → compile → Tensor → run → moveTo → delete) called <i>N</i> times in <code class="inline">Promise.all</code> — point proven for the <code class="inline">MODELS</code> registry that Module 1 introduced.</p>
+
+      <div class="panel">
+        <h3>1 · Image (uses classifier's image if already loaded)</h3>
+        <div class="drop-zone" id="ensembleDropZone">
+          <p>Drop an image here, or click to choose a file</p>
+          <input type="file" id="ensembleFileInput" accept="image/*">
+        </div>
+        <div class="sample-row">
+          <button class="sample-btn" id="ensembleReuseBtn" disabled>Reuse classifier's image</button>
+        </div>
+        <div class="preview-row">
+          <img class="preview-img" id="ensemblePreview" alt="preview">
+          <div style="flex:1; min-width:200px;">
+            <button class="run-btn" id="ensembleRunBtn" disabled>Run 3-Model Ensemble (parallel)</button>
+            <div class="timing-row" id="ensembleTiming"></div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:22px;">Ensemble top-5 (averaged softmax)</h3>
+        <div id="ensembleResults" style="margin-top:8px;"></div>
+
+        <h3 style="margin-top:22px;">Per-model top-1 + inference time</h3>
+        <table class="bench-table" id="ensembleTable" style="display:none; margin-top:8px;">
+          <thead><tr><th>Model</th><th>Top-1 label</th><th>Confidence</th><th>Inference</th></tr></thead>
+          <tbody id="ensembleTableBody"></tbody>
+        </table>
+
+        <div id="ensembleAgreement" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Console / Load Log</h3>
+        <div class="log-box" id="ensembleLog">Idle.</div>
+      </div>
+    </section>
+
+    <!-- ============ PRACTICAL APPLICATIONS ============ -->
+    <section class="module" id="mod-apps">
+      <h2 class="mod-title">Where This Actually Gets Used</h2>
+      <p class="mod-dek">The three modules above map directly onto shipped product patterns. Each row names the module it corresponds to.</p>
+
+      <div class="panel">
+        <h3>Application → Module Mapping</h3>
+        <table class="bench-table">
+          <thead><tr><th>Use case</th><th>Maps to</th><th>Why on-device matters here</th></tr></thead>
+          <tbody>
+            <tr><td>Content moderation pre-filter before upload</td><td class="num">Module 1</td><td>Reject/flag images client-side before they ever touch a server — saves bandwidth and avoids storing unwanted content even transiently.</td></tr>
+            <tr><td>Accessibility: live scene description for screen readers</td><td class="num">Module 2</td><td>Zero network latency means descriptions update as the camera moves, not a second behind.</td></tr>
+            <tr><td>Retail: point-camera-at-product search</td><td class="num">Module 2</td><td>Works in-store with poor connectivity; nothing leaves the device until the user opts to search.</td></tr>
+            <tr><td>Choosing wasm vs webgpu for a production feature</td><td class="num">Module 3</td><td>Real device performance varies wildly — this is the actual decision procedure, not a guess from a blog benchmark.</td></tr>
+            <tr><td>Privacy-sensitive photo triage (medical, legal, personal)</td><td class="num">Module 1</td><td>Classification happens locally; the image itself never needs to be transmitted for a first-pass decision.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout good">
+        <b>Extending this workbench.</b> Swap the model URL and preprocessing function in Module 1 for object detection, segmentation, or a domain-specific classifier (defect detection, plant/species ID, document type classification) — the pipeline (fetch → compile → run → cleanup) doesn't change.
+      </div>
+    </section>
+
+    <!-- ============ PITFALLS ============ -->
+    <section class="module" id="mod-pitfalls">
+      <h2 class="mod-title">Pitfalls Found by Actually Running This</h2>
+      <p class="mod-dek">Every item below was a real failure hit while building this page in headless Chrome, not a hypothetical warning.</p>
+
+      <div class="panel">
+        <h3>1 · Missing <code class="inline">jspi: true</code> → hard LinkError</h3>
+        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6;">Calling <code class="inline">loadLiteRt(wasmUrl)</code> without options threw:</p>
+        <div class="code-block"><div class="code-block__head"><span>console</span><span>real error</span></div>
+          <pre><code>LinkError: WebAssembly.instantiate(): Import #123 "a" "pb": function import requires a callable</code></pre></div>
+        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6;">Fix: <code class="inline">await loadLiteRt(wasmUrl, &#123; jspi: true &#125;)</code>. This page passes it on every init.</p>
+      </div>
+
+      <div class="panel">
+        <h3>2 · Some public image hosts reject headless/embedded fetches</h3>
+        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6;">Wikimedia's thumbnail CDN returned HTTP 400 to requests from this build/testing environment. The fix used here: prefer the file-upload / drag-drop path as primary, and pick sample-image hosts (Google's public TF example bucket) that were actually verified to work.</p>
+      </div>
+
+      <div class="panel">
+        <h3>3 · WebGPU unavailable in headless/sandboxed environments</h3>
+        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6;">Headless Chromium without a real GPU logs <code class="inline">Failed to create default WebGPU device: Error: No GPU adapter found</code> and the webgpu accelerator correctly falls through. On your desktop Chrome with a real GPU, this should succeed — the Benchmark module (Module 3) will show you directly whether it did.</p>
+      </div>
+
+      <div class="panel">
+        <h3>4 · WebNN/NPU: feature-detect honestly, fall back to wasm</h3>
+        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6;">The <code class="inline">webnn</code> accelerator requires <code class="inline">navigator.ml</code> (Chrome/Edge only, behind the <code class="inline">jspi</code> flag in some builds) and a hardware NPU. This workbench probes with <code class="inline">navigator.ml.createContext()</code> on startup. If the probe succeeds, the <b>NPU (webnn)</b> toggles in Modules 1–2 become clickable and Module 3 runs a third benchmark row; if it doesn't, the toggles are visibly disabled with a dashed border and the runtime log explains why. Don't ship WebNN as the only path — the LiteRT.js runtime falls back to <code class="inline">wasm</code> when a model can't fully delegate to an NPU, and so should your product.</p>
+      </div>
+
+      <div class="callout info">
+        <b>Why this matters.</b> Docs and blog posts show the happy path. Actually executing the code is the only way to know the happy path is missing a required option. That gap is exactly what Modules 1–3 close — they either work live in front of you, or fail visibly with the real error in the log panel.
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      Model: <a href="https://huggingface.co/litert-community/MobileNet-v2" target="_blank">MobileNet-V2</a> + <a href="https://huggingface.co/litert-community/lraspp_mobilenet_v3_large" target="_blank">LR-ASPP MobileNetV3</a> ·
+      Runtime: <a href="https://www.npmjs.com/package/@litertjs/core" target="_blank">@litertjs/core</a> via jsDelivr ESM ·
+      Backends: <code class="inline">wasm</code> · <code class="inline">webgpu</code> · <code class="inline">webnn</code> (when <code class="inline">navigator.ml</code> is present) ·
+      Labels: <a href="https://huggingface.co/datasets/huggingface/label-files" target="_blank">huggingface/label-files</a> (ImageNet) + VOC (inlined)
+    </footer>
+  </main>
+</div>
+
+<script type="module">
+  // ============================================================
+  // Shared runtime — one LiteRT.js instance for the whole page
+  // ============================================================
+  const globalDot = document.getElementById('globalStatusDot');
+  const globalText = document.getElementById('globalStatusText');
+
+  let liteRtCore = null;
+  let id2label = null;
+  let webnnAvailable = false; // set true by navigator.ml probe in initRuntime()
+  const models = {}; // keyed by `${moduleId}:${accelerator}` -> compiled model
+
+  function setGlobalStatus(state, text) {
+    globalDot.className = 'dot ' + state;
+    globalText.textContent = text;
+  }
+
+  function makeLogger(elId) {
+    const el = document.getElementById(elId);
+    return function log(msg, cls) {
+      const line = document.createElement('div');
+      if (cls) line.className = cls;
+      line.textContent = msg;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+      console.log(`[${elId}]`, msg);
+    };
+  }
+
+  async function initRuntime() {
+    const log = makeLogger('classifyLog');
+    try {
+      setGlobalStatus('pending', 'Importing @litertjs/core…');
+      log('Importing @litertjs/core from jsDelivr ESM…');
+      liteRtCore = await import('https://cdn.jsdelivr.net/npm/@litertjs/core/+esm');
+
+      setGlobalStatus('pending', 'Initializing Wasm runtime (jspi: true)…');
+      log('Initializing Wasm runtime (loadLiteRt, jspi: true)…');
+      await liteRtCore.loadLiteRt('https://cdn.jsdelivr.net/npm/@litertjs/core/wasm/', { jspi: true });
+      log('Wasm runtime initialized.', 'ok-line');
+
+      // ---- WebNN capability probe ----
+      // The WebNN API exposes itself as navigator.ml. LiteRT.js's `webnn`
+      // accelerator requires it AND requires `jspi: true` (which we already
+      // pass above — without it, the wasm runtime itself fails to link).
+      // We DO NOT pre-create a WebNN context here: that's the model's job at
+      // compile time. We only probe feature presence so the UI can light up
+      // the NPU toggle honestly.
+      setGlobalStatus('pending', 'Probing WebNN (navigator.ml)…');
+      if ('ml' in navigator) {
+        try {
+          // Some Chrome builds ship a partial navigator.ml that throws on
+          // createContext. Probe with createContext() (the cheapest real test)
+          // and treat both throw and rejection as "unavailable".
+          await navigator.ml.createContext();
+          webnnAvailable = true;
+          log('WebNN probe: navigator.ml.createContext() OK — NPU (webnn) backend available.', 'ok-line');
+          document.querySelectorAll('.backend-opt[data-backend="webnn"]').forEach(opt => {
+            opt.classList.remove('unavailable');
+            opt.title = 'WebNN/NPU available — experimental, may fail to compile some models';
+          });
+        } catch (probeErr) {
+          webnnAvailable = false;
+          log(`WebNN probe: navigator.ml present but createContext() failed: ${probeErr.message}. NPU toggle stays disabled.`, 'err-line');
+        }
+      } else {
+        webnnAvailable = false;
+        log('WebNN probe: navigator.ml not present — NPU (webnn) backend unavailable on this browser/device. Open in Chrome/Edge on a WebNN-capable device to enable.', 'err-line');
+      }
+
+      setGlobalStatus('pending', 'Loading ImageNet labels…');
+      log('Fetching ImageNet-1k label map…');
+      const labelResp = await fetch('https://huggingface.co/datasets/huggingface/label-files/resolve/main/imagenet-1k-id2label.json');
+      if (!labelResp.ok) throw new Error(`Label fetch failed: HTTP ${labelResp.status}`);
+      id2label = await labelResp.json();
+      log(`Loaded ${Object.keys(id2label).length} ImageNet labels.`, 'ok-line');
+
+      setGlobalStatus('ok', 'Runtime ready');
+      log('Runtime ready.', 'ok-line');
+
+      document.querySelectorAll('.sample-btn').forEach(b => b.disabled = false);
+      document.getElementById('classifyRunBtn').disabled = !currentClassifyImage;
+      document.getElementById('classifyRunAllBtn').disabled = !currentClassifyImage;
+      document.getElementById('webcamStartBtn').disabled = false;
+      refreshBenchWebnnInlineLabel();
+    } catch (err) {
+      setGlobalStatus('err', 'Init failed — see Module 1 log');
+      log(`ERROR during init: ${err.message}`, 'err-line');
+      log('If running inside an embedded preview, open the .html file directly in a normal Chrome tab instead.', 'err-line');
+    }
+  }
+
+  async function getCompiledModel(cacheKey, accelerator, log) {
+    // Cache key MUST be a string — JS coerces object keys via toString(), so
+    // passing `{modelId, accelerator}` would silently collapse every model
+    // into the single slot models["[object Object]"]. That bug once made all
+    // three ImageNet classifiers return MobileNetV2's answer, and made the
+    // runtime reject LR-ASPP's 520×520 input because the cached MobileNetV2
+    // model expects 224×224. Use a real string key and never trust object keys.
+    const key = `${cacheKey.modelId}:${cacheKey.accelerator}`;
+    if (models[key]) return models[key];
+    const spec = MODELS[cacheKey.modelId];
+    log(`Compiling ${spec.name} for accelerator="${accelerator}"…`);
+    const t0 = performance.now();
+    const model = await liteRtCore.loadAndCompile(spec.url, { accelerator });
+    const t1 = performance.now();
+    log(`Model compiled in ${(t1 - t0).toFixed(0)} ms.`, 'ok-line');
+    models[key] = model;
+    return model;
+  }
+
+  // ---------- Model registry ----------
+  // Each entry declares: url, input shape, preprocessing, and postprocessing.
+  // Both models share the SAME 6-step LiteRT.js pipeline (import → loadLiteRt →
+  // loadAndCompile → Tensor → model.run → moveTo → delete); what changes is the
+  // shape of the input Tensor and how you read the output.
+  const IMAGENET_MEAN = [0.485, 0.456, 0.406], IMAGENET_STD = [0.229, 0.224, 0.225];
+
+  // VOC 21 classes (background + 20 things) for lraspp_mobilenet_v3.
+  const VOC_CLASSES = [
+    '__background__', 'aeroplane', 'bicycle', 'bird', 'boat', 'bottle', 'bus', 'car',
+    'cat', 'chair', 'cow', 'diningtable', 'dog', 'horse', 'motorbike', 'person',
+    'pottedplant', 'sheep', 'sofa', 'train', 'tvmonitor'
+  ];
+  const VOC_COLORS = [
+    [0,0,0], [0,0,128], [0,128,0], [0,128,128], [128,0,0], [128,0,128], [128,128,0],
+    [128,128,128], [0,0,64], [0,0,192], [0,128,64], [0,128,192], [128,0,64],
+    [128,0,192], [128,128,64], [128,128,192], [0,64,0], [0,64,128], [128,64,0],
+    [128,64,128], [128,64,64]
+  ];
+
+  // Generic NCHW preprocessing driven by a spec.
+  // resizeShort=0 disables the short-side resize step (segmentation model resizes directly).
+  function preprocessToNCHW(img, spec) {
+    const { inputSize, resizeShort, mean, std } = spec;
+    let w = img.naturalWidth || img.videoWidth, h = img.naturalHeight || img.videoHeight;
+    let stageW, stageH;
+    if (resizeShort && resizeShort > 0) {
+      if (w < h) { stageW = resizeShort; stageH = Math.round(h * resizeShort / w); }
+      else { stageH = resizeShort; stageW = Math.round(w * resizeShort / h); }
+    } else {
+      stageW = inputSize; stageH = inputSize;
+    }
+
+    const rCanvas = document.createElement('canvas');
+    rCanvas.width = stageW; rCanvas.height = stageH;
+    rCanvas.getContext('2d').drawImage(img, 0, 0, stageW, stageH);
+
+    const left = resizeShort ? Math.floor((stageW - inputSize) / 2) : 0;
+    const top  = resizeShort ? Math.floor((stageH - inputSize) / 2) : 0;
+    const cCanvas = document.createElement('canvas');
+    cCanvas.width = inputSize; cCanvas.height = inputSize;
+    const cCtx = cCanvas.getContext('2d');
+    cCtx.drawImage(rCanvas, left, top, inputSize, inputSize, 0, 0, inputSize, inputSize);
+
+    const { data } = cCtx.getImageData(0, 0, inputSize, inputSize);
+    const chw = new Float32Array(3 * inputSize * inputSize);
+    const plane = inputSize * inputSize;
+    for (let py = 0; py < inputSize; py++) {
+      for (let px = 0; px < inputSize; px++) {
+        const idx = (py * inputSize + px) * 4, outIdx = py * inputSize + px;
+        chw[0 * plane + outIdx] = (data[idx]     / 255 - mean[0]) / std[0];
+        chw[1 * plane + outIdx] = (data[idx + 1] / 255 - mean[1]) / std[1];
+        chw[2 * plane + outIdx] = (data[idx + 2] / 255 - mean[2]) / std[2];
+      }
+    }
+    return chw;
+  }
+
+  function softmax(arr) {
+    const max = Math.max(...arr);
+    const exps = arr.map(v => Math.exp(v - max));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return exps.map(v => v / sum);
+  }
+
+  // Softmax along the last (class) axis for a [numClasses * H * W] flat tensor.
+  // Returns a Float32Array of the same length with per-pixel probabilities.
+  function softmaxPerPixel(logits, numClasses, H, W) {
+    const pixels = H * W;
+    const out = new Float32Array(numClasses * pixels);
+    for (let p = 0; p < pixels; p++) {
+      let m = -Infinity;
+      for (let c = 0; c < numClasses; c++) m = Math.max(m, logits[c * pixels + p]);
+      let s = 0;
+      for (let c = 0; c < numClasses; c++) { out[c * pixels + p] = Math.exp(logits[c * pixels + p] - m); s += out[c * pixels + p]; }
+      for (let c = 0; c < numClasses; c++) out[c * pixels + p] /= s;
+    }
+    return out;
+  }
+
+  const MODELS = {
+    mobilenet_v2: {
+      id: 'mobilenet_v2',
+      name: 'MobileNetV2',
+      url: 'https://huggingface.co/litert-community/MobileNet-v2/resolve/main/mobilenet_v2_dynamic_wi8_afp32.tflite',
+      inputSize: 224,
+      resizeShort: 256,
+      mean: IMAGENET_MEAN, std: IMAGENET_STD,
+      kind: 'classification',
+      // ImageNet-1k top-1 ≈ 71.8% (full precision). Used in Module 1 and Module 4.
+      postprocess: (typedArray) => ({ kind: 'classification', probs: softmax(Array.from(typedArray)) })
+    },
+    mobilenet_v3_large: {
+      id: 'mobilenet_v3_large',
+      name: 'MobileNetV3-Large',
+      url: 'https://huggingface.co/litert-community/MobileNet-v3-large/resolve/main/mobilenet_v3_large_dynamic_wi8_afp32.tflite',
+      inputSize: 224,
+      resizeShort: 256,
+      mean: IMAGENET_MEAN, std: IMAGENET_STD,
+      kind: 'classification',
+      // ImageNet-1k top-1 ≈ 75.2% (full precision) — same input shape and norm
+      // as MobileNetV2, but a different architecture (MobileNetV3 blocks vs.
+      // MobileNetV2 inverted residuals), so it makes a good ensemble partner.
+      postprocess: (typedArray) => ({ kind: 'classification', probs: softmax(Array.from(typedArray)) })
+    },
+    efficientnet_b0: {
+      id: 'efficientnet_b0',
+      name: 'EfficientNet-B0',
+      url: 'https://huggingface.co/litert-community/efficientnet_b0/resolve/main/efficientnet_b0_dynamic_wi8_afp32.tflite',
+      inputSize: 224,
+      resizeShort: 256,
+      mean: IMAGENET_MEAN, std: IMAGENET_STD,
+      kind: 'classification',
+      // ImageNet-1k top-1 ≈ 77.7% (full precision) — different architecture
+      // family (compound scaling, squeeze-and-excitation) than MobileNet*,
+      // which is exactly what you want for ensemble diversity.
+      postprocess: (typedArray) => ({ kind: 'classification', probs: softmax(Array.from(typedArray)) })
+    },
+    lraspp_mobilenet_v3: {
+      id: 'lraspp_mobilenet_v3',
+      name: 'LR-ASPP MobileNetV3',
+      url: 'https://huggingface.co/litert-community/lraspp_mobilenet_v3_large/resolve/main/lraspp_mobilenet_v3_large_dynamic_wi8_afp32.tflite',
+      // Real input signature is [1, 3, 520, 520] per torchvision's lraspp_mobilenet_v3_large.
+      // (Earlier we misread a runtime error — "TensorBuffer Float32[1, 3, 520, 520]
+      //  does not match expected Float32[1, 3, 224, 224]" — as LR-ASPP demanding 224.
+      //  The 224 in that message was MobileNetV2's expected input leaking through
+      //  a model-cache key collision, NOT LR-ASPP's actual signature. With the
+      //  cache key bug fixed (see getCompiledModel), 520×520 is correct.)
+      inputSize: 520,
+      resizeShort: 0, // resize directly to 520×520 (no short-side + center-crop)
+      mean: IMAGENET_MEAN, std: IMAGENET_STD,
+      kind: 'segmentation',
+      // Output is flat NCHW float32 logits. Derive H and W from the actual
+      // output length so the postprocess can't be wrong a second time:
+      //   typedArray.length == numClasses * H * W
+      // For input 224×224 LR-ASPP MobileNetV3 outputs 224×224 per-class logits
+      // (21 × 224 × 224 = 1,053,696 floats). Don't hardcode — derive.
+      postprocess: (typedArray) => {
+        const numClasses = VOC_CLASSES.length; // 21
+        const total = typedArray.length;
+        const pixels = Math.floor(total / numClasses);
+        const side = Math.round(Math.sqrt(pixels));
+        if (side * side !== pixels) {
+          throw new Error(`Segmentation output is not square: total=${total} numClasses=${numClasses} pixels=${pixels} (sqrt=${Math.sqrt(pixels)})`);
+        }
+        const H = side, W = side;
+        const probs = softmaxPerPixel(typedArray, numClasses, H, W);
+        // Per-pixel argmax → class id; also accumulate coverage % per class.
+        const arg = new Uint8Array(pixels);
+        const counts = new Array(numClasses).fill(0);
+        for (let p = 0; p < pixels; p++) {
+          let bestC = 0, bestP = -Infinity;
+          for (let c = 0; c < numClasses; c++) {
+            const v = probs[c * pixels + p];
+            if (v > bestP) { bestP = v; bestC = c; }
+          }
+          arg[p] = bestC;
+          counts[bestC]++;
+        }
+        // Sort non-background classes by coverage for the legend.
+        const coverage = {};
+        for (let c = 1; c < numClasses; c++) { // skip background
+          if (counts[c] > 0) coverage[VOC_CLASSES[c]] = (counts[c] / pixels * 100);
+        }
+        return { kind: 'segmentation', arg, H, W, coverage };
+      }
+    }
+  };
+
+  // Render segmentation argmax as a color overlay on the source image.
+  // Returns a canvas the caller can insert into the DOM.
+  function renderSegmentationOverlay(sourceImg, seg) {
+    const srcW = sourceImg.naturalWidth || sourceImg.videoWidth || seg.H;
+    const srcH = sourceImg.naturalHeight || sourceImg.videoHeight || seg.W;
+    const out = document.createElement('canvas');
+    out.width = srcW; out.height = srcH;
+    const ctx = out.getContext('2d');
+    // Composite: paint the source first, then semi-transparent class colors.
+    ctx.drawImage(sourceImg, 0, 0, srcW, srcH);
+    // Build an offscreen seg H×W color buffer, then scale up.
+    const segCanvas = document.createElement('canvas');
+    segCanvas.width = seg.W; segCanvas.height = seg.H;
+    const segCtx = segCanvas.getContext('2d');
+    const imgData = segCtx.createImageData(seg.W, seg.H);
+    for (let p = 0; p < seg.H * seg.W; p++) {
+      const cls = seg.arg[p];
+      const [r, g, b] = VOC_COLORS[cls];
+      imgData.data[p * 4]     = r;
+      imgData.data[p * 4 + 1] = g;
+      imgData.data[p * 4 + 2] = b;
+      imgData.data[p * 4 + 3] = cls === 0 ? 0 : 170; // 170/255 ≈ 67% opacity for non-bg
+    }
+    segCtx.putImageData(imgData, 0, 0);
+    ctx.drawImage(segCanvas, 0, 0, seg.W, seg.H, 0, 0, srcW, srcH);
+    return out;
+  }
+
+  async function runInference(img, accelerator, cacheKey, log) {
+    const spec = MODELS[cacheKey.modelId];
+    const model = await getCompiledModel(cacheKey, accelerator, log);
+    let inputTensor, outputTensors = [], cpuTensor;
+    try {
+      const chw = preprocessToNCHW(img, spec);
+      inputTensor = new liteRtCore.Tensor(chw, [1, 3, spec.inputSize, spec.inputSize]);
+      const t0 = performance.now();
+      outputTensors = await model.run(inputTensor);
+      const t1 = performance.now();
+      cpuTensor = await outputTensors[0].moveTo('wasm');
+      const result = spec.postprocess(cpuTensor.toTypedArray());
+      // Attach the spec so the caller knows the result kind.
+      result.inferenceMs = t1 - t0;
+      return result;
+    } finally {
+      if (inputTensor) inputTensor.delete();
+      for (const t of outputTensors) t.delete();
+      if (cpuTensor) cpuTensor.delete();
+    }
+  }
+
+  function top5(probs) {
+    const indexed = probs.map((p, i) => [i, p]);
+    indexed.sort((a, b) => b[1] - a[1]);
+    return indexed.slice(0, 5).map(([idx, p]) => ({
+      label: (id2label && id2label[idx]) ? id2label[idx] : `class_${idx}`,
+      p
+    }));
+  }
+
+  // Render the classifier's result panel based on the result kind.
+  function renderResultsInto(elId, result, sourceImg) {
+    const el = document.getElementById(elId);
+    el.innerHTML = '';
+    if (result.kind === 'classification') {
+      const results = top5(result.probs);
+      for (const { label, p } of results) {
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        row.innerHTML = `
+          <div class="result-label" title="${label}">${label}</div>
+          <div class="result-bar-track"><div class="result-bar-fill" style="width:${(p*100).toFixed(1)}%"></div></div>
+          <div class="result-pct">${(p*100).toFixed(1)}%</div>`;
+        el.appendChild(row);
+      }
+    } else if (result.kind === 'segmentation') {
+      const wrap = document.createElement('div');
+      wrap.className = 'seg-overlay-wrap';
+      wrap.appendChild(renderSegmentationOverlay(sourceImg, result));
+      // Legend: top-3 non-background classes by coverage, with swatches.
+      const entries = Object.entries(result.coverage).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (entries.length) {
+        const legend = document.createElement('div');
+        legend.className = 'seg-legend';
+        for (const [name, pct] of entries) {
+          const idx = VOC_CLASSES.indexOf(name);
+          const [r, g, b] = VOC_COLORS[idx];
+          legend.insertAdjacentHTML('beforeend',
+            `<span class="chip"><span class="swatch" style="background:rgb(${r},${g},${b})"></span>${name} ${pct.toFixed(1)}%</span>`);
+        }
+        wrap.appendChild(legend);
+      }
+      const note = document.createElement('p');
+      note.style.cssText = 'font-size:12px; color:var(--text-dim); margin:10px 0 0; line-height:1.5;';
+      note.textContent = 'Per-pixel argmax over 21 VOC classes, overlaid at ~67% opacity on the source.';
+      wrap.appendChild(note);
+      el.appendChild(wrap);
+    } else {
+      el.textContent = 'Unknown result kind.';
+    }
+  }
+
+  // ============================================================
+  // Sidebar navigation
+  // ============================================================
+  document.querySelectorAll('.side-link').forEach(link => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.side-link').forEach(l => l.classList.remove('active'));
+      document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+      link.classList.add('active');
+      document.getElementById(link.dataset.target).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // ============================================================
+  // Module 1: Image Classifier (classification *and* segmentation)
+  // ============================================================
+  let currentClassifyImage = null;
+  let classifyAccelerator = 'wasm';
+  let classifyModelId = 'mobilenet_v2';
+  const classifyLog = makeLogger('classifyLog');
+
+  document.getElementById('classifyModelSelect').addEventListener('click', (e) => {
+    const opt = e.target.closest('.model-opt');
+    if (!opt) return;
+    [...e.currentTarget.children].forEach(c => c.classList.remove('active'));
+    opt.classList.add('active');
+    classifyModelId = opt.dataset.model;
+    const spec = MODELS[classifyModelId];
+    classifyLog(`Model switched to "${spec.name}" (${spec.kind}, ${spec.inputSize}×${spec.inputSize}).`);
+    // Clear previous results — different model produces a different result shape.
+    document.getElementById('classifyResults').innerHTML = '';
+  });
+
+  document.getElementById('classifyBackendSelect').addEventListener('click', (e) => {
+    const opt = e.target.closest('.backend-opt');
+    if (!opt) return;
+    [...e.currentTarget.children].forEach(c => c.classList.remove('active'));
+    opt.classList.add('active');
+    classifyAccelerator = opt.dataset.backend;
+    classifyLog(`Backend switched to "${classifyAccelerator}".`);
+  });
+
+  const classifyDropZone = document.getElementById('classifyDropZone');
+  const classifyFileInput = document.getElementById('classifyFileInput');
+  classifyDropZone.addEventListener('click', () => classifyFileInput.click());
+  classifyDropZone.addEventListener('dragover', (e) => { e.preventDefault(); classifyDropZone.classList.add('drag'); });
+  classifyDropZone.addEventListener('dragleave', () => classifyDropZone.classList.remove('drag'));
+  classifyDropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); classifyDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) loadClassifyImageFile(e.dataTransfer.files[0]);
+  });
+  classifyFileInput.addEventListener('change', () => {
+    if (classifyFileInput.files[0]) loadClassifyImageFile(classifyFileInput.files[0]);
+  });
+
+  function loadClassifyImageFile(file) {
+    loadClassifyImageUrl(URL.createObjectURL(file), true);
+  }
+  function loadClassifyImageUrl(url, isLocal) {
+    const img = new Image();
+    if (!isLocal) img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      currentClassifyImage = img;
+      const prev = document.getElementById('classifyPreview');
+      prev.src = url; prev.style.display = 'block';
+      document.getElementById('classifyRunBtn').disabled = !liteRtCore;
+      document.getElementById('classifyRunAllBtn').disabled = !liteRtCore;
+      document.getElementById('classifyResults').innerHTML = '';
+      document.getElementById('classifyTiming').innerHTML = '';
+      classifyLog(`Image loaded (${img.naturalWidth}×${img.naturalHeight}).`);
+      notifyClassifierImageReady();
+    };
+    img.onerror = () => classifyLog('Failed to load image (network or CORS issue).', 'err-line');
+    img.src = url;
+  }
+  document.querySelectorAll('#mod-classify .sample-btn').forEach(btn => {
+    btn.addEventListener('click', () => loadClassifyImageUrl(btn.dataset.sampleUrl, false));
+  });
+
+  document.getElementById('classifyRunBtn').addEventListener('click', async () => {
+    if (!currentClassifyImage || !liteRtCore) return;
+    const btn = document.getElementById('classifyRunBtn');
+    btn.disabled = true;
+    try {
+      const spec = MODELS[classifyModelId];
+      classifyLog(`Running ${spec.name}.run() on "${classifyAccelerator}" (${spec.kind}, ${spec.inputSize}×${spec.inputSize})…`);
+      const tPre0 = performance.now();
+      const result = await runInference(
+        currentClassifyImage,
+        classifyAccelerator,
+        { modelId: classifyModelId, accelerator: classifyAccelerator },
+        classifyLog
+      );
+      const tPre1 = performance.now();
+      renderResultsInto('classifyResults', result, currentClassifyImage);
+      document.getElementById('classifyTiming').innerHTML =
+        `<span>Total (incl. compile if first run): <b>${(tPre1 - tPre0).toFixed(0)} ms</b></span>
+         <span>Pure inference: <b>${result.inferenceMs.toFixed(1)} ms</b></span>`;
+      classifyLog(`Inference complete on "${classifyAccelerator}" (${spec.kind}).`, 'ok-line');
+    } catch (err) {
+      classifyLog(`ERROR during inference: ${err.message}`, 'err-line');
+      if (classifyAccelerator === 'webgpu') classifyLog('WebGPU may be unsupported on this device/browser — try CPU (wasm).', 'err-line');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ============================================================
+  // Module 1 — Run All Models (sequential comparison)
+  // ============================================================
+  // Iterate every entry in the MODELS registry in order, run inference on
+  // each on the SAME image and SAME backend, then render a comparison view:
+  //   1. Summary table — one row per model, sorted by top-1 confidence.
+  //      For classifiers: top-1 ImageNet label + softmax probability.
+  //      For segmentation: dominant non-background class + its coverage %,
+  //      asterisked since the metric is different (per-pixel vs. per-image).
+  //   2. Stacked per-model cards below — each delegates to renderResultsInto
+  //      so the same kind-dispatch drives bars (classification) and overlay
+  //      (segmentation).
+  // Runs sequentially (for…of await) so per-model timing is clean and there's
+  // no readback overlap — explicit per the user's "in sequence" requirement.
+  document.getElementById('classifyRunAllBtn').addEventListener('click', async () => {
+    if (!currentClassifyImage || !liteRtCore) return;
+    const btn = document.getElementById('classifyRunAllBtn');
+    const singleBtn = document.getElementById('classifyRunBtn');
+    btn.disabled = true; singleBtn.disabled = true;
+    const tTotal0 = performance.now();
+    try {
+      const modelIds = Object.keys(MODELS);
+      classifyLog(`Run All: ${modelIds.length} models in sequence on "${classifyAccelerator}"…`);
+      const collected = [];
+      for (const modelId of modelIds) {
+        const spec = MODELS[modelId];
+        classifyLog(`  → ${spec.name} (${spec.kind}, ${spec.inputSize}×${spec.inputSize})…`);
+        try {
+          const r = await runInference(
+            currentClassifyImage, classifyAccelerator,
+            { modelId, accelerator: classifyAccelerator },
+            classifyLog
+          );
+          collected.push({ modelId, spec, result: r, ok: true });
+          classifyLog(`    done in ${r.inferenceMs.toFixed(1)} ms (inference).`, 'ok-line');
+        } catch (err) {
+          collected.push({ modelId, spec, ok: false, error: err.message });
+          classifyLog(`    failed: ${err.message}`, 'err-line');
+        }
+      }
+      const tTotal1 = performance.now();
+      renderComparisonView('classifyResults', collected, currentClassifyImage);
+      const okCount = collected.filter(c => c.ok).length;
+      document.getElementById('classifyTiming').innerHTML =
+        `<span>Run All wall time: <b>${(tTotal1 - tTotal0).toFixed(0)} ms</b></span>
+         <span>Models OK: <b>${okCount}/${collected.length}</b></span>
+         <span>Backend: <b>${classifyAccelerator}</b></span>`;
+      classifyLog(`Run All complete in ${(tTotal1 - tTotal0).toFixed(0)} ms — ${okCount}/${collected.length} models succeeded.`, 'ok-line');
+    } catch (err) {
+      classifyLog(`ERROR during Run All: ${err.message}`, 'err-line');
+    } finally {
+      btn.disabled = false; singleBtn.disabled = !currentClassifyImage;
+    }
+  });
+
+  // Render the Run All comparison view into the given element.
+  function renderComparisonView(elId, collected, sourceImg) {
+    const el = document.getElementById(elId);
+    el.innerHTML = '';
+
+    // ---- Summary table ----
+    // Build sortable rows. For classification, the sortable score is the
+    // top-1 softmax probability; for segmentation, it's the dominant non-
+    // background class coverage. They're different metrics — we mark the
+    // segmentation row with a footnote and sort it to the bottom so the
+    // comparison among classifiers is not polluted.
+    const summaryRows = collected.map(c => {
+      if (!c.ok) {
+        return { c, topAnswer: `ERROR`, topConf: 0, isSeg: false, failed: true };
+      }
+      if (c.result.kind === 'classification') {
+        const [best] = top5(c.result.probs);
+        return { c, topAnswer: best.label, topConf: best.p, isSeg: false, failed: false };
+      }
+      if (c.result.kind === 'segmentation') {
+        // Dominant non-background class by coverage %.
+        const entries = Object.entries(c.result.coverage).sort((a, b) => b[1] - a[1]);
+        const [domName, domPct] = entries.length ? entries[0] : ['(none)', 0];
+        return { c, topAnswer: domName, topConf: domPct / 100, isSeg: true, failed: false, domPct };
+      }
+      return { c, topAnswer: '(unknown kind)', topConf: 0, isSeg: false, failed: false };
+    });
+    // Sort: classifiers first (by confidence desc), then segmentation row.
+    summaryRows.sort((a, b) => {
+      if (a.isSeg !== b.isSeg) return a.isSeg ? 1 : -1; // classifiers first
+      return b.topConf - a.topConf;
+    });
+
+    // Highlight the top classifier (the best non-segmentation, non-failed row).
+    const bestClassifierIdx = summaryRows.findIndex(r => !r.isSeg && !r.failed);
+    if (bestClassifierIdx >= 0) summaryRows[bestClassifierIdx].isBest = true;
+
+    const summary = document.createElement('table');
+    summary.className = 'cmp-summary';
+    summary.innerHTML = `<thead><tr>
+      <th>#</th><th>Model</th><th>Kind</th><th>Top answer</th>
+      <th>Conf. / cov.</th><th>Inference</th>
+    </tr></thead><tbody></tbody>`;
+    const body = summary.querySelector('tbody');
+    summaryRows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      const confCell = r.failed ? '—'
+        : r.isSeg ? `${(r.domPct).toFixed(1)}%*`
+        : `${(r.topConf * 100).toFixed(1)}%`;
+      const infCell = r.failed ? '—' : `${r.c.result.inferenceMs.toFixed(1)} ms`;
+      const kindPillClass = r.c.spec.kind;
+      tr.innerHTML = `
+        <td class="num">${i + 1}</td>
+        <td>${r.c.spec.name}${r.isBest ? ' <span class="top-best">· best classifier</span>' : ''}</td>
+        <td><span class="kind-pill ${kindPillClass}">${r.c.spec.kind}</span></td>
+        <td>${r.failed ? `<span style="color:var(--rose)">failed</span>` : r.topAnswer}</td>
+        <td class="num">${confCell}</td>
+        <td class="num">${infCell}</td>`;
+      body.appendChild(tr);
+    });
+    el.appendChild(summary);
+
+    const note = document.createElement('p');
+    note.className = 'footnote-cmp';
+    note.style.cssText = 'font-size:11.5px; color:var(--text-dim); font-style:italic; margin:8px 0 0;';
+    note.innerHTML = `* For segmentation, "Conf. / cov." is the percent of pixels labeled as the dominant non-background class — a per-pixel metric, not directly comparable to a classifier&apos;s per-image softmax confidence. Sorted with classifiers first, then segmentation at the bottom.`;
+    el.appendChild(note);
+
+    // ---- Per-model stacked cards ----
+    for (const c of collected) {
+      const card = document.createElement('div');
+      card.className = 'cmp-card';
+      const head = document.createElement('div');
+      head.className = 'cmp-card__head';
+      const title = document.createElement('div');
+      title.className = 'cmp-card__title';
+      title.textContent = c.spec.name;
+      const meta = document.createElement('div');
+      meta.className = 'cmp-card__meta';
+      if (c.ok) {
+        meta.innerHTML = `
+          <span>kind: <b>${c.spec.kind}</b></span>
+          <span>input: <b>${c.spec.inputSize}×${c.spec.inputSize}</b></span>
+          <span>inference: <b>${c.result.inferenceMs.toFixed(1)} ms</b></span>`;
+      } else {
+        meta.innerHTML = `<span style="color:var(--rose)">failed: ${c.error}</span>`;
+      }
+      head.appendChild(title); head.appendChild(meta);
+      card.appendChild(head);
+
+      const body2 = document.createElement('div');
+      body2.className = 'cmp-card__body';
+      if (c.ok) {
+        // Reuse the existing dispatcher by rendering into a sub-div.
+        const subId = `cmp-body-${c.modelId}`;
+        body2.id = subId;
+        card.appendChild(body2);
+        el.appendChild(card);
+        // Render after the card is in the DOM so canvas sizing works.
+        renderResultsInto(subId, c.result, sourceImg);
+      } else {
+        body2.innerHTML = `<p style="color:var(--rose); font-family:var(--font-mono); font-size:12px; margin:0;">${c.error}</p>`;
+        card.appendChild(body2);
+        el.appendChild(card);
+      }
+    }
+  }
+
+  // ============================================================
+  // Module 2: Webcam real-time
+  // ============================================================
+  let webcamAccelerator = 'wasm';
+  let webcamStream = null;
+  let webcamRunning = false;
+  const webcamLog = makeLogger('webcamLog');
+
+  document.getElementById('webcamBackendSelect').addEventListener('click', (e) => {
+    const opt = e.target.closest('.backend-opt');
+    if (!opt) return;
+    [...e.currentTarget.children].forEach(c => c.classList.remove('active'));
+    opt.classList.add('active');
+    webcamAccelerator = opt.dataset.backend;
+    webcamLog(`Backend switched to "${webcamAccelerator}".`);
+  });
+
+  document.getElementById('webcamStartBtn').addEventListener('click', async () => {
+    if (!liteRtCore) { webcamLog('Runtime not ready yet.', 'err-line'); return; }
+    try {
+      webcamLog('Requesting camera access…');
+      webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 } });
+      const video = document.getElementById('webcamVideo');
+      video.srcObject = webcamStream;
+      document.getElementById('webcamWrap').style.display = 'inline-block';
+      document.getElementById('webcamStartBtn').disabled = true;
+      document.getElementById('webcamStopBtn').disabled = false;
+      webcamLog('Camera started. Compiling model for first frame…', 'ok-line');
+      webcamRunning = true;
+      requestAnimationFrame(webcamLoop);
+    } catch (err) {
+      webcamLog(`ERROR accessing camera: ${err.message}`, 'err-line');
+    }
+  });
+
+  document.getElementById('webcamStopBtn').addEventListener('click', () => {
+    webcamRunning = false;
+    if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+    document.getElementById('webcamWrap').style.display = 'none';
+    document.getElementById('webcamStartBtn').disabled = false;
+    document.getElementById('webcamStopBtn').disabled = true;
+    webcamLog('Camera stopped.');
+  });
+
+  let webcamBusy = false;
+  async function webcamLoop() {
+    if (!webcamRunning) return;
+    const video = document.getElementById('webcamVideo');
+    if (!webcamBusy && video.readyState >= 2) {
+      webcamBusy = true;
+      try {
+        const t0 = performance.now();
+        // Webcam module stays on MobileNetV2 — the per-frame label overlay is a
+        // classification affordance. Segmentation's output post-processing (per-pixel
+        // argmax → overlay canvas) doesn't fit the real-time shape of this module;
+        // Module 1 has the segmentation tool.
+        const result = await runInference(
+          video, webcamAccelerator,
+          { modelId: 'mobilenet_v2', accelerator: webcamAccelerator },
+          webcamLog
+        );
+        const t1 = performance.now();
+        if (result.kind !== 'classification') {
+          webcamLog(`Unexpected result kind "${result.kind}" on webcam (Module 2 expects MobileNetV2).`, 'err-line');
+          return;
+        }
+        const [best] = top5(result.probs);
+        document.getElementById('webcamLabel').textContent = best.label;
+        document.getElementById('webcamConf').textContent = `${(best.p * 100).toFixed(1)}% confidence · ${webcamAccelerator}`;
+        document.getElementById('webcamFps').textContent = `${(t1 - t0).toFixed(0)} ms/frame`;
+      } catch (err) {
+        webcamLog(`Frame error: ${err.message}`, 'err-line');
+      } finally {
+        webcamBusy = false;
+      }
+    }
+    if (webcamRunning) requestAnimationFrame(webcamLoop);
+  }
+
+  // ============================================================
+  // Module 3: Backend Benchmark
+  // ============================================================
+  let currentBenchImage = null;
+  const benchLog = makeLogger('benchLog');
+
+  function refreshBenchWebnnInlineLabel() {
+    const el = document.getElementById('benchWebnnInline');
+    if (!el) return;
+    el.textContent = webnnAvailable
+      ? '· NPU (webnn) available'
+      : '· NPU (webnn) not available on this browser';
+    el.style.color = webnnAvailable ? 'var(--green)' : 'var(--text-dim)';
+  }
+  refreshBenchWebnnInlineLabel();
+
+  const benchDropZone = document.getElementById('benchDropZone');
+  const benchFileInput = document.getElementById('benchFileInput');
+  benchDropZone.addEventListener('click', () => benchFileInput.click());
+  benchDropZone.addEventListener('dragover', (e) => { e.preventDefault(); benchDropZone.classList.add('drag'); });
+  benchDropZone.addEventListener('dragleave', () => benchDropZone.classList.remove('drag'));
+  benchDropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); benchDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) loadBenchImageFile(e.dataTransfer.files[0]);
+  });
+  benchFileInput.addEventListener('change', () => {
+    if (benchFileInput.files[0]) loadBenchImageFile(benchFileInput.files[0]);
+  });
+  function loadBenchImageFile(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      currentBenchImage = img;
+      const prev = document.getElementById('benchPreview');
+      prev.src = url; prev.style.display = 'block';
+      document.getElementById('benchRunBtn').disabled = !liteRtCore;
+      benchLog(`Image loaded (${img.naturalWidth}×${img.naturalHeight}).`);
+    };
+    img.src = url;
+  }
+
+  document.getElementById('benchReuseBtn').addEventListener('click', () => {
+    if (!currentClassifyImage) { benchLog('No classifier image loaded yet.', 'err-line'); return; }
+    currentBenchImage = currentClassifyImage;
+    const prev = document.getElementById('benchPreview');
+    prev.src = currentClassifyImage.src; prev.style.display = 'block';
+    document.getElementById('benchRunBtn').disabled = !liteRtCore;
+    document.getElementById('benchReuseBtn').disabled = true;
+    benchLog(`Reusing classifier's image (${currentClassifyImage.naturalWidth}×${currentClassifyImage.naturalHeight}).`, 'ok-line');
+  });
+
+  // Reuse classifier image as soon as it becomes available.
+  // (The classifier may load an image before the user ever opens Module 3.)
+  function notifyClassifierImageReady() {
+    const benchBtn = document.getElementById('benchReuseBtn');
+    if (benchBtn) benchBtn.disabled = false;
+    const ensembleBtn = document.getElementById('ensembleReuseBtn');
+    if (ensembleBtn) ensembleBtn.disabled = false;
+  }
+
+  let lastBenchResults = null; // {wasm:{...}, webgpu:{...}} — for CSV/JSON export
+
+  document.getElementById('benchRunBtn').addEventListener('click', async () => {
+    if (!currentBenchImage || !liteRtCore) return;
+    const btn = document.getElementById('benchRunBtn');
+    btn.disabled = true;
+    document.getElementById('benchExportCsv').disabled = true;
+    document.getElementById('benchExportJson').disabled = true;
+    const tbody = document.getElementById('benchTableBody');
+    tbody.innerHTML = '';
+    document.getElementById('benchTable').style.display = 'table';
+
+    const rows = {};
+    const spec = MODELS['mobilenet_v2']; // Module 3 benchmarks MobileNetV2 (the smaller/faster model)
+    const accelList = ['wasm', 'webgpu', ...(webnnAvailable ? ['webnn'] : [])];
+    benchLog(`Benchmarking MobileNetV2 (${spec.inputSize}×${spec.inputSize}) on backends: [${accelList.join(', ')}]. The segmentation model uses a much larger compute budget and is benchmarked in Module 1.`);
+    const chw = preprocessToNCHW(currentBenchImage, spec);
+
+    for (const accel of accelList) {
+      try {
+        benchLog(`--- Testing backend: ${accel} ---`);
+        const tc0 = performance.now();
+        const model = await liteRtCore.loadAndCompile(spec.url, { accelerator: accel });
+        const tc1 = performance.now();
+        benchLog(`Cold compile for ${accel}: ${(tc1 - tc0).toFixed(0)} ms.`, 'ok-line');
+
+        // Warmup pass — first run pays JIT / GPU pipeline init / page-fault cost.
+        // Reporting it as "inference time" would mislead; we run one untimed pass
+        // per backend so the timed pass reflects steady-state, like a real app.
+        benchLog(`Warming up ${accel} (1 untimed run, not counted)…`);
+        let warmupInput = new liteRtCore.Tensor(chw, [1, 3, spec.inputSize, spec.inputSize]);
+        let warmupOut = await model.run(warmupInput);
+        let warmupCpu = await warmupOut[0].moveTo('wasm');
+        warmupCpu.toTypedArray(); // force completion
+        warmupInput.delete(); warmupOut.forEach(t => t.delete()); warmupCpu.delete();
+
+        const inputTensor = new liteRtCore.Tensor(chw, [1, 3, spec.inputSize, spec.inputSize]);
+        const tr0 = performance.now();
+        const outputTensors = await model.run(inputTensor);
+        const tr1 = performance.now();
+        const cpuTensor = await outputTensors[0].moveTo('wasm');
+        cpuTensor.toTypedArray(); // force read to ensure completion
+        inputTensor.delete(); outputTensors.forEach(t => t.delete()); cpuTensor.delete();
+
+        rows[accel] = { compileMs: tc1 - tc0, inferMs: tr1 - tr0, ok: true };
+        benchLog(`Warm inference on ${accel}: ${(tr1 - tr0).toFixed(1)} ms.`, 'ok-line');
+      } catch (err) {
+        rows[accel] = { ok: false, error: err.message };
+        benchLog(`Backend "${accel}" failed: ${err.message}`, 'err-line');
+      }
+    }
+
+    const maxInfer = Math.max(...Object.values(rows).filter(r => r.ok).map(r => r.inferMs), 1);
+    const colors = { wasm: 'var(--accent)', webgpu: 'var(--teal)', webnn: 'var(--amber)' };
+    const labelFor = (a) => a === 'wasm' ? 'CPU (wasm)' : a === 'webgpu' ? 'GPU (webgpu)' : 'NPU (webnn)';
+    for (const accel of accelList) {
+      const r = rows[accel];
+      const tr = document.createElement('tr');
+      if (!r.ok) {
+        tr.innerHTML = `<td>${labelFor(accel)}</td><td colspan="3" style="color:var(--rose)">Failed: ${r.error}</td>`;
+      } else {
+        const pct = (r.inferMs / maxInfer) * 100;
+        tr.innerHTML = `
+          <td>${labelFor(accel)}</td>
+          <td class="num">${r.compileMs.toFixed(0)} ms</td>
+          <td class="num">${r.inferMs.toFixed(1)} ms</td>
+          <td><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${pct}%; background:${colors[accel]}"></div></div></td>`;
+      }
+      tbody.appendChild(tr);
+    }
+    lastBenchResults = rows;
+    const anyOk = Object.values(rows).some(r => r.ok);
+    document.getElementById('benchExportCsv').disabled = !anyOk;
+    document.getElementById('benchExportJson').disabled = !anyOk;
+    benchLog('Benchmark complete. Inference times are post-warmup steady-state.', 'ok-line');
+    btn.disabled = false;
+  });
+
+  function downloadText(filename, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  }
+  document.getElementById('benchExportCsv').addEventListener('click', () => {
+    if (!lastBenchResults) return;
+    const lines = ['backend,compile_ms,infer_ms,status'];
+    const exportList = ['wasm', 'webgpu', ...(webnnAvailable ? ['webnn'] : [])];
+    for (const accel of exportList) {
+      const r = lastBenchResults[accel];
+      if (!r) continue;
+      if (r.ok) lines.push(`${accel},${r.compileMs.toFixed(2)},${r.inferMs.toFixed(2)},ok`);
+      else lines.push(`${accel},,,"${(r.error || '').replace(/"/g, '""')}"`);
+    }
+    downloadText('litertjs-benchmark.csv', lines.join('\n'));
+    benchLog('Exported CSV.', 'ok-line');
+  });
+  document.getElementById('benchExportJson').addEventListener('click', () => {
+    if (!lastBenchResults) return;
+    downloadText('litertjs-benchmark.json', JSON.stringify(lastBenchResults, null, 2));
+    benchLog('Exported JSON.', 'ok-line');
+  });
+
+  // Copy buttons for code blocks (Core Concepts etc.)
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      const text = target.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      } catch (e) {
+        const prev = btn.textContent;
+        btn.textContent = 'Failed';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      }
+    });
+  });
+
+  // ============================================================
+  // Module 4: Model Ensemble
+  // ============================================================
+  const ENSEMBLE_MODEL_IDS = ['mobilenet_v2', 'mobilenet_v3_large', 'efficientnet_b0'];
+  let currentEnsembleImage = null;
+  const ensembleLog = makeLogger('ensembleLog');
+
+  const ensembleDropZone = document.getElementById('ensembleDropZone');
+  const ensembleFileInput = document.getElementById('ensembleFileInput');
+  ensembleDropZone.addEventListener('click', () => ensembleFileInput.click());
+  ensembleDropZone.addEventListener('dragover', (e) => { e.preventDefault(); ensembleDropZone.classList.add('drag'); });
+  ensembleDropZone.addEventListener('dragleave', () => ensembleDropZone.classList.remove('drag'));
+  ensembleDropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); ensembleDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) loadEnsembleImageFile(e.dataTransfer.files[0]);
+  });
+  ensembleFileInput.addEventListener('change', () => {
+    if (ensembleFileInput.files[0]) loadEnsembleImageFile(ensembleFileInput.files[0]);
+  });
+  function loadEnsembleImageFile(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      currentEnsembleImage = img;
+      const prev = document.getElementById('ensemblePreview');
+      prev.src = url; prev.style.display = 'block';
+      document.getElementById('ensembleRunBtn').disabled = !liteRtCore;
+      ensembleLog(`Image loaded (${img.naturalWidth}×${img.naturalHeight}).`);
+    };
+    img.src = url;
+  }
+
+  document.getElementById('ensembleReuseBtn').addEventListener('click', () => {
+    if (!currentClassifyImage) { ensembleLog('No classifier image loaded yet.', 'err-line'); return; }
+    currentEnsembleImage = currentClassifyImage;
+    const prev = document.getElementById('ensemblePreview');
+    prev.src = currentClassifyImage.src; prev.style.display = 'block';
+    document.getElementById('ensembleRunBtn').disabled = !liteRtCore;
+    document.getElementById('ensembleReuseBtn').disabled = true;
+    ensembleLog(`Reusing classifier's image (${currentClassifyImage.naturalWidth}×${currentClassifyImage.naturalHeight}).`, 'ok-line');
+  });
+
+  function renderEnsembleBars(elId, probs) {
+    const el = document.getElementById(elId);
+    el.innerHTML = '';
+    const results = top5(probs);
+    for (const { label, p } of results) {
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.innerHTML = `
+        <div class="result-label" title="${label}">${label}</div>
+        <div class="result-bar-track"><div class="result-bar-fill" style="width:${(p*100).toFixed(1)}%; background:var(--green)"></div></div>
+        <div class="result-pct">${(p*100).toFixed(1)}%</div>`;
+      el.appendChild(row);
+    }
+  }
+
+  document.getElementById('ensembleRunBtn').addEventListener('click', async () => {
+    if (!currentEnsembleImage || !liteRtCore) return;
+    const btn = document.getElementById('ensembleRunBtn');
+    btn.disabled = true;
+    try {
+      ensembleLog(`Running ${ENSEMBLE_MODEL_IDS.length} models in parallel on "${classifyAccelerator}"…`);
+      const tTotal0 = performance.now();
+      // Each model gets its own cacheKey + runInference call, all in parallel.
+      // The LiteRT.js runtime serializes per-model-run internally, but Promise.all
+      // at least overlaps the moveTo('wasm') readback of one model with the next.
+      const results = await Promise.all(ENSEMBLE_MODEL_IDS.map(modelId =>
+        runInference(
+          currentEnsembleImage,
+          classifyAccelerator,
+          { modelId, accelerator: classifyAccelerator },
+          ensembleLog
+        )
+      ));
+      const tTotal1 = performance.now();
+
+      // All three should be classifications; guard against a future model swap.
+      if (!results.every(r => r.kind === 'classification')) {
+        throw new Error('Ensemble expects all classification results — got a different kind. Check ENSEMBLE_MODEL_IDS.');
+      }
+      // Average softmax probabilities across models. ImageNet-1k is always 1000 classes,
+      // so averaging is a flat element-wise mean over equal-length arrays.
+      const nModels = results.length;
+      const nClasses = results[0].probs.length;
+      const ensembleProbs = new Float32Array(nClasses);
+      for (let i = 0; i < nModels; i++) {
+        for (let c = 0; c < nClasses; c++) ensembleProbs[c] += results[i].probs[c];
+      }
+      for (let c = 0; c < nClasses; c++) ensembleProbs[c] /= nModels;
+
+      // Render ensemble bars in green to distinguish from a single-model run.
+      renderEnsembleBars('ensembleResults', ensembleProbs);
+
+      // Per-model top-1 → table rows. Also attach timing for each.
+      const tbody = document.getElementById('ensembleTableBody');
+      tbody.innerHTML = '';
+      document.getElementById('ensembleTable').style.display = 'table';
+      const perModelTop1Labels = [];
+      for (let i = 0; i < nModels; i++) {
+        const spec = MODELS[ENSEMBLE_MODEL_IDS[i]];
+        const [best] = top5(results[i].probs);
+        perModelTop1Labels.push(best.label);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${spec.name}</td>
+          <td>${best.label}</td>
+          <td class="num">${(best.p * 100).toFixed(1)}%</td>
+          <td class="num">${results[i].inferenceMs.toFixed(1)} ms</td>`;
+        tbody.appendChild(tr);
+      }
+      // Sort a copy of ENSEMBLE_MODEL_IDS by inference time for the timing row.
+      const bySpeed = [...Array(nModels).keys()].sort((a, b) => results[a].inferenceMs - results[b].inferenceMs);
+      const slowest = results[bySpeed[nModels - 1]].inferenceMs;
+      const fastest = results[bySpeed[0]].inferenceMs;
+      document.getElementById('ensembleTiming').innerHTML =
+        `<span>Wall time (Promise.all): <b>${(tTotal1 - tTotal0).toFixed(0)} ms</b></span>
+         <span>Fastest model: <b>${fastest.toFixed(1)} ms</b></span>
+         <span>Slowest model: <b>${slowest.toFixed(1)} ms</b></span>`;
+
+      // Agreement indicator: do all 3 models agree on the top-1 label?
+      const agreementEl = document.getElementById('ensembleAgreement');
+      const allSame = perModelTop1Labels.every(l => l === perModelTop1Labels[0]);
+      const [ensembleTop1] = top5(ensembleProbs);
+      if (allSame) {
+        agreementEl.innerHTML = `<div class="agreement yes"><b>✓ Ensemble consensus.</b> All ${nModels} models agree the top-1 label is <b>${perModelTop1Labels[0]}</b>. Ensemble softmax means reinforce the same prediction (typically boosting confidence above any individual model).</div>`;
+      } else {
+        const counts = {};
+        for (const l of perModelTop1Labels) counts[l] = (counts[l] || 0) + 1;
+        const [pluralityLabel, pluralityCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+        const note = ensembleTop1.label === pluralityLabel
+          ? `The ensemble's top-1 (<b>${ensembleTop1.label}</b>) matches the plurality vote.`
+          : `The ensemble's top-1 (<b>${ensembleTop1.label}</b>) differs from the plurality — averaged probabilities reordered the predictions.`;
+        agreementEl.innerHTML = `<div class="agreement no"><b>↔ Models disagree:</b> ${perModelTop1Labels.map(l => `<code class="inline">${l}</code>`).join(', ')}. ${note} Disagreement is the whole point of an ensemble — when models are diverse, they're wrong in different ways, and the average is more reliable than any single vote.</div>`;
+      }
+      ensembleLog(`Ensemble complete in ${(tTotal1 - tTotal0).toFixed(0)} ms wall time. Ensemble top-1: ${ensembleTop1.label}.`, 'ok-line');
+    } catch (err) {
+      ensembleLog(`ERROR during ensemble: ${err.message}`, 'err-line');
+      if (classifyAccelerator === 'webgpu') ensembleLog('WebGPU may be unsupported — try CPU (wasm).', 'err-line');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+// When the classifier loads a new image, also enable Module 4's "reuse" button.
+  // (notifyClassifierImageReady was extended above to also enable ensembleReuseBtn.)
+
+  // Kick off shared runtime init
+  initRuntime();
+</script>
+</body>
+</html>
