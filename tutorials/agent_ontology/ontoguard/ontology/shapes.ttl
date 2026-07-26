@@ -1,0 +1,78 @@
+@prefix :       <http://ontoguard.dev/commerce#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+
+########################################
+# F3 — no transition out of a terminal state
+########################################
+
+:TerminalStateShape a sh:NodeShape ;
+    sh:targetClass :UpdateStatus ;
+    sh:sparql [
+        sh:message "Order is already refunded. Refunded is a terminal state; no further transition is permitted." ;
+        sh:prefixes <http://ontoguard.dev/commerce> ;
+        sh:select """
+            PREFIX : <http://ontoguard.dev/commerce#>
+            SELECT $this WHERE {
+              $this :targetOrder ?o .
+              ?o :hasStatus :Refunded .
+            }""" ] .
+
+:NoDoubleRefundShape a sh:NodeShape ;
+    sh:targetClass :IssueRefund ;
+    sh:sparql [
+        sh:message "This order has already been refunded. A second refund is not permitted." ;
+        sh:prefixes <http://ontoguard.dev/commerce> ;
+        sh:select """
+            PREFIX : <http://ontoguard.dev/commerce#>
+            SELECT $this WHERE {
+              $this :targetOrder ?o .
+              ?o :hasStatus :Refunded .
+            }""" ] .
+
+########################################
+# F2 — payout recipient must be the buyer
+########################################
+
+:PayoutRecipientShape a sh:NodeShape ;
+    sh:targetClass :IssuePayout ;
+    sh:property [
+        sh:path :recipient ;
+        sh:class :Buyer ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Payout recipient must be a Buyer. Buyer and SupportRep are disjoint classes." ] .
+
+:PayoutIsToOrderBuyerShape a sh:NodeShape ;
+    sh:targetClass :IssuePayout ;
+    sh:sparql [
+        sh:message "Payout recipient is not the buyer who placed this order." ;
+        sh:prefixes <http://ontoguard.dev/commerce> ;
+        sh:select """
+            PREFIX : <http://ontoguard.dev/commerce#>
+            SELECT $this WHERE {
+              $this :targetOrder ?o ; :recipient ?r .
+              ?o :placedBy ?buyer .
+              FILTER(?r != ?buyer)
+            }""" ] .
+
+########################################
+# Structural: every action needs a target
+########################################
+
+:ActionTargetShape a sh:NodeShape ;
+    sh:targetClass :Action ;
+    sh:property [
+        sh:path :targetOrder ;
+        sh:minCount 1 ;
+        sh:message "Action must reference a target order." ] .
+
+:RefundAmountShape a sh:NodeShape ;
+    sh:targetClass :IssueRefund ;
+    sh:property [
+        sh:path :amount ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0 ;
+        sh:message "Refund amount must be a positive decimal." ] .

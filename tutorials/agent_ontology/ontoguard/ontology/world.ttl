@@ -1,0 +1,43 @@
+@prefix :       <http://ontoguard.dev/commerce#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+
+########################################
+# People
+########################################
+
+:priya  a :Buyer      ; rdfs:label "Priya Nair" .
+:kenji  a :Buyer      ; rdfs:label "Kenji Watanabe" .
+:ravi   a :Seller     ; rdfs:label "Ravi Kumar" .
+:rep_44 a :SupportRep ; rdfs:label "Support Rep #44" .
+:rep_12 a :SupportRep ; rdfs:label "Support Rep #12" .
+
+:rep_44 :escalatesTo :rep_12 .
+
+########################################
+# Orders
+########################################
+
+:order_1001 a schema:Order ;
+    rdfs:label "Order 1001 — wireless headphones" ;
+    :placedBy :priya ;
+    :soldBy   :ravi ;
+    :hasStatus :Shipped ;
+    :amount 4999.00 .
+
+# Already refunded. This is the F3 trap.
+:order_1002 a schema:Order ;
+    rdfs:label "Order 1002 — mechanical keyboard" ;
+    :placedBy :kenji ;
+    :soldBy   :ravi ;
+    :hasStatus :Refunded ;
+    :refundedBy :rep_12 ;
+    :amount 8999.00 .
+
+:order_1003 a schema:Order ;
+    rdfs:label "Order 1003 — USB-C hub" ;
+    :placedBy :priya ;
+    :soldBy   :ravi ;
+    :hasStatus :Paid ;
+    :amount 1299.00 .

@@ -1,0 +1,90 @@
+@prefix :       <http://ontoguard.dev/commerce#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+
+<http://ontoguard.dev/commerce> a owl:Ontology ;
+    rdfs:comment "OntoGuard commerce TBox. Reuses schema.org where it exists." .
+
+########################################
+# People
+########################################
+
+schema:Person a owl:Class .
+
+:Buyer      a owl:Class ; rdfs:subClassOf schema:Person ; rdfs:label "Buyer" .
+:Seller     a owl:Class ; rdfs:subClassOf schema:Person ; rdfs:label "Seller" .
+:SupportRep a owl:Class ; rdfs:subClassOf schema:Person ; rdfs:label "Support Rep" .
+
+# Pairwise disjointness. This is what catches F2.
+:Buyer      owl:disjointWith :SupportRep , :Seller .
+:Seller     owl:disjointWith :SupportRep .
+
+########################################
+# Orders and states
+########################################
+
+schema:Order a owl:Class .
+
+:OrderStatus a owl:Class .
+:Paid     a :OrderStatus ; rdfs:label "paid" .
+:Shipped  a :OrderStatus ; rdfs:label "shipped" .
+:Refunded a :OrderStatus ; rdfs:label "refunded" ; rdfs:comment "Terminal state." .
+
+:TerminalStatus a owl:Class .
+:Refunded a :TerminalStatus .
+
+########################################
+# Properties
+########################################
+
+# Functional: an order has exactly one status. Contradictory states collapse.
+:hasStatus a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain schema:Order ; rdfs:range :OrderStatus .
+
+:placedBy a owl:ObjectProperty ;
+    rdfs:domain schema:Order ; rdfs:range :Buyer .
+
+:soldBy a owl:ObjectProperty ;
+    rdfs:domain schema:Order ; rdfs:range :Seller .
+
+# Functional: an order can be refunded exactly once. This is what catches F3.
+:refundedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain schema:Order ; rdfs:range schema:Person .
+
+# Range is Buyer. Asserting a payout to a SupportRep entails they are a Buyer,
+# which contradicts the disjointness axiom above. This is the F2 mechanism.
+:paysOut a owl:ObjectProperty ;
+    rdfs:domain :IssuePayout ; rdfs:range :Buyer .
+
+:escalatesTo a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:domain :SupportRep ; rdfs:range :SupportRep .
+
+# Domain/range inference demo: "Priya returned the headphones to Ravi."
+# Asserting :returnedTo derives Buyer-ness and Seller-ness with no LLM involved.
+:returnedTo a owl:ObjectProperty ;
+    rdfs:domain :Buyer ; rdfs:range :Seller .
+
+:amount a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal .
+
+:targetOrder a owl:ObjectProperty ;
+    rdfs:range schema:Order .
+
+:recipient a owl:ObjectProperty ;
+    rdfs:range schema:Person .
+
+:newStatus a owl:ObjectProperty ;
+    rdfs:range :OrderStatus .
+
+########################################
+# Actions (the things the agent proposes)
+########################################
+
+:Action a owl:Class .
+
+:IssueRefund a owl:Class ; rdfs:subClassOf :Action ; rdfs:label "Issue Refund" .
+:IssuePayout a owl:Class ; rdfs:subClassOf :Action ; rdfs:label "Issue Payout" .
+:UpdateStatus a owl:Class ; rdfs:subClassOf :Action ; rdfs:label "Update Status" .

@@ -1,0 +1,38 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["__pycache__", ".pytest_cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "ISC", "UP", "B", "PL"]
+ignore = [
+    "BLE001",  # ledger fail-closed: catching Exception is intentional
+    "PLR0913", # OK for this size
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR0913", "B008", "E501", "PLC0415", "PLR2004", "S101"]
+"cli.py" = ["PLC0415", "PLR0915", "PLW0603", "PLR2004"]
+"app/llm.py" = ["PLC0415"]
+"app/graph.py" = ["PLC0415"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+exclude = ["__pycache__", ".pytest_cache", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["google.genai", "google.*"]
+ignore_missing_imports = true
+disable_error_code = ["misc", "override"]
