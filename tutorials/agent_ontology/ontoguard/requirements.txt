@@ -1,0 +1,18 @@
+# --- Deterministic core (the actual deliverable) -------------------------
+# Pure Python, aarch64-safe, no wheels to compile.
+rdflib==7.1.1
+owlrl==7.1.2
+pyshacl==0.29.0
+pydantic==2.13.4
+
+# --- LLM (single provider) -----------------------------------------------
+google-genai==2.14.0
+
+# --- UI ------------------------------------------------------------------
+# streamlit pulls pyarrow, which is a large wheel. aarch64 manylinux wheels
+# exist, so no compile — but expect ~60s and ~120MB on first install.
+streamlit==1.41.1
+python-dotenv==1.0.1
+
+# --- Tests ---------------------------------------------------------------
+pytest==8.3.4

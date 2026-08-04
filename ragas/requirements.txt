@@ -1,0 +1,8 @@
+streamlit>=1.38
+pandas>=2.0
+numpy>=1.24
+scipy>=1.10
+plotly>=5.18
+
+# dev / test only (not required to run the app)
+pytest>=8.0
