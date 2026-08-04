@@ -1,0 +1,1565 @@
+[
+  {
+    "cluster": 13,
+    "size": 343,
+    "dominant_set": [
+      0,
+      2,
+      5,
+      7,
+      9
+    ],
+    "top_melas": [
+      [
+        22,
+        102
+      ],
+      [
+        28,
+        88
+      ],
+      [
+        29,
+        48
+      ]
+    ],
+    "sample_names": [
+      "AbhEri",
+      "AbhOgi",
+      "Adi kApi",
+      "Ananda bhairavi",
+      "AndOLikA",
+      "Arabi"
+    ],
+    "all_names": [
+      "AbhEri",
+      "AbhOgi",
+      "Adi kApi",
+      "Ananda bhairavi",
+      "AndOLikA",
+      "Arabi",
+      "Aryamati",
+      "agnikOpa",
+      "alankArapriyA",
+      "ambhOjini",
+      "amritavAhini",
+      "amudagAndhAri",
+      "andhali (AndhAli)",
+      "aparUpam",
+      "asAvEri",
+      "asAvri",
+      "aThANA",
+      "bAlacandrika",
+      "bAlahamsa",
+      "bEgaDa",
+      "behAg",
+      "bhAgEshri",
+      "bhAgyashabari",
+      "bhArati",
+      "bhadratODi",
+      "bhagavatapriya",
+      "bhagavatpriya",
+      "bhairavi",
+      "bhimpalAs",
+      "bhOgi",
+      "bhuvanagAndhAri",
+      "bilahari",
+      "bilaskhanitODi",
+      "brindAvana sAranga",
+      "brindAvani",
+      "budhamanOhari",
+      "cArukEshi (tarangini, tArangini)",
+      "cAyA",
+      "cAyalagakhamAs",
+      "cAyatArangini",
+      "cakrapradipta",
+      "candrahasitam",
+      "candrikatODi",
+      "capaganTarva",
+      "cirswarUpi",
+      "citta ranjani",
+      "darbAr",
+      "darbAri kAnaDa",
+      "dasharatipriya",
+      "dayaranjani",
+      "dayavati",
+      "dEsh (dEs, dEshi, dEsi)",
+      "dEshAkshi",
+      "dEsharanjani",
+      "dEshikatODi",
+      "dEshyatODi",
+      "dEvAmrutavarshani",
+      "dEvagAndhAri",
+      "dEvakriya",
+      "dEva manOhari",
+      "dEvasalaga",
+      "dhanakApi",
+      "dhanashrI",
+      "dhanyAsi",
+      "dharmaprakAshini",
+      "dhowmya (dowmya)",
+      "dilipika",
+      "dilipika vasantA",
+      "divyagAndhAri",
+      "divyamAlati",
+      "durga",
+      "durvanki",
+      "dvaitacintAmaNi",
+      "dvijAvanti",
+      "IsamanOhari",
+      "Ishaivaridhi",
+      "gAndhAralOla",
+      "gajagowri",
+      "garuDadhvani",
+      "gavati",
+      "ghanTa",
+      "gOpikavasantam",
+      "gowDamalhAr",
+      "gowLa kannaDa",
+      "gowri manOhari (gowri vElAvali)",
+      "gowrishankar",
+      "guhamanOhari",
+      "guharanjani",
+      "gurunAthapriya",
+      "hamsa AbhEri",
+      "hamsadIpika",
+      "hamsarUpini",
+      "hamsavinOdhini",
+      "haridasapriya",
+      "harikAmbhOji (harikEdAragowLa)",
+      "harikEdAram",
+      "harinArAyaNi",
+      "harini",
+      "haritapriya",
+      "hEmant",
+      "hEmasAranga",
+      "hindOLadarbAr",
+      "hindOLam",
+      "hindOLavasantA",
+      "hindustAni behAg",
+      "hindustAni kApi",
+      "husEni",
+      "indughanTarava",
+      "jaijaivanti",
+      "jalmika",
+      "janaranjani",
+      "jayamanOhari",
+      "jayanArAyaNi",
+      "jayantasEna",
+      "jayantashrI",
+      "jayarAma",
+      "jhankAradhwani (jhankArabhramari)",
+      "jhinjoTi",
+      "jingala",
+      "jingalakApi (kApijingala)",
+      "jOnpuri",
+      "jujAvanti",
+      "julavu",
+      "kAmbhOji",
+      "kAnaDA",
+      "kApi",
+      "kApijingaLa",
+      "kApi nArAyaNi",
+      "kalAhamsa",
+      "kalAnidhi",
+      "kamAs",
+      "kanakasAvEri",
+      "kanakavasantam",
+      "kannaDa",
+      "kannaDagowLa",
+      "karnATaka behAg",
+      "karnATaka dEvagAndhAri",
+      "karnATaka hindOLam",
+      "karnATaka kApi",
+      "karnaranjani",
+      "katanakutUhalam (kadanakutuhalam)",
+      "kEdAra gowLa",
+      "kEsari",
+      "kEshavapriyA",
+      "kharaharapriyA (shrIrAgam)",
+      "kOkilabhAshani",
+      "kOkiladhwani",
+      "kOkilavarALi",
+      "kOlAhalam",
+      "kowmOdaki",
+      "kowshika",
+      "krishnamaNi",
+      "kshanika",
+      "kuntala varALi",
+      "kurinji",
+      "kusumavicitra",
+      "kutuhala",
+      "lahari",
+      "lalitabhairavi",
+      "lalitamanOhari",
+      "mAdhavamanOhari",
+      "mALavashrI",
+      "mALavi",
+      "mAnD",
+      "mAnji",
+      "mAraranjani (sharAvati)",
+      "mAravi",
+      "mArgahindOLam",
+      "mAtangakAmini",
+      "mAyadravila",
+      "mAyapradIptam",
+      "madyamAvati",
+      "mahuri",
+      "malkOsh",
+      "mandAmari",
+      "mangaLAvati",
+      "maNirangu",
+      "manjari",
+      "manOharam",
+      "manOhari",
+      "manOrama",
+      "maruvadhanyAsi",
+      "mishramanOlayam",
+      "miyan malhAr (miyan ki malhAr)",
+      "mUrtI (moorti)",
+      "mukhAri",
+      "nAdacintAmaNi",
+      "nAdatArangini",
+      "nAdavalli",
+      "nAdavarangini",
+      "nAgabhUshani",
+      "nAgadhwani",
+      "nAgagAndhAri",
+      "nAgari (nagari)",
+      "nAgavalli",
+      "nAgavarALi",
+      "nArAyaNadEshAkshi",
+      "nArAyaNa gowLa",
+      "nArAyaNi",
+      "nartaki",
+      "nATTai kurinji",
+      "nATTai nArAyaNi",
+      "nAyaki",
+      "narani",
+      "naTabhairavi (nArIrItigowLa)",
+      "navarasa kalAnidhi",
+      "navarasa kannaDa",
+      "navarasa mAlA",
+      "navaratna vilAsam",
+      "nIlAmbari",
+      "nIlamati",
+      "nIlavEni",
+      "nigamagAmini",
+      "nirmalAngi",
+      "OmkAri",
+      "pArsi",
+      "pahADi",
+      "pancamam",
+      "paramEshwarapriyA",
+      "pashupatipriyA",
+      "paTadIp (paTdIp)",
+      "phalamanjari (balamanjari)",
+      "phalaranjani",
+      "pilU (hindustAni pilU, pIlu)",
+      "pUrnacandrikA",
+      "pUrnagowLa",
+      "pUrnakalAnidhi",
+      "pUrnakAmbhOji",
+      "pUrnalalitA",
+      "pUrnashadjam",
+      "pUrvadhanyAsi",
+      "pUrvagowLa",
+      "prabhupriyA",
+      "pratApahamsi",
+      "pratApa nATTai",
+      "pratApavarALi",
+      "pravaLajyOti",
+      "punnAgatODi",
+      "punnAgavarALi",
+      "pushpalatika",
+      "rAgapanjaramu",
+      "rAgavardhani (rAgacUDAmaNi)",
+      "rAgavinOdini",
+      "rAjarAjEshwari",
+      "rAjatilaka",
+      "rAjEshwari",
+      "ramyA",
+      "ratnabhUshani",
+      "ravi candrikA",
+      "rIti gowLa",
+      "rOhini",
+      "rudrapriyA",
+      "sAlagabhairavi",
+      "sAmantajingaLa",
+      "sAmapriyA",
+      "sAramati",
+      "sArang",
+      "sAranga kApi",
+      "sAranga mallAr",
+      "sahAnA",
+      "saindhavi",
+      "sallapa (sallabham, sUrya)",
+      "sangrama",
+      "saraswati manOhari",
+      "sarvacUDAmaNi",
+      "satvamanjari",
+      "sEnAvati (sEnagraNi)",
+      "shakuntala",
+      "shankarAbharaNam (dhIra shankarAbharaNam)",
+      "shankaraharigowLa",
+      "shankarapriyA",
+      "shencukAmbhOji",
+      "shenjuruTTi",
+      "shiva kAmbhOji",
+      "shiva manOhari",
+      "shivashakti",
+      "shravaNamallika",
+      "shrIrAgam (shrI rAgam, shrI)",
+      "shrI manOhari",
+      "shrI manOranjani",
+      "shrI navarasacandrikA",
+      "shrI ranjani",
+      "shukrajyOti",
+      "shuruTTi (suraTi)",
+      "shyAmA (sama, sAma)",
+      "siddhasEna",
+      "simhavikrama",
+      "sindu",
+      "sindu bhairavi",
+      "sindu dhanyAsi",
+      "sindu gowri",
+      "sindu kannaDa",
+      "sindu mandAri",
+      "sindu shuruTTi",
+      "sudda bangALa",
+      "sudda bhairavi",
+      "sudda dEsi",
+      "sudda dhanyAsi",
+      "sudda hindOLam (varam, hindOLagAmini)",
+      "sudda khamAs",
+      "sudda mAlavi",
+      "sudda manOhari",
+      "sudda sAlavi",
+      "sudda sArang",
+      "sudda sAvEri",
+      "sudda sImantini",
+      "sudda varALi",
+      "sudda vasantA",
+      "sudda vElAvaLi",
+      "sudhA",
+      "sudhatarangini",
+      "sugunabhUshani",
+      "sukumAri",
+      "sumanapriyA",
+      "sundaramanOhari",
+      "supOshini",
+      "suraranjani",
+      "sushama",
+      "sutradhAri",
+      "swarAvaLi",
+      "swarabhUshani",
+      "swarakalAnidhi",
+      "swararanjani",
+      "swarnamalli",
+      "tarkshika",
+      "tavamukhAri",
+      "tilakavati",
+      "tODi (hanumatODi, janatODi)",
+      "udayarAga",
+      "udhaya ravi candrikA",
+      "umAbharaNam",
+      "vaishnavi",
+      "vajrakAnti",
+      "vallabhi",
+      "vasantamalai",
+      "vasantamalli",
+      "vasantavarALi",
+      "vIrapratApa",
+      "vElAvali",
+      "vishnupriya",
+      "vivardhani",
+      "yAgapriyA (kalAvati)",
+      "yadukula kAmbhOji"
+    ]
+  },
+  {
+    "cluster": 19,
+    "size": 94,
+    "dominant_set": [
+      0,
+      1,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "top_melas": [
+      [
+        15,
+        57
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        14,
+        6
+      ]
+    ],
+    "sample_names": [
+      "Ahiri",
+      "amudasurabhi",
+      "ardhradEsi",
+      "bhAvini",
+      "bhinnapancamam",
+      "bibhAs"
+    ],
+    "all_names": [
+      "Ahiri",
+      "amudasurabhi",
+      "ardhradEsi",
+      "bhAvini",
+      "bhinnapancamam",
+      "bibhAs",
+      "bowLi",
+      "bowLi rAmakriya",
+      "cAruvardhani",
+      "cAyagowLa",
+      "candracUDa",
+      "dEvaranji",
+      "Ekakshari",
+      "gAnamUrti",
+      "gAyakapriyA (geya hejjajji)",
+      "gangayabhUshhani (gangAtarangini)",
+      "ghanasindu",
+      "ghanTAravam",
+      "gowLa (gauLa, gauDa, gowDa)",
+      "gowLipantu",
+      "gowri",
+      "gummakAmbhOji",
+      "gunDakriya",
+      "gurjari",
+      "hATakAmbari (jayashuddhamALavi)",
+      "hamsanantini",
+      "haripriya",
+      "hejjajji",
+      "jaganmOhini",
+      "kalAkAnti",
+      "kalkaDa",
+      "kallOla",
+      "kalpanadhArini",
+      "kalyANakEsari",
+      "kamalA manOhari",
+      "kanakAngi (kanakAmbari)",
+      "kanakatODi",
+      "kannaDabangALa",
+      "karnATaka sAranga",
+      "karnATaka sudda sAvEri",
+      "krishnaveni",
+      "lalitapancamam",
+      "latantapriyA",
+      "mALavakurinji",
+      "mALavapancamam",
+      "mArgadEsi",
+      "mAyamALava gowLa",
+      "malahari",
+      "mallikavasantam",
+      "mangaLakaishiki",
+      "manOlayam",
+      "maruva",
+      "mEcabowLi",
+      "mEgha",
+      "mEgharanjani",
+      "nAdanAmakriyA",
+      "pADi",
+      "pharaju (paras)",
+      "pUrnapancamam",
+      "pUrvavarALi",
+      "pUrvi",
+      "pUrvikavasantA",
+      "pratApadhanyAsi",
+      "pratAparanjani",
+      "puranirmai",
+      "rAmakali",
+      "rAmakriyA",
+      "ratnAngi (phEnadhyuti)",
+      "ratnavarALi",
+      "rEvagupti",
+      "rishhabhavilAsa",
+      "rukhmAmbari",
+      "sAmantadIpara",
+      "sAmavarALi",
+      "sAranga nATTai",
+      "sAvEri",
+      "salanganATTai",
+      "satyAvati",
+      "simhala",
+      "sindu rAmakriyA",
+      "sOma",
+      "sudda gowLa",
+      "sudda mukhAri",
+      "sundarAngi",
+      "surasindu",
+      "tAnarUpi (tanukIrti)",
+      "takka",
+      "tatillatika",
+      "ushAvali",
+      "vAgIshwari",
+      "vakulAbharaNam (vATI vasantabhairavi)",
+      "vasanta mukhAri",
+      "vijayollAsini",
+      "vishArada"
+    ]
+  },
+  {
+    "cluster": 14,
+    "size": 83,
+    "dominant_set": [
+      0,
+      3,
+      5,
+      7,
+      9
+    ],
+    "top_melas": [
+      [
+        16,
+        17
+      ],
+      [
+        17,
+        12
+      ],
+      [
+        28,
+        9
+      ]
+    ],
+    "sample_names": [
+      "Ahiri bhairavi (Ahir bhairav)",
+      "Ahiri nATTai",
+      "amrita dhanyAsi",
+      "bahudAri",
+      "bhAnumanjari",
+      "bhairavam"
+    ],
+    "all_names": [
+      "Ahiri bhairavi (Ahir bhairav)",
+      "Ahiri nATTai",
+      "amrita dhanyAsi",
+      "bahudAri",
+      "bhAnumanjari",
+      "bhairavam",
+      "bhaktapriya",
+      "bhujAngini",
+      "bindumAlini",
+      "cAyanATTai",
+      "cAyashankarAbharaNam",
+      "cakranArAyaNi",
+      "cakravAkam (tOyavEgavAhini)",
+      "citramaNi",
+      "dIparamu",
+      "dharmalakhi",
+      "dhIrahindOLam",
+      "gAnavAridhi",
+      "ghanashyAmaLA",
+      "ghOshini",
+      "guhapriya",
+      "guNAvati",
+      "haridarpa",
+      "hindOLadEshikam",
+      "jayasamvardhani",
+      "jIvantikA",
+      "jnAnacintAmaNi (nyAnacintAmaNi)",
+      "jOg (Hindustani)",
+      "jujahuli",
+      "kalAvati",
+      "kalinDaja",
+      "kanakadri",
+      "karnATaka khamAs",
+      "kOkila (kOkilam)",
+      "kOkilapriyA (kOkilAravam)",
+      "kowmari",
+      "kowshikadhwani",
+      "kunjari",
+      "kusumamAruta",
+      "mAnavati (manOranjani)",
+      "maghati",
+      "manasijapriyA",
+      "mEcagAndhAri",
+      "mEghana",
+      "muktAngi",
+      "muraLi",
+      "nAgacUDAmaNi",
+      "nAgaswarAvaLi (nAgaswarAli)",
+      "nATakapriyA (naTabharaNam)",
+      "nATyadhArana",
+      "nandkowns",
+      "navarOj (navrOj)",
+      "nIla",
+      "niranjana",
+      "pravritti",
+      "rAgamanjari",
+      "rasALi",
+      "rItuvilAsa",
+      "rEvati",
+      "sAmakannaDa",
+      "sAvitri",
+      "shAntabhAshini",
+      "sharadabharaNa",
+      "shOkavarALi",
+      "shUlini (shailadEshAkshhi)",
+      "shrI nabhOmArgini",
+      "sUryakAntam (chAyAvati)",
+      "sowrAshTram",
+      "subhAshini",
+      "sudda kAmbhOji",
+      "sudda lalitA",
+      "supradIpam",
+      "swaravEdi",
+      "tilang",
+      "vAgadIshwari (bhOgachAyA nATTai)",
+      "vanAvali",
+      "vanaspati (bhAnumati)",
+      "vardhani",
+      "vasantA",
+      "vasantanArAyaNi",
+      "vInadhAri",
+      "vEgavAhini",
+      "viTTalapriyA"
+    ]
+  },
+  {
+    "cluster": 1,
+    "size": 62,
+    "dominant_set": [
+      0,
+      2,
+      6,
+      7,
+      9
+    ],
+    "top_melas": [
+      [
+        58,
+        11
+      ],
+      [
+        28,
+        10
+      ],
+      [
+        64,
+        8
+      ]
+    ],
+    "sample_names": [
+      "bhagavataranjana",
+      "bhOgIshwari",
+      "bhUpALi",
+      "bhUshAvaLi",
+      "candrarEkhA",
+      "cintAmaNi"
+    ],
+    "all_names": [
+      "bhagavataranjana",
+      "bhOgIshwari",
+      "bhUpALi",
+      "bhUshAvaLi",
+      "candrarEkhA",
+      "cintAmaNi",
+      "dEshkAr",
+      "ganahEmAvati",
+      "gOpikatilakam",
+      "hamsabhramari",
+      "hEmAmbari",
+      "hEmAvati (dEshisimhAravam)",
+      "hEmapriya",
+      "indudhanyAsi",
+      "jaitshrI",
+      "jana sammOdhini (2)",
+      "kAtyAyani",
+      "kalAsAvEri",
+      "kalika",
+      "kanakakusumAvali",
+      "kancanAvati",
+      "karpUra bharaNi",
+      "kshEmakari",
+      "madhukowns",
+      "madhurakOkila",
+      "madhyamarAvaLi",
+      "mahAnandi",
+      "mahati",
+      "mahati (2)",
+      "mangaLakari",
+      "mattakOkila",
+      "mishrashivaranjani",
+      "mOhanAngi",
+      "mOhanam",
+      "mukundamAlini",
+      "praNavAkAri",
+      "ratipatipriya",
+      "samudrapriyA",
+      "sankrAndanapriyA (shankarAntapriyA)",
+      "saraswati",
+      "shaktirUpini",
+      "sharadapriyA",
+      "shhadvidamArgini (stavarAjam)",
+      "shivapriyA",
+      "shiva ranjani",
+      "shrIkAnti",
+      "simhArava",
+      "sumanEsharanjani",
+      "suvarnakriyA",
+      "tIvravAhini",
+      "trivENi",
+      "vAcaspati (bhUshAvati)",
+      "valaci (valaji)",
+      "vandanadhArini",
+      "vInavadini",
+      "vijayanAgari",
+      "vijayasAranga",
+      "vijayashrAngi",
+      "vijayashrI",
+      "vikhavati",
+      "yAgini",
+      "yamunA kalyANi"
+    ]
+  },
+  {
+    "cluster": 5,
+    "size": 56,
+    "dominant_set": [
+      0,
+      3,
+      6,
+      7,
+      9
+    ],
+    "top_melas": [
+      [
+        52,
+        13
+      ],
+      [
+        53,
+        9
+      ],
+      [
+        64,
+        6
+      ]
+    ],
+    "sample_names": [
+      "amrita behAg",
+      "amritavarshini",
+      "ayOdhya",
+      "bhaTiyAr",
+      "cintaramaNi",
+      "dIpavarALi"
+    ],
+    "all_names": [
+      "amrita behAg",
+      "amritavarshini",
+      "ayOdhya",
+      "bhaTiyAr",
+      "cintaramaNi",
+      "dIpavarALi",
+      "dvigAndhArabhUshani",
+      "gaganamOhini",
+      "gamanashramA (gamakakriyA)",
+      "hamsAnandi",
+      "hamsagamini (hamsagamani)",
+      "hamsagiri",
+      "hamsanArAyaNi",
+      "hrdini",
+      "ishtArangini",
+      "kannaDamaruva",
+      "koshalam (kosalam, kusumAkaram)",
+      "lOkaranjani",
+      "malayamArutam",
+      "mandAri",
+      "marakatagowLa",
+      "mEcakAngi",
+      "mEghashyAmaLa",
+      "muktidAyini",
+      "nAdabrahma",
+      "nAgagiri",
+      "nAsikabhUshhaNi (nAsAmaNi)",
+      "parjanya",
+      "padmakalyANi",
+      "paTalAmbari",
+      "ponni",
+      "pUrvi kalyANi",
+      "pUshakalyANi",
+      "pramOdini",
+      "rAmapriyA (ramAmanOhari)",
+      "raktimArgini",
+      "rangarOhini",
+      "rasavinOdini",
+      "rasikapriyA (rasamanjari)",
+      "rasikaranjani",
+      "rIti candrikA",
+      "sImantinipriyA",
+      "sharabadhvAja",
+      "sharadyuti",
+      "shyAmaLi",
+      "sOhini",
+      "suddakriyA",
+      "sukhakari",
+      "tAnDavapriyA",
+      "tilakamandAri",
+      "uttari",
+      "vaishaka",
+      "vEdaswarUpi",
+      "vijayabhUshAvaLi",
+      "vijayavasantam",
+      "vishvAmbhari (vamshavati)"
+    ]
+  },
+  {
+    "cluster": 10,
+    "size": 55,
+    "dominant_set": [
+      0,
+      1,
+      2,
+      6,
+      7,
+      8,
+      10
+    ],
+    "top_melas": [
+      [
+        45,
+        11
+      ],
+      [
+        39,
+        8
+      ],
+      [
+        63,
+        8
+      ]
+    ],
+    "sample_names": [
+      "Adi pancama",
+      "abhirAmam",
+      "aruNAngi",
+      "bandhuvarALi",
+      "bhAnudhanyAsi",
+      "bhAnukIravANi"
+    ],
+    "all_names": [
+      "Adi pancama",
+      "abhirAmam",
+      "aruNAngi",
+      "bandhuvarALi",
+      "bhAnudhanyAsi",
+      "bhAnukIravANi",
+      "bhOgasAvEri",
+      "bhUpALapancama",
+      "citracandrika",
+      "dIpakam",
+      "dEshyagowLa",
+      "dhAtuvardhani (dhowta pancamam)",
+      "dhavalAmbari (dhavalAngam, dhavalAngi)",
+      "dhowreyani",
+      "dvitiyapancama",
+      "gamakapriyA",
+      "gamanapriyA",
+      "ghanTana",
+      "ghavAmbhodi (gIrvANi)",
+      "godari",
+      "hamsalata",
+      "hindustAni tODi",
+      "indumati",
+      "jAlakEsari",
+      "jAlasugandhi",
+      "janAvali",
+      "jayacUDAmaNi",
+      "jhAlavarALi (dhAlivarALi)",
+      "kamalAptapriyA",
+      "kananapriyA",
+      "karuNAkari",
+      "karuNAmritavarshini",
+      "kOkilapancamam",
+      "kumudacandrikA",
+      "latAngi (gItapriyA)",
+      "mAruti",
+      "mahAnandini",
+      "nAmanArAyaNi (nAmadEshi)",
+      "narmada",
+      "pantuvarALi (kAmavardhani, kAshirAmakriyA)",
+      "pratApa",
+      "puriyadhanashrI",
+      "ramaNi",
+      "raviswarUpini",
+      "sAlagam (sowgandini)",
+      "sajjananandi",
+      "sEshanAdam",
+      "shEkharacandrikA",
+      "shubhapantuvarALi (shivapantuvarALi)",
+      "simhEndra madhyamam (sumadyuti)",
+      "sunAdapriyA",
+      "suvarnadIpakam",
+      "tavapriyA",
+      "varALi",
+      "vijayasaraswati"
+    ]
+  },
+  {
+    "cluster": 3,
+    "size": 43,
+    "dominant_set": [
+      0,
+      2,
+      3,
+      6,
+      7,
+      9,
+      10
+    ],
+    "top_melas": [
+      [
+        65,
+        18
+      ],
+      [
+        29,
+        10
+      ],
+      [
+        66,
+        4
+      ]
+    ],
+    "sample_names": [
+      "AnandarUpa",
+      "alankAri",
+      "apramEya",
+      "basant bahAr",
+      "behAg dEshikam",
+      "bhUpkalyANi"
+    ],
+    "all_names": [
+      "AnandarUpa",
+      "alankAri",
+      "apramEya",
+      "basant bahAr",
+      "behAg dEshikam",
+      "bhUpkalyANi",
+      "candrakAnta",
+      "citrAmbari (caturANgiNi)",
+      "citrasindu",
+      "curnikavinOdhini",
+      "gOpriya",
+      "gurupriya",
+      "Kalyan, Yaman thAT janya",
+      "hamIr kalyANi",
+      "hamsadwani",
+      "hamsakalyANi",
+      "jnAnappon",
+      "kalyANadAyini",
+      "kalyANi (mEca kalyANi, shAntakalyANi)",
+      "karmukhAvati",
+      "kowmOda",
+      "kuntalashrIkAnti",
+      "lalitAngi",
+      "mOhanadhwani",
+      "mOhana kalyANi",
+      "mrganandana",
+      "nAdakalyANi",
+      "nirOshTa",
+      "ranjani",
+      "ratnakAnti",
+      "sAranga",
+      "sarvAngi",
+      "shankara",
+      "shankara lalitA",
+      "shankaramOhana",
+      "sudda koshala",
+      "sumukham",
+      "sunAda vinOdini",
+      "suranandini",
+      "tAnDavam",
+      "vijayakoshalam",
+      "yaman",
+      "yaman kalyANi"
+    ]
+  },
+  {
+    "cluster": 2,
+    "size": 37,
+    "dominant_set": [
+      0,
+      2,
+      6,
+      7,
+      10
+    ],
+    "top_melas": [
+      [
+        59,
+        8
+      ],
+      [
+        60,
+        7
+      ],
+      [
+        48,
+        5
+      ]
+    ],
+    "sample_names": [
+      "AnandavaLLi",
+      "abhiru",
+      "amarasEnapriyA",
+      "dEshamukhAri",
+      "dEshyagAnavaridhi",
+      "dharmAvati (dhAmavati)"
+    ],
+    "all_names": [
+      "AnandavaLLi",
+      "abhiru",
+      "amarasEnapriyA",
+      "dEshamukhAri",
+      "dEshyagAnavaridhi",
+      "dharmAvati (dhAmavati)",
+      "divyAmaNi (jIvantikA)",
+      "dundubi",
+      "gAndharva",
+      "gomati",
+      "gowrikriya",
+      "hamsanAdam",
+      "jIvantini",
+      "kaikavashi",
+      "kapilam",
+      "lalitasimharavam",
+      "madhumAlati",
+      "madhuvanti",
+      "mOharanjani",
+      "nItimati (nishhadam)",
+      "nutanacandrikA",
+      "parpati",
+      "praNavapriyA",
+      "raghulIla",
+      "raghupriyA (ravi kriyA)",
+      "ratikA",
+      "ratnasAranga",
+      "sAranga tArangini",
+      "shilangi",
+      "skandamanOrama",
+      "sudda (shuddha)",
+      "sudda gAndhAri",
+      "suvarnAngi (sowvIram)",
+      "urmikA",
+      "varada",
+      "vishvEshwarapriyA",
+      "vivAhapriyA"
+    ]
+  },
+  {
+    "cluster": 18,
+    "size": 29,
+    "dominant_set": [
+      0,
+      2,
+      5,
+      7,
+      8,
+      10
+    ],
+    "top_melas": [
+      [
+        21,
+        15
+      ],
+      [
+        9,
+        4
+      ],
+      [
+        12,
+        4
+      ]
+    ],
+    "sample_names": [
+      "aymmukhan",
+      "bhAnupriya",
+      "bhinnashaDjam",
+      "candrika",
+      "dhEnukA (dhunibhinnashadjam)",
+      "gaganabhUpALam"
+    ],
+    "all_names": [
+      "aymmukhan",
+      "bhAnupriya",
+      "bhinnashaDjam",
+      "candrika",
+      "dhEnukA (dhunibhinnashadjam)",
+      "gaganabhUpALam",
+      "hamsapancama",
+      "hamsavAhini",
+      "jayashrI",
+      "kadaram (candra, candrakowns)",
+      "kalyANa vasantam",
+      "kIravANi (kIraNAvaLi)",
+      "kusumAvali",
+      "lavantika",
+      "mAdhavapriya",
+      "mAdhavi",
+      "mOhananATTai",
+      "nAdaranjani",
+      "nIlamaNi",
+      "priyadarshani",
+      "rishipriyA",
+      "rUpavati",
+      "rowpyanaka",
+      "sarasAnana",
+      "shrOtasvini",
+      "shyAmakalyANi",
+      "varuNapriyA (vIravasantam)",
+      "vasantamanOhari",
+      "vasantatODi"
+    ]
+  },
+  {
+    "cluster": 9,
+    "size": 23,
+    "dominant_set": [
+      0,
+      2,
+      6,
+      7,
+      8,
+      9
+    ],
+    "top_melas": [
+      [
+        56,
+        5
+      ],
+      [
+        62,
+        4
+      ],
+      [
+        55,
+        3
+      ]
+    ],
+    "sample_names": [
+      "bhinnapauaraLi",
+      "cAyaranjani",
+      "dEshAvali",
+      "dhanakari",
+      "garigadya",
+      "hamsagIrvANi"
+    ],
+    "all_names": [
+      "bhinnapauaraLi",
+      "cAyaranjani",
+      "dEshAvali",
+      "dhanakari",
+      "garigadya",
+      "hamsagIrvANi",
+      "jyOtishmati",
+      "jyOtiswarUpini (jyOti)",
+      "kAntAmaNi (kuntalam)",
+      "kOkilanandi",
+      "mahati (3)",
+      "pUrnasAvEri",
+      "rAmagiri",
+      "ratnabhAnu",
+      "rishhabhapriyA (ratipriyA)",
+      "shhanmugapriyA (cAmaram)",
+      "shrutiranjani",
+      "shyAmaLAngi (shyAmaLam)",
+      "sucaritra (santAna manjari)",
+      "sudda sAranga",
+      "swaramanjari",
+      "vasukari",
+      "vijayamAlavi"
+    ]
+  },
+  {
+    "cluster": 17,
+    "size": 22,
+    "dominant_set": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      10
+    ],
+    "top_melas": [
+      [
+        29,
+        7
+      ],
+      [
+        36,
+        5
+      ],
+      [
+        27,
+        5
+      ]
+    ],
+    "sample_names": [
+      "bangALa",
+      "budharanjani",
+      "calanATTai",
+      "dEvanATTai",
+      "gambhIranATTai",
+      "gambhIravani"
+    ],
+    "all_names": [
+      "bangALa",
+      "budharanjani",
+      "calanATTai",
+      "dEvanATTai",
+      "gambhIranATTai",
+      "gambhIravani",
+      "ganaranjani",
+      "kEdAram",
+      "lalitagAndharva",
+      "mishratilang",
+      "nAganandini (nAgabharaNam)",
+      "nATTai",
+      "naLinakAnti",
+      "sAmanta",
+      "salavi",
+      "sarasAngi (divyapancama, sowrasEnA)",
+      "shankari",
+      "shrIjai",
+      "simhavAhini",
+      "surasEna",
+      "vEdAndagamana",
+      "vilAsini"
+    ]
+  },
+  {
+    "cluster": 4,
+    "size": 11,
+    "dominant_set": [
+      0,
+      1,
+      2,
+      6,
+      7,
+      8,
+      9
+    ],
+    "top_melas": [
+      [
+        41,
+        3
+      ],
+      [
+        56,
+        2
+      ],
+      [
+        38,
+        2
+      ]
+    ],
+    "sample_names": [
+      "bhAshini",
+      "bhAvapriyA (bhavAni)",
+      "candrajyOti",
+      "jaganmOhana",
+      "jalArnavam (jaganmOhinam)",
+      "navanItam (nabhOmaNi)"
+    ],
+    "all_names": [
+      "bhAshini",
+      "bhAvapriyA (bhavAni)",
+      "candrajyOti",
+      "jaganmOhana",
+      "jalArnavam (jaganmOhinam)",
+      "navanItam (nabhOmaNi)",
+      "pAvani (kumbhini)",
+      "prabhAvali",
+      "shanmukhi (trimUrti, trimurti)",
+      "shrImaNi",
+      "shrImati"
+    ]
+  },
+  {
+    "cluster": 16,
+    "size": 7,
+    "dominant_set": [
+      0,
+      1,
+      5,
+      8,
+      9
+    ],
+    "top_melas": [
+      [
+        8,
+        3
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "sample_names": [
+      "bhAnucandrika",
+      "cittakarshani",
+      "ganamukhAri",
+      "lavAngi",
+      "sowjanya",
+      "sudda tODi"
+    ],
+    "all_names": [
+      "bhAnucandrika",
+      "cittakarshani",
+      "ganamukhAri",
+      "lavAngi",
+      "sowjanya",
+      "sudda tODi",
+      "vasantabhairavi"
+    ]
+  },
+  {
+    "cluster": 8,
+    "size": 5,
+    "dominant_set": [
+      0,
+      1,
+      3,
+      6,
+      8,
+      10
+    ],
+    "top_melas": [
+      [
+        51,
+        2
+      ],
+      [
+        49,
+        2
+      ],
+      [
+        54,
+        1
+      ]
+    ],
+    "sample_names": [
+      "bhOgavasantA",
+      "dharmini",
+      "hEmAngi",
+      "kumudakriyA",
+      "OR"
+    ],
+    "all_names": [
+      "bhOgavasantA",
+      "dharmini",
+      "hEmAngi",
+      "kumudakriyA",
+      "OR"
+    ]
+  },
+  {
+    "cluster": 12,
+    "size": 5,
+    "dominant_set": [
+      0,
+      2,
+      5,
+      9,
+      10
+    ],
+    "top_melas": [
+      [
+        23,
+        2
+      ],
+      [
+        29,
+        1
+      ],
+      [
+        27,
+        1
+      ]
+    ],
+    "sample_names": [
+      "hrudkamali",
+      "kamaripriyA",
+      "madhulika",
+      "rAgEshrI",
+      "vasantashrI (amba manOhari)"
+    ],
+    "all_names": [
+      "hrudkamali",
+      "kamaripriyA",
+      "madhulika",
+      "rAgEshrI",
+      "vasantashrI (amba manOhari)"
+    ]
+  },
+  {
+    "cluster": 20,
+    "size": 5,
+    "dominant_set": [
+      0,
+      1,
+      3,
+      5,
+      8
+    ],
+    "top_melas": [
+      [
+        15,
+        2
+      ],
+      [
+        14,
+        1
+      ],
+      [
+        31,
+        1
+      ]
+    ],
+    "sample_names": [
+      "kuvalayabharaNam",
+      "lalitA",
+      "niranjani",
+      "sarasIruha",
+      "tArakagowLa"
+    ],
+    "all_names": [
+      "kuvalayabharaNam",
+      "lalitA",
+      "niranjani",
+      "sarasIruha",
+      "tArakagowLa"
+    ]
+  },
+  {
+    "cluster": 6,
+    "size": 4,
+    "dominant_set": [
+      0,
+      2,
+      3,
+      7,
+      8
+    ],
+    "top_melas": [
+      [
+        27,
+        2
+      ],
+      [
+        31,
+        1
+      ],
+      [
+        25,
+        1
+      ]
+    ],
+    "sample_names": [
+      "bAlamurali",
+      "damarugapriya",
+      "jana sammOdhini",
+      "vasanti (vAsanti)"
+    ],
+    "all_names": [
+      "bAlamurali",
+      "damarugapriya",
+      "jana sammOdhini",
+      "vasanti (vAsanti)"
+    ]
+  },
+  {
+    "cluster": 11,
+    "size": 3,
+    "dominant_set": [
+      0,
+      1,
+      2,
+      7,
+      8
+    ],
+    "top_melas": [
+      [
+        8,
+        1
+      ],
+      [
+        43,
+        1
+      ],
+      [
+        49,
+        1
+      ]
+    ],
+    "sample_names": [
+      "bhUpALam",
+      "kancanabowLi",
+      "sudharmini"
+    ],
+    "all_names": [
+      "bhUpALam",
+      "kancanabowLi",
+      "sudharmini"
+    ]
+  },
+  {
+    "cluster": 15,
+    "size": 1,
+    "dominant_set": [
+      0,
+      5,
+      7
+    ],
+    "top_melas": [
+      [
+        1,
+        1
+      ]
+    ],
+    "sample_names": [
+      "sarvashrI"
+    ],
+    "all_names": [
+      "sarvashrI"
+    ]
+  },
+  {
+    "cluster": 7,
+    "size": 1,
+    "dominant_set": [
+      0,
+      3,
+      7
+    ],
+    "top_melas": [
+      [
+        65,
+        1
+      ]
+    ],
+    "sample_names": [
+      "swayambhUshwara rAga"
+    ],
+    "all_names": [
+      "swayambhUshwara rAga"
+    ]
+  }
+]
