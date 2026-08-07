@@ -120,7 +120,7 @@ with tab_explore:
             "note_count": "# Notes", "aa_raw": "Arohana", "av_raw": "Avarohana",
         }
     )
-    st.dataframe(display_df, use_container_width=True, height=380, hide_index=True)
+    st.dataframe(display_df, width="stretch", height=380, hide_index=True)
 
     st.markdown("---")
     st.subheader("Inspect a single raga")
@@ -163,7 +163,7 @@ with tab_explore:
             fig.update_xaxes(visible=False, range=[0, 12])
             fig.update_yaxes(visible=False, range=[0, 1])
             fig.update_layout(height=110, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="white")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             st.caption("Highlighted = notes present in this rāga's combined swara set.")
     else:
         st.info("No ragas match your filters.")
@@ -213,7 +213,7 @@ with tab_dendro:
         plot_bgcolor="white",
         margin=dict(l=10, r=10, t=10, b=10),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption(
         f"Truncated to the last {n_leaves_show} merges for readability "
         f"(full dataset has {len(names)} ragas — see Cluster Lab tab to explore all of them numerically)."
@@ -286,7 +286,7 @@ with tab_lab:
         color_discrete_sequence=["#b5541f"],
     )
     size_fig.update_layout(height=280, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white")
-    st.plotly_chart(size_fig, use_container_width=True)
+    st.plotly_chart(size_fig, width="stretch")
 
     st.markdown("#### Cluster contents")
     cluster_choice = st.selectbox(
@@ -310,7 +310,7 @@ with tab_lab:
             columns={"name": "Raga", "mela_num": "Mēla #", "note_count": "# Notes",
                      "aa_raw": "Arohana", "av_raw": "Avarohana"}
         ),
-        use_container_width=True, height=250, hide_index=True,
+        width="stretch", height=250, hide_index=True,
     )
 
 # ===========================================================================
@@ -428,7 +428,7 @@ with tab_compare:
     fig.update_xaxes(visible=False, range=[-0.8, 12])
     fig.update_yaxes(visible=False, range=[-0.1, 1.1])
     fig.update_layout(height=180, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption("Orange = Rāga A · Blue = Rāga B · highlighted cells = note present in that rāga.")
 
     # ---- Shared / unique notes summary ----
