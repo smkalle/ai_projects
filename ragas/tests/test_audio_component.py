@@ -1,30 +1,32 @@
 """Tests for audio_component.render_scale_player.
 
-The module imports `streamlit.components.v1` at load time. conftest.py installs
-a stub for that module so collection works without the real Streamlit installed.
-When streamlit IS installed (as in the app's runtime env), the stub is skipped
-and the real `components.html` is used — we still verify the call by monkeypatching.
+The module imports `streamlit` at load time and calls `st.iframe` (migrated
+from the deprecated `streamlit.components.v1.html`). conftest.py installs a
+stub exposing `st.iframe` so collection works without the real Streamlit
+installed. When streamlit IS installed (as in the app's runtime env), the
+stub is skipped and the real `st.iframe` is used — we still verify the call
+by monkeypatching.
 """
 import json
 
 import pytest
 
-# conftest guarantees `import streamlit.components.v1` will not crash.
+# conftest guarantees `import streamlit` will not crash.
 from audio_component import render_scale_player, render_raga_player
 
 
 @pytest.fixture
 def captured_html(monkeypatch):
-    """Capture the HTML string passed to components.html()."""
+    """Capture the HTML string passed to st.iframe()."""
     calls = []
 
-    def fake_html(html_str, **kwargs):
+    def fake_iframe(html_str, **kwargs):
         calls.append(html_str)
 
-    # audio_component does `import streamlit.components.v1 as components`,
-    # so `ac.components` IS the v1 module. Patch `html` directly on it.
+    # audio_component does `import streamlit as st`, so `ac.st` IS the
+    # streamlit module. Patch `iframe` directly on it to capture the call.
     import audio_component as ac
-    monkeypatch.setattr(ac.components, "html", fake_html)
+    monkeypatch.setattr(ac.st, "iframe", fake_iframe)
     return calls
 
 
@@ -68,7 +70,7 @@ class TestRenderScalePlayer:
         assert "440" in captured_html[0]
 
     def test_height_kwarg(self, captured_html):
-        # render_scale_player calls components.html(html, height=52)
+        # render_scale_player calls st.iframe(html, height=52)
         # We can't easily assert the kwarg via the html stub, but we can at
         # least confirm the call didn't error.
         render_scale_player([0, 2, 3])

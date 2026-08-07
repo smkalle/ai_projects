@@ -1,10 +1,15 @@
 """
 audio_component.py
-Renders a small Web Audio API synth (via an HTML component) that plays a
-sequence of semitone offsets as a simple sine-tone scale — used for the
-"hear the raga" feature. No external audio files; synthesized in-browser.
+Renders a small Web Audio API synth (via st.iframe, which embeds raw HTML
+in an iframe) that plays a sequence of semitone offsets as a simple sine-tone
+scale — used for the "hear the raga" feature. No external audio files;
+synthesized in-browser.
+
+Note: this used to use `streamlit.components.v1.html`, deprecated and slated
+for removal after 2026-06-01. `st.iframe` accepts a raw HTML string as its
+`src` and embeds it in an iframe the same way — a drop-in replacement here.
 """
-import streamlit.components.v1 as components
+import streamlit as st
 import json
 
 
@@ -68,7 +73,7 @@ def render_scale_player(semitones, tonic_hz=261.63, note_ms=450, label="Play sca
     }})();
     </script>
     """
-    components.html(html, height=52)
+    st.iframe(html, height=52)
 
 
 def render_raga_player(arohana_semitones, avarohana_semitones,
@@ -151,4 +156,4 @@ def render_raga_player(arohana_semitones, avarohana_semitones,
     }})();
     </script>
     """
-    components.html(html, height=52)
+    st.iframe(html, height=52)
