@@ -1,0 +1,8 @@
+numpy>=1.23
+
+# GPU backend (optional). CUDA 12.x keeps compute_61/Pascal support;
+# cupy-cuda13x drops SM < 7.0 and will reject these kernels on an MX250.
+cupy-cuda12x>=12.0 ; platform_system != "Darwin"
+
+# tests only
+pytest>=7.0
