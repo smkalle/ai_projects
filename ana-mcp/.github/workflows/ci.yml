@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: |
+          python -m py_compile cli/ana.py mcp/server.py samples/mcp_client.py samples/agent_loop.py
+      - name: Offline tests
+        run: python3 tests/test_parsers.py
+      - name: JSON samples parse
+        run: |
+          python3 -c "import json;[json.load(open(f)) for f in ['samples/tools_openai.json','samples/tools_anthropic.json','mcp/opencode.example.json']]"
+          echo ok

@@ -6,8 +6,14 @@ Ask an agent "what does ANA charge Delhi→Tokyo on 25 December?" and get real
 inventory — itineraries, fare codes, base/taxes split, seats left — straight from
 `booking.ana.co.jp`'s reservation API. No aggregator, no scraping, no browser.
 
-> Unofficial. The API is not published by ANA; paths and client credentials were
-> recovered from their public web bundle. ANA can change any of it without notice.
+> **Unofficial.** The API is not published by ANA; paths and client credentials
+> were recovered from their public web bundle. ANA can change any of it without
+> notice. See [SECURITY.md](SECURITY.md) for the credentials stance.
+
+> **Source of truth:** this folder in
+> [`smkalle/ai_projects`](https://github.com/smkalle/ai_projects/tree/main/ana-mcp).
+> [`smkalle/ana-mcp`](https://github.com/smkalle/ana-mcp) is a published mirror,
+> refreshed with `scripts/sync-standalone.sh`.
 
 ## What's here
 
@@ -19,6 +25,7 @@ ana-mcp/
 ├── mcp/
 │   ├── server.py         # the MCP server (stdio, 4 tools)
 │   ├── requirements.txt
+│   ├── pyproject.toml
 │   └── opencode.example.json
 ├── cli/
 │   └── ana.py            # dependency-free CLI + conformance tester
@@ -28,24 +35,47 @@ ana-mcp/
 │   ├── tools_openai.json
 │   ├── tools_anthropic.json
 │   └── prompts.md
-└── tests/
-    ├── test_parsers.py   # offline tests against captured fixtures
-    └── fixtures/
+├── scripts/
+│   ├── setup.sh          # venv + deps + verify (+ optional registration)
+│   ├── selftest.sh       # offline tests, optionally the live check
+│   └── sync-standalone.sh# publish to the mirror repo
+├── tests/
+│   ├── test_parsers.py   # offline tests against captured fixtures
+│   └── fixtures/
+└── SECURITY.md
 ```
 
-## Quick start
+## Setup
 
-### 1. The CLI (no install)
+```bash
+git clone https://github.com/smkalle/ai_projects.git
+cd ai_projects/ana-mcp
+./scripts/setup.sh
+```
+
+The script creates `mcp/.venv`, installs `mcp` and `httpx`, imports the server to
+prove the tool registry builds, and runs the offline tests. Add
+`--register-opencode` to write the `ana` entry into
+`~/.config/opencode/opencode.json` (it backs the file up first).
+
+Requirements: Python 3.10+ and `git`. `uv` is used when present, otherwise the
+standard library `venv`.
+
+## The CLI (no setup needed)
+
+`cli/ana.py` is pure standard library, so it runs straight from a clone:
 
 ```bash
 python3 cli/ana.py locations "New Delhi"
 python3 cli/ana.py search DEL NRT 2026-12-25
 python3 cli/ana.py search DEL NRT 2026-12-25 --return 2027-01-06 --convert INR
+python3 cli/ana.py search DEL NRT 2026-12-25 --cabin BUSINESS
 python3 cli/ana.py cheapest DEL NRT 2026-12-20 2026-12-31
+python3 cli/ana.py fx INR,USD
 python3 cli/ana.py selftest
 ```
 
-Pure standard library. Verifies the documented behaviour against the live API:
+`selftest` verifies the documented behaviour against the live API:
 
 ```
 PASS  locations: DEL/NRT resolve to city/airport
@@ -58,15 +88,11 @@ PASS  fx: JPY->INR available
       JPY->INR 0.578262
 ```
 
-### 2. The MCP server
+## The MCP server
 
-```bash
-cd mcp
-uv venv .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-```
+`scripts/setup.sh` prepares it; register it with your client.
 
-Register it (opencode example in `mcp/opencode.example.json`):
+**opencode** (`~/.config/opencode/opencode.json`):
 
 ```json
 {
@@ -74,8 +100,8 @@ Register it (opencode example in `mcp/opencode.example.json`):
     "servers": {
       "ana": {
         "type": "local",
-        "command": ["/ABS/PATH/ana-mcp/mcp/.venv/bin/python",
-                    "/ABS/PATH/ana-mcp/mcp/server.py"],
+        "command": ["/ABS/PATH/ai_projects/ana-mcp/mcp/.venv/bin/python",
+                    "/ABS/PATH/ai_projects/ana-mcp/mcp/server.py"],
         "environment": { "ANA_MIN_GAP": "1.0" },
         "timeout": { "startup": 30000, "execution": 600000 }
       }
@@ -84,7 +110,20 @@ Register it (opencode example in `mcp/opencode.example.json`):
 }
 ```
 
-Restart the client, then ask for a fare. Four tools appear:
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "ana": {
+      "command": "/ABS/PATH/ai_projects/ana-mcp/mcp/.venv/bin/python",
+      "args": ["/ABS/PATH/ai_projects/ana-mcp/mcp/server.py"]
+    }
+  }
+}
+```
+
+Restart the client; four tools appear:
 
 | Tool | Purpose |
 |---|---|
@@ -93,13 +132,18 @@ Restart the client, then ask for a fare. Four tools appear:
 | `ana_cheapest_dates` | Cheapest fare per date over a range |
 | `ana_fx` | Approximate FX from JPY |
 
-### 3. Samples
+## Samples
 
 ```bash
-pip install mcp
+./scripts/setup.sh
 python3 samples/mcp_client.py DEL NRT 2026-12-25
 python3 samples/agent_loop.py
 ```
+
+`agent_loop.py` runs the full model → tool call → MCP → answer loop with a
+scripted "model", so it needs no API key. `samples/README.md` shows how to swap in
+OpenAI or Anthropic, and `samples/prompts.md` has a system prompt that stops an
+agent quoting fares wrongly.
 
 ## Two findings that make this worth using
 
@@ -116,30 +160,39 @@ the user pins an airport.
 ## Tests
 
 ```bash
-python3 tests/test_parsers.py    # offline, 12 tests, no deps
-python3 cli/ana.py selftest      # live, hits ANA
+./scripts/selftest.sh --offline   # offline only, 12 tests, ~0s
+./scripts/selftest.sh             # adds the live conformance check
 ```
+
+The offline suite runs against captured API responses in `tests/fixtures/`, so it
+works with no network. `mcp/.venv` is only needed for the MCP server; the
+parser tests need nothing but Python.
+
+CI lives in `.github/workflows/ci.yml` and runs from the mirror repo — GitHub
+only executes workflows at a repository root, so inside this monorepo folder it
+is inert.
 
 ## Caveats
 
 - **JPY only.** ANA ignores `currencyCode`; `convert_to` is an approximate
   side-note from an FX API.
-- **Throttled.** ANA's edge returns HTTP 403 under bursts. The server paces calls
-  (~1 s) and retries with backoff; `ana_cheapest_dates` is intentionally slow.
+- **Throttled.** ANA's edge returns HTTP 403 under bursts and rejects a default
+  `Python-urllib` User-Agent outright. The server paces calls (~1 s), sends an
+  explicit UA, and retries with backoff. `ana_cheapest_dates` is intentionally
+  slow.
 - **Result sets expire.** ANA's `resultSetId` is short-lived; the server uses one
   per call and never persists it.
-- **Credentials are public client values.** The bearer/key/secret ship inside
-  booking.ana.co.jp's JS. Override with `ANA_AUTH_TOKEN`, `ANA_KEY`,
-  `ANA_SECRET`, `ANA_LOCALE`.
-- **`aswbe.ana.co.jp` (legacy) is WAF-blocked** from many networks. This project
-  uses `booking.ana.co.jp` / `api.oms.ana.co.jp`, which are not.
+- **Legacy host blocked.** `aswbe.ana.co.jp` is WAF-blocked from many networks;
+  this uses `booking.ana.co.jp` / `api.oms.ana.co.jp`, which are not.
 
 ## Docs
 
 - [`docs/ANA_API.md`](docs/ANA_API.md) — endpoints, payloads, response schemas,
-  error codes, verification recipe.
+  round-trip combined pricing, error codes, throttling/WAF behaviour, and a
+  verification recipe.
 - [`docs/MCP_SPEC.md`](docs/MCP_SPEC.md) — tool contracts, return shapes,
-  environment, registration.
+  environment variables, client registration.
+- [`SECURITY.md`](SECURITY.md) — credentials, data handling, responsible use.
 
 ## License
 
