@@ -21,7 +21,9 @@ inventory — itineraries, fare codes, base/taxes split, seats left — straight
 ana-mcp/
 ├── docs/
 │   ├── ANA_API.md        # reverse-engineered ANA booking API spec
-│   └── MCP_SPEC.md       # MCP server + tool contract
+│   ├── MCP_SPEC.md       # MCP server + tool contract
+│   ├── SCENARIO.md       # the Delhi→Tokyo journey, turn by turn
+│   └── HYBRID_FLOW.md    # plan: MCP + browser-use to ANA's checkout
 ├── mcp/
 │   ├── server.py         # the MCP server (stdio, 4 tools)
 │   ├── requirements.txt
@@ -42,6 +44,10 @@ ana-mcp/
 ├── tests/
 │   ├── test_parsers.py   # offline tests against captured fixtures
 │   └── fixtures/
+├── scenarios/
+│   ├── prompts.md        # 20-prompt script for one real journey
+│   ├── expected.json     # the same journey as data
+│   └── verify.py         # replays it against ANA
 └── SECURITY.md
 ```
 
@@ -157,11 +163,39 @@ found a 17h35 one-stop itinerary on 22 Dec at ¥244,070; searching the Narita
 airport code alone returned a 25h two-stop itinerary. Prefer city codes unless
 the user pins an airport.
 
+## The scenario
+
+The project started as one real question — *Delhi to Tokyo for Christmas* — and
+that journey is now documented twice, so it can be read and so it can be checked:
+
+- [`docs/SCENARIO.md`](docs/SCENARIO.md) — the flow turn by turn: what the agent
+  does, where it hands off, and the four prompts that must be refused.
+- [`scenarios/prompts.md`](scenarios/prompts.md) — the same thing as 20 prompts
+  you can paste one at a time.
+- [`scenarios/verify.py`](scenarios/verify.py) — replays it against ANA and
+  checks every number in both documents.
+
+```bash
+python3 scenarios/verify.py            # live, 24 claims, ~20s
+python3 scenarios/verify.py --offline  # fixtures only
+```
+
+```
+PASS  combined beats two one-ways
+      combined 380,360 < one-ways 621,820 (saving 241,460)
+PASS  one-way duration
+      17:35
+```
+
+Structure is asserted hard; prices warn when they drift and fail under
+`--strict`. The point is that the docs can't quietly go stale.
+
 ## Tests
 
 ```bash
 ./scripts/selftest.sh --offline   # offline only, 12 tests, ~0s
 ./scripts/selftest.sh             # adds the live conformance check
+python3 scenarios/verify.py       # the documented scenario, live
 ```
 
 The offline suite runs against captured API responses in `tests/fixtures/`, so it
@@ -195,6 +229,8 @@ is inert.
 - [`docs/HYBRID_FLOW.md`](docs/HYBRID_FLOW.md) — plan for combining this server
   with a `browser-use` client to reach ANA's own checkout: stage map, handoff
   contract, phases, guardrails.
+- [`docs/SCENARIO.md`](docs/SCENARIO.md) — the Delhi→Tokyo journey as user
+  prompts, the itinerary, the invariants, and the handoff boundary.
 - [`SECURITY.md`](SECURITY.md) — credentials, data handling, responsible use.
 
 ## License

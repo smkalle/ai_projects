@@ -15,10 +15,12 @@ jobs:
           python-version: "3.12"
       - name: Compile
         run: |
-          python -m py_compile cli/ana.py mcp/server.py samples/mcp_client.py samples/agent_loop.py
+          python -m py_compile cli/ana.py mcp/server.py samples/mcp_client.py samples/agent_loop.py scenarios/verify.py
       - name: Offline tests
         run: python3 tests/test_parsers.py
+      - name: Scenario claims (offline)
+        run: python3 scenarios/verify.py --offline
       - name: JSON samples parse
         run: |
-          python3 -c "import json;[json.load(open(f)) for f in ['samples/tools_openai.json','samples/tools_anthropic.json','mcp/opencode.example.json']]"
+          python3 -c "import json;[json.load(open(f)) for f in ['samples/tools_openai.json','samples/tools_anthropic.json','mcp/opencode.example.json','scenarios/expected.json']]"
           echo ok

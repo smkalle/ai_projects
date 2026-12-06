@@ -1,0 +1,72 @@
+{
+  "scenario": "delhi-tokyo-christmas",
+  "title": "Delhi to Tokyo for Christmas, and back a week later",
+  "captured": "2026-12-06",
+  "currency": "JPY",
+  "note": "Prices are what ANA returned on the captured date. Structure (flights, stops, durations, invariants) is asserted hard; prices are reported as drift so this file can age without lying.",
+
+  "locations": {
+    "DEL": { "iata": "DEL", "type": "CITY", "code": "CitIn28NewDe200" },
+    "NRT": { "iata": "NRT", "type": "AIRPORT", "code": "AirJp35Tokyo120" }
+  },
+
+  "one_way": {
+    "origin": "DEL",
+    "destination": "NRT",
+    "date": "2026-12-25",
+    "cabin": "ECONOMY",
+    "flights": ["NH5946", "NH808"],
+    "stops": 1,
+    "duration": "17:35",
+    "depart": "2026-12-25T11:00:00",
+    "arrive": "2026-12-26T08:05:00",
+    "fares": { "ECOSTD": 327020, "ECOFULFLX": 333000 },
+    "fare_names": { "ECOSTD": "ECO I STANDARD 2F" }
+  },
+
+  "round_trip": {
+    "origin": "DEL",
+    "destination": "NRT",
+    "departure_date": "2026-12-25",
+    "return_date": "2027-01-06",
+    "combined_total": 380360,
+    "base": 285000,
+    "taxes": 95360,
+    "two_one_ways": {
+      "outbound": 327020,
+      "inbound": 294800,
+      "sum": 621820
+    },
+    "saving": 241460
+  },
+
+  "date_scan": {
+    "date": "2026-12-22",
+    "origin": "DEL",
+    "destination": "NRT",
+    "flights": ["NH5946", "NH808"],
+    "total": 244070
+  },
+
+  "business": {
+    "date": "2026-12-25",
+    "origin": "DEL",
+    "destination": "TYO",
+    "fares_present": ["BIZVAL", "BIZSTD"],
+    "fares": { "BIZVAL": 301520, "BIZSTD": 313380 }
+  },
+
+  "haneda": {
+    "date": "2026-12-25",
+    "origin": "DEL",
+    "destination": "HND",
+    "expect_nonstop": true
+  },
+
+  "fx": {
+    "targets": ["INR", "USD"],
+    "INR": 0.578262,
+    "USD": 0.006221,
+    "tolerance_pct": 5
+  }
+}
