@@ -192,6 +192,9 @@ is inert.
   verification recipe.
 - [`docs/MCP_SPEC.md`](docs/MCP_SPEC.md) — tool contracts, return shapes,
   environment variables, client registration.
+- [`docs/HYBRID_FLOW.md`](docs/HYBRID_FLOW.md) — plan for combining this server
+  with a `browser-use` client to reach ANA's own checkout: stage map, handoff
+  contract, phases, guardrails.
 - [`SECURITY.md`](SECURITY.md) — credentials, data handling, responsible use.
 
 ## License
