@@ -1,0 +1,68 @@
+[
+  {
+    "name": "ana_locations",
+    "description": "Search ANA's location database to resolve a city or airport to ANA's internal location code. Use when unsure whether a place maps to a city (all airports) or one airport.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "description": "Place name or IATA code, e.g. Delhi, NRT, Tokyo." },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 30, "description": "Max results. Default 10." }
+      },
+      "required": ["query"]
+    }
+  },
+  {
+    "name": "ana_search_fares",
+    "description": "Search ANA fares for a one-way or round-trip itinerary. Returns itineraries with legs, duration, stops, fare codes, all-in JPY totals split into base and taxes, and seats left. For round trips the combined through-fare is returned, which is normally far cheaper than two one-ways.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "origin": { "type": "string", "description": "IATA code, city name, or ANA code." },
+        "destination": { "type": "string", "description": "IATA code, city name, or ANA code." },
+        "departure_date": { "type": "string", "description": "Outbound date YYYY-MM-DD." },
+        "return_date": { "type": "string", "description": "Inbound date YYYY-MM-DD; omit for one-way." },
+        "cabin": {
+          "type": "string",
+          "enum": ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY"],
+          "description": "Cabin to price. Default ECONOMY."
+        },
+        "adults": { "type": "integer", "minimum": 1 },
+        "children": { "type": "integer", "minimum": 0 },
+        "infants": { "type": "integer", "minimum": 0 },
+        "max_options": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "convert_to": { "type": "string", "description": "Optional ISO currency for an approximate converted total." }
+      },
+      "required": ["origin", "destination", "departure_date"]
+    }
+  },
+  {
+    "name": "ana_cheapest_dates",
+    "description": "Scan a date range and report the cheapest available ANA fare per date. Slow: one search per date, paced to avoid ANA throttling. Keep ranges to about a month.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "start_date": { "type": "string", "description": "YYYY-MM-DD" },
+        "end_date": { "type": "string", "description": "YYYY-MM-DD, inclusive" },
+        "cabin": {
+          "type": "string",
+          "enum": ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY"]
+        },
+        "adults": { "type": "integer", "minimum": 1 },
+        "step_days": { "type": "integer", "minimum": 1, "description": "Check every N days. Default 1." }
+      },
+      "required": ["origin", "destination", "start_date", "end_date"]
+    }
+  },
+  {
+    "name": "ana_fx",
+    "description": "Approximate FX rates from JPY. ANA always quotes fares in JPY, so use this to give the user a local-currency estimate.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "targets": { "type": "string", "description": "Comma-separated ISO codes, e.g. INR,USD." }
+      }
+    }
+  }
+]

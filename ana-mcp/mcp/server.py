@@ -1,0 +1,818 @@
+#!/usr/bin/env python3
+"""
+ANA Booking MCP server.
+
+Wraps ANA's own OpenJaw retail API (the engine behind booking.ana.co.jp) so an
+agent can search ANA fares directly. Prices come from ANA's reservation system,
+not from an aggregator.
+
+Endpoints recovered from the public booking.ana.co.jp client bundle:
+  tRetailAPI  v2.72.0  -> fare shopping, combined (round-trip) pricing, bookings
+  LocationAPI v2.14.0  -> IATA / city -> ANA LOCATION_ID resolution
+
+Transport: stdio (FastMCP).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import re
+import time
+import datetime as dt
+from pathlib import Path
+from typing import Any, Iterable
+
+import httpx
+from mcp.server.mcpserver import MCPServer
+
+# --------------------------------------------------------------------------
+# Configuration
+# --------------------------------------------------------------------------
+
+API_BASE = "https://api.oms.ana.co.jp/t/ana.co.jp"
+TRETAIL = f"{API_BASE}/tRetailAPI"
+LOCATION = f"{API_BASE}/LocationAPI"
+
+# Public client credentials baked into booking.ana.co.jp's JS bundle. These are
+# the same values every browser loads; they are not user secrets.
+AUTH_TOKEN = os.environ.get("ANA_AUTH_TOKEN", "${ANA_AUTH_TOKEN}")
+ANA_KEY = os.environ.get("ANA_KEY", "${ANA_KEY}")
+ANA_SECRET = os.environ.get("ANA_SECRET", "${ANA_SECRET}")
+
+# Accept-Language is mandatory. en-US returns "Unsupported Locale"; en-AU works.
+LOCALE = os.environ.get("ANA_LOCALE", "en-AU")
+
+HEADERS = {
+    "Authorization": f"Bearer {AUTH_TOKEN}",
+    "Accept-Language": LOCALE,
+    "Content-Type": "application/json",
+    "key": ANA_KEY,
+    "secret": ANA_SECRET,
+    "User-Agent": "ana-mcp/1.0 (+booking.ana.co.jp)",
+}
+
+CABINS = ("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY")
+PASSENGER_TYPES = ("ADT", "CHD", "INF", "BNN")
+
+CACHE_DIR = Path(os.environ.get("ANA_MCP_CACHE", Path.home() / ".local/share/ana-mcp/cache"))
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+LOCATION_CACHE = CACHE_DIR / "locations.json"
+
+TIMEOUT = httpx.Timeout(50.0, connect=10.0)
+# The ANA edge throttles hard: bursts earn HTTP 403. Serialise calls with a
+# minimum gap and retry 403/429/5xx with backoff.
+_MIN_GAP = float(os.environ.get("ANA_MIN_GAP", "0.8"))
+_last_call = 0.0
+
+mcp = MCPServer("ana-booking")
+
+
+# --------------------------------------------------------------------------
+# HTTP layer
+# --------------------------------------------------------------------------
+
+
+def _pace() -> None:
+    global _last_call
+    gap = time.monotonic() - _last_call
+    if gap < _MIN_GAP:
+        time.sleep(_MIN_GAP - gap + random.uniform(0, 0.25))
+    _last_call = time.monotonic()
+
+
+def _request(method: str, url: str, *, payload: dict | None = None,
+             params: dict | None = None, attempts: int = 5) -> Any:
+    """Call the ANA API, pacing requests and retrying throttling responses."""
+    last_err: Exception | None = None
+    for attempt in range(attempts):
+        _pace()
+        try:
+            with httpx.Client(timeout=TIMEOUT) as client:
+                resp = client.request(method, url, headers=HEADERS,
+                                      json=payload, params=params)
+            if resp.status_code in (403, 429, 500, 502, 503, 504):
+                raise httpx.HTTPStatusError(
+                    f"{resp.status_code} {resp.text[:200]}",
+                    request=resp.request, response=resp,
+                )
+            if resp.status_code >= 400:
+                # A real API-level rejection: surface it, don't retry forever.
+                try:
+                    detail = resp.json()
+                except Exception:
+                    detail = resp.text[:400]
+                raise RuntimeError(
+                    f"ANA API {resp.status_code} for {method} {url.split('/t/')[-1]}: "
+                    f"{json.dumps(detail)[:400] if isinstance(detail, (dict, list)) else detail}"
+                )
+            if not resp.content:
+                return None
+            return resp.json()
+        except (httpx.HTTPStatusError, httpx.TransportError) as exc:
+            last_err = exc
+            if attempt == attempts - 1:
+                break
+            # exponential backoff, longer for blocking responses
+            time.sleep(min(2 ** attempt * 1.5, 20) + random.uniform(0, 1))
+    raise RuntimeError(f"ANA API unavailable after {attempts} attempts: {last_err}")
+
+
+# --------------------------------------------------------------------------
+# Location resolution
+# --------------------------------------------------------------------------
+
+
+def _load_location_cache() -> dict:
+    if LOCATION_CACHE.exists():
+        try:
+            return json.loads(LOCATION_CACHE.read_text())
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_location_cache(cache: dict) -> None:
+    try:
+        LOCATION_CACHE.write_text(json.dumps(cache, indent=1))
+    except Exception:
+        pass
+
+
+_lcache = _load_location_cache()
+
+
+def lookup_locations(query: str, limit: int = 10) -> list[dict]:
+    """Raw LocationAPI search, cached by (query, limit)."""
+    key = f"{query.lower()}|{limit}"
+    if key in _lcache:
+        return _lcache[key]
+    data = _request(
+        "GET", f"{LOCATION}/locations",
+        params={
+            "searchString": query,
+            "limit": limit,
+            "searchableOnly": "true",
+            "productTypes": "FLIGHT",
+        },
+    )
+    locs = (data or {}).get("locations", []) or []
+    slim = [
+        {
+            "name": l.get("name"),
+            "iataCode": l.get("iataCode"),
+            "code": l.get("code"),
+            "type": l.get("type"),
+            "city": (l.get("city") or {}).get("name") if isinstance(l.get("city"), dict) else l.get("city"),
+            "country": l.get("countryCode") or (l.get("country") or {}).get("code") if isinstance(l.get("country"), dict) else l.get("countryCode"),
+        }
+        for l in locs
+    ]
+    _lcache[key] = slim
+    _save_location_cache(_lcache)
+    return slim
+
+
+_ANA_CODE_RE = re.compile(r"^(?:Cit|Air|AIR)[A-Za-z0-9_]+$")
+IATA_RE = re.compile(r"^[A-Za-z]{3}$")
+
+
+def resolve_location(value: str) -> dict:
+    """
+    Turn user input into an ANA location.
+
+    Accepts:
+      * an ANA internal code already (e.g. AirIn28Delhi732) -> used verbatim
+      * a 3-letter IATA code (DEL, NRT, TYO) -> exact IATA match, city preferred
+      * a place name ("New Delhi", "Tokyo Narita") -> best CITY/AIRPORT match
+    """
+    raw = (value or "").strip()
+    if not raw:
+        raise ValueError("location is empty")
+
+    if _ANA_CODE_RE.match(raw):
+        return {"input": raw, "code": raw, "iataCode": None, "name": raw, "type": "ASSUMED"}
+
+    def pick(cands: list[dict], exact_iata: str | None) -> dict | None:
+        if exact_iata:
+            hits = [c for c in cands if (c.get("iataCode") or "").upper() == exact_iata]
+            if hits:
+                # A city entry covers every airport in that city; prefer it.
+                cities = [c for c in hits if c.get("type") == "CITY"]
+                return (cities or hits)[0]
+        for pref in ("CITY", "AIRPORT"):
+            hits = [c for c in cands if c.get("type") == pref]
+            if hits:
+                return hits[0]
+        return cands[0] if cands else None
+
+    if IATA_RE.match(raw):
+        code = raw.upper()
+        cands = lookup_locations(code, limit=30)
+        hit = pick(cands, code)
+        if hit:
+            return {"input": raw, **hit}
+        # Some airports are only reachable by full name; fall through to text.
+        cands = lookup_locations(code, limit=10)
+        hit = pick(cands, None)
+        if hit:
+            return {"input": raw, **hit}
+        raise ValueError(f"ANA could not resolve IATA code {code}")
+
+    cands = lookup_locations(raw, limit=10)
+    hit = pick(cands, None)
+    if hit:
+        return {"input": raw, **hit}
+    raise ValueError(f"ANA could not resolve location {raw!r}")
+
+
+# --------------------------------------------------------------------------
+# Fare shopping
+# --------------------------------------------------------------------------
+
+
+def _build_payload(origin_code: str, dest_code: str, bounds: list[dict],
+                   cabin: str, pax: dict[str, int]) -> dict:
+    return {
+        "cabinClass": cabin,
+        "currencyCode": "AUD",  # ANA returns JPY regardless; see docs
+        "bounds": bounds,
+        "passengerCounts": [
+            {"passengerType": t, "count": int(pax.get(t, 0))} for t in PASSENGER_TYPES
+        ],
+    }
+
+
+def _bound(origin_code: str, dest_code: str, date: str) -> dict:
+    return {
+        "departureDate": date,
+        "origin": {"locationByCode": {"code": origin_code, "context": "LOCATION_ID"}},
+        "destination": {"locationByCode": {"code": dest_code, "context": "LOCATION_ID"}},
+    }
+
+
+def _fmt_minutes(hhmm: str | None) -> str | None:
+    if not hhmm or ":" not in hhmm:
+        return hhmm
+    h, m = hhmm.split(":")[:2]
+    try:
+        total = int(h) * 60 + int(m)
+    except ValueError:
+        return hhmm
+    return f"{total // 60}h{total % 60:02d}m"
+
+
+def _money(node: dict | None) -> dict | None:
+    cash = ((node or {}).get("cash") or {}) if isinstance(node, dict) else {}
+    if not cash:
+        return None
+    return {"amount": cash.get("amount"), "currency": cash.get("currencyCode")}
+
+
+def _segments(full: dict) -> dict:
+    return {s.get("id"): s for s in (full.get("flightSegments") or [])}
+
+
+def _describe_bound(full: dict, option: dict, segs: dict) -> dict:
+    legs = []
+    for ref in option.get("boundSegmentIds") or []:
+        s = segs.get(ref.get("id"), {})
+        dep = s.get("departure") or {}
+        arr = s.get("arrival") or {}
+        mkt = s.get("marketingAirlineInfo") or {}
+        op = s.get("operatingAirlineInfo") or {}
+        conn = ref.get("connection") or {}
+        legs.append({
+            "flight": f"{mkt.get('airlineCode')}{mkt.get('flightNumber')}",
+            "operated_by": (f"{op.get('airlineCode')}{op.get('flightNumber') or ''}".strip()
+                            or None),
+            "from": dep.get("iataCode"),
+            "from_terminal": dep.get("terminal"),
+            "depart": dep.get("dateTime"),
+            "to": arr.get("iataCode"),
+            "to_terminal": arr.get("terminal"),
+            "arrive": arr.get("dateTime"),
+            "duration": _fmt_minutes(s.get("duration")),
+            "aircraft": s.get("equipmentType"),
+            "layover": _fmt_minutes(conn.get("duration")) if conn else None,
+        })
+    return {
+        "option_id": option.get("id"),
+        "depart": (option.get("departure") or {}).get("dateTime"),
+        "arrive": (option.get("arrival") or {}).get("dateTime"),
+        "duration": _fmt_minutes(option.get("duration")),
+        "stops": max(len(legs) - 1, 0),
+        "marketing_airlines": [a.get("airlineCode") for a in option.get("marketingAirlines") or []],
+        "operating_airlines": [a.get("airlineCode") for a in option.get("operatingAirlines") or []],
+        "legs": legs,
+    }
+
+
+def _one_way_fares(full: dict, limit: int, names: dict[str, str] | None = None) -> list[dict]:
+    segs = _segments(full)
+    names = names or _fare_group_names(full)
+    options = {o.get("id"): o for o in (full.get("boundFlightOptions") or [])}
+    out = []
+    for bp in full.get("boundFlightPriceOptions") or []:
+        opt = options.get(bp.get("boundFlightOptionId"), {})
+        itin = _describe_bound(full, opt, segs) if opt else {"option_id": bp.get("boundFlightOptionId")}
+        fares = []
+        for fgo in bp.get("fareGroupOptions") or []:
+            if fgo.get("combinable") is False:
+                continue
+            best = None
+            for po in fgo.get("paymentOptions") or []:
+                for pr in po.get("priceOptions") or []:
+                    ps = pr.get("priceSummary") or {}
+                    total = _money(ps.get("total"))
+                    if not total:
+                        continue
+                    prepay = ps.get("prepay") or {}
+                    cand = {
+                        "fare_code": fgo.get("fareGroupCode"),
+                        "fare_name": names.get(fgo.get("fareGroupCode")),
+                        "total": total,
+                        "base": _money(prepay.get("base")),
+                        "taxes": _money(prepay.get("taxesFeesChargesTotal")),
+                        "seats_left": min(
+                            [f.get("seatsLeft") for f in pr.get("fareInfos") or []
+                             if f.get("seatsLeft") is not None] or [None]
+                        ),
+                        "booking_class": next(
+                            (f.get("rbd") for f in pr.get("fareInfos") or [] if f.get("rbd")), None
+                        ),
+                    }
+                    if not best or (cand["total"]["amount"] or 0) < (best["total"]["amount"] or 0):
+                        best = cand
+            if best:
+                fares.append(best)
+        fares.sort(key=lambda f: f["total"]["amount"] or 0)
+        out.append({"itinerary": itin, "fares": fares})
+    out.sort(key=lambda r: (r["fares"][0]["total"]["amount"] if r["fares"] else 1e18))
+    return out[:limit]
+
+
+def _fare_group_names(full: dict) -> dict[str, str]:
+    return {f.get("code"): f.get("name") for f in (full.get("fareGroups") or [])}
+
+
+def _combined_prices(result_set_id: str, bound_option_ids: list[str],
+                     fare_group_option_ids: list[str]) -> dict:
+    created = _request(
+        "POST",
+        f"{TRETAIL}/flightFareShopping/perBound/resultSets/{result_set_id}"
+        "/combinedSelections/paymentOptions",
+        payload={
+            "selectedOptionIds": bound_option_ids,
+            "fareGroupOptionIds": fare_group_option_ids,
+        },
+    )
+    price_id = (created or {}).get("id")
+    if not price_id:
+        raise RuntimeError(f"combined selection returned no id: {created}")
+    return _request(
+        "GET",
+        f"{TRETAIL}/flightFareShopping/perBound/resultSets/{result_set_id}"
+        f"/combinedSelections/paymentOptions/{price_id}",
+    )
+
+
+def _round_trip_fares(full: dict, limit: int, max_combos: int) -> dict:
+    """Retrieve ANA's combined round-trip (through-fare) price options.
+
+    ANA returns every combinable fare construction for the chosen itinerary pair;
+    the totals are authoritative even though individual options are not labelled
+    with a fare code, so we report the full ladder rather than guess a mapping.
+    """
+    segs = _segments(full)
+    names = _fare_group_names(full)
+    options = {o.get("id"): o for o in (full.get("boundFlightOptions") or [])}
+
+    options_by_bound: dict[int, list[dict]] = {}
+    for bp in full.get("boundFlightPriceOptions") or []:
+        bid = str(bp.get("boundFlightOptionId") or "")
+        head = bid.split(".")[0]
+        bound_no = int(head) if head.isdigit() else len(options_by_bound) + 1
+        codes: dict[str, dict] = {}
+        for fgo in bp.get("fareGroupOptions") or []:
+            if fgo.get("combinable") is False:
+                continue
+            lowest = None
+            best_price_option = None
+            for po in fgo.get("paymentOptions") or []:
+                for pr in po.get("priceOptions") or []:
+                    t = _money(((pr.get("priceSummary") or {}).get("total")))
+                    if t and t.get("amount") is not None:
+                        if lowest is None or t["amount"] < lowest:
+                            lowest = t["amount"]
+                            best_price_option = pr
+            if fgo.get("fareGroupCode") and fgo.get("id"):
+                seats = None
+                if best_price_option:
+                    seats = min([f.get("seatsLeft") for f in best_price_option.get("fareInfos") or []
+                                 if f.get("seatsLeft") is not None] or [None])
+                codes[fgo["fareGroupCode"]] = {
+                    "fgo_id": fgo.get("id"),
+                    "leg_amount": lowest,
+                    "seats_left": seats,
+                    "fare_name": names.get(fgo.get("fareGroupCode")),
+                }
+        if codes:
+            options_by_bound.setdefault(bound_no, []).append({
+                "option_id": bid, "codes": codes,
+                "min_leg": min((c["leg_amount"] or 1e18) for c in codes.values()
+                               if c["leg_amount"] is not None) if any(
+                                   c["leg_amount"] is not None for c in codes.values()) else 1e18,
+            })
+
+    bound_numbers = sorted(options_by_bound)
+    if len(bound_numbers) < 2:
+        return {"itineraries": [], "combined_options": [],
+                "leg_fare_options": [], "note": "no combinable round-trip options"}
+
+    from itertools import product as _product
+    per_bound_lists = [sorted(options_by_bound[b], key=lambda o: o["min_leg"])
+                       for b in bound_numbers]
+    pair = _product(*per_bound_lists).__next__()  # cheapest option on each bound
+
+    # Fare codes bookable on every leg of this pair.
+    common = set(pair[0]["codes"])
+    for o in pair[1:]:
+        common &= set(o["codes"])
+    if not common:
+        common = {min(pair[0]["codes"],
+                       key=lambda c: pair[0]["codes"][c]["leg_amount"] or 1e18)}
+    pick = min(common, key=lambda c: pair[0]["codes"][c]["leg_amount"] or 1e18)
+
+    combined_options: list[dict] = []
+    note = None
+    try:
+        priced = _combined_prices(
+            full.get("id") or "",
+            [o["option_id"] for o in pair],
+            [o["codes"][pick]["fgo_id"] for o in pair],
+        )
+        cfpo = (priced.get("combinedFlightPriceOptions") or [{}])[0]
+        for o in cfpo.get("combinedPriceOptions") or []:
+            total = _money(o.get("total"))
+            if not total or total.get("amount") is None:
+                continue
+            prepay = o.get("prepay") or {}
+            combined_options.append({
+                "total": total,
+                "base": _money(prepay.get("base")),
+                "taxes": _money(prepay.get("taxesFeesChargesTotal")),
+                "seats_left": min([f.get("seatsLeft") for f in o.get("fareInfos") or []
+                                   if f.get("seatsLeft") is not None] or [None]),
+                "booking_classes": [f.get("rbd") for f in o.get("fareInfos") or []],
+            })
+        # Deduplicate identical totals; keep the richest record.
+        dedup: dict[int, dict] = {}
+        for o in combined_options:
+            amt = o["total"]["amount"]
+            if amt not in dedup:
+                dedup[amt] = o
+        combined_options = sorted(dedup.values(), key=lambda o: o["total"]["amount"])
+    except Exception as exc:
+        note = f"combined fare lookup failed: {str(exc)[:160]}"
+
+    leg_fare_options = []
+    for b in bound_numbers:
+        opts = []
+        seen: set[tuple] = set()
+        for o in options_by_bound[b]:
+            for code, meta in o["codes"].items():
+                key = (code, meta.get("leg_amount"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                opts.append({
+                    "fare_code": code,
+                    "fare_name": meta.get("fare_name"),
+                    "leg_amount": meta.get("leg_amount"),
+                    "currency": "JPY",
+                    "seats_left": meta.get("seats_left"),
+                })
+        opts.sort(key=lambda x: x["leg_amount"] or 1e18)
+        leg_fare_options.append({"bound": b, "options": opts[:12]})
+
+    itineraries = [_describe_bound(full, options.get(o["option_id"], {}), segs) for o in pair]
+    result = {
+        "itineraries": itineraries,
+        "combined_lowest": combined_options[0] if combined_options else None,
+        "combined_options": combined_options[:limit],
+        "leg_fare_options": leg_fare_options,
+        "note": note or ("Round-trip totals are ANA-combined through fares; the cheapest "
+                         "combined option is usually far below the sum of two one-ways."),
+    }
+    return result
+
+
+
+
+def _fx(targets: Iterable[str]) -> dict:
+    """Approximate FX from JPY via open.er-api.com, cached for 6h."""
+    targets = [t.upper() for t in targets if t]
+    if not targets:
+        return {}
+    cache_file = CACHE_DIR / "fx.json"
+    data = None
+    if cache_file.exists():
+        try:
+            cached = json.loads(cache_file.read_text())
+            if time.time() - cached.get("_ts", 0) < 6 * 3600:
+                data = cached
+        except Exception:
+            data = None
+    if data is None:
+        try:
+            with httpx.Client(timeout=15) as client:
+                r = client.get("https://open.er-api.com/v6/latest/JPY")
+            data = r.json()
+            data["_ts"] = time.time()
+            cache_file.write_text(json.dumps(data))
+        except Exception:
+            return {}
+    rates = data.get("rates") or {}
+    return {t: rates.get(t) for t in targets if rates.get(t)}
+
+
+# --------------------------------------------------------------------------
+# Public tools
+# --------------------------------------------------------------------------
+
+
+@mcp.tool()
+def ana_locations(query: str, limit: int = 10) -> dict:
+    """Search ANA's location database to find the LOCATION_ID for a city/airport.
+
+    Use this before ana_search_fares when unsure whether a place maps to a city
+    (all airports) or a single airport. 3-letter queries return fuzzy matches, so
+    results are annotated with `exact_iata_match`.
+
+    Args:
+        query: place name or IATA code, e.g. "Delhi", "NRT", "Tokyo".
+        limit: max results (default 10).
+    """
+    lim = max(1, min(limit, 30))
+    locs = lookup_locations(query.strip(), limit=lim)
+    q = query.strip().upper()
+    for l in locs:
+        l["exact_iata_match"] = (l.get("iataCode") or "").upper() == q
+    return {"query": query, "count": len(locs), "locations": locs}
+
+
+@mcp.tool()
+def ana_search_fares(
+    origin: str,
+    destination: str,
+    departure_date: str,
+    return_date: str | None = None,
+    cabin: str = "ECONOMY",
+    adults: int = 1,
+    children: int = 0,
+    infants: int = 0,
+    max_options: int = 5,
+    convert_to: str | None = None,
+) -> dict:
+    """Search ANA fares for a one-way or round-trip itinerary.
+
+    Prices come from ANA's own reservation engine and are quoted in JPY.
+    For round trips the true combined (through-fare) price is retrieved, which is
+    usually much cheaper than two separate one-ways.
+
+    Args:
+        origin: IATA/city/place or ANA code, e.g. "DEL", "New Delhi".
+        destination: same as origin, e.g. "NRT" or "Tokyo".
+        departure_date: outbound date, YYYY-MM-DD.
+        return_date: inbound date for a round trip, YYYY-MM-DD (omit for one-way).
+        cabin: ECONOMY | PREMIUM_ECONOMY | BUSINESS | FIRST | ANY.
+        adults: number of adults (>=1).
+        children: number of children.
+        infants: number of infants.
+        max_options: max itineraries returned (1-20).
+        convert_to: optional ISO currency (e.g. "INR","USD") for approximate totals.
+    """
+    cabin_u = (cabin or "ECONOMY").upper().replace(" ", "_")
+    if cabin_u not in CABINS:
+        raise ValueError(f"cabin must be one of {', '.join(CABINS)}")
+    _validate_date(departure_date, "departure_date")
+    if return_date:
+        _validate_date(return_date, "return_date")
+        if return_date <= departure_date:
+            raise ValueError("return_date must be after departure_date")
+    if adults < 1:
+        raise ValueError("at least one adult is required")
+
+    o = resolve_location(origin)
+    d = resolve_location(destination)
+
+    bounds = [_bound(o["code"], d["code"], departure_date)]
+    if return_date:
+        bounds.append(_bound(d["code"], o["code"], return_date))
+
+    pax = {"ADT": adults, "CHD": children, "INF": infants, "BNN": 0}
+    payload = _build_payload(o["code"], d["code"], bounds, cabin_u, pax)
+
+    created = _request("POST", f"{TRETAIL}/flightFareShopping/perBound/resultSets",
+                       payload=payload)
+    result_set_id = (created or {}).get("id")
+    if not result_set_id:
+        return {"error": "ANA did not return a resultSet", "detail": created}
+
+    full = _request(
+        "GET",
+        f"{TRETAIL}/flightFareShopping/perBound/resultSets/{result_set_id}",
+    )
+    total = full.get("totalResults")
+
+    result: dict[str, Any] = {
+        "query": {
+            "origin": {k: o.get(k) for k in ("input", "name", "iataCode", "code", "type")},
+            "destination": {k: d.get(k) for k in ("input", "name", "iataCode", "code", "type")},
+            "departure_date": departure_date,
+            "return_date": return_date,
+            "cabin": cabin_u,
+            "passengers": {k: v for k, v in pax.items() if v},
+            "trip": "round_trip" if return_date else "one_way",
+        },
+        "currency": "JPY",
+        "total_results": total,
+        "result_set_id": result_set_id,
+    }
+
+    if not total:
+        result["itineraries"] = []
+        result["note"] = "ANA returned no flights for this date/cabin."
+        return result
+
+    if return_date:
+        rt = _round_trip_fares(full, max(1, min(max_options, 20)), max_combos=3)
+        result["itineraries"] = rt["itineraries"]
+        result["combined_lowest"] = rt["combined_lowest"]
+        result["combined_options"] = rt["combined_options"]
+        result["leg_fare_options"] = rt["leg_fare_options"]
+        if rt.get("note"):
+            result["note"] = rt["note"]
+    else:
+        result["itineraries"] = _one_way_fares(full, max(1, min(max_options, 20)))
+
+    if convert_to:
+        rates = _fx([convert_to])
+        rate = rates.get(convert_to.upper())
+        if rate:
+            result["fx"] = {f"JPY_{convert_to.upper()}": rate,
+                            "note": "approximate, via open.er-api.com"}
+
+            def conv(amount):
+                return round(amount * rate, 2) if amount else amount
+
+            def annotate(entry):
+                if (entry.get("total") or {}).get("amount"):
+                    entry["converted_total"] = conv(entry["total"]["amount"])
+
+            for it in result["itineraries"]:
+                for f in it.get("fares") or []:
+                    annotate(f)
+            annotate(result.get("combined_lowest") or {})
+            for f in result.get("combined_options") or []:
+                annotate(f)
+    return result
+
+
+@mcp.tool()
+def ana_cheapest_dates(
+    origin: str,
+    destination: str,
+    start_date: str,
+    end_date: str,
+    cabin: str = "ECONOMY",
+    adults: int = 1,
+    step_days: int = 1,
+) -> dict:
+    """Scan a date range and report the cheapest available ANA fare per date.
+
+    Runs one search per date, so keep ranges modest (<= 31 days) and expect it to
+    take a while — ANA throttles bursts.
+
+    Args:
+        origin: IATA/city/place or ANA code.
+        destination: IATA/city/place or ANA code.
+        start_date: first date to check, YYYY-MM-DD.
+        end_date: last date to check, YYYY-MM-DD (inclusive).
+        cabin: ECONOMY | PREMIUM_ECONOMY | BUSINESS | FIRST | ANY.
+        adults: number of adults.
+        step_days: check every N days (default 1).
+    """
+    _validate_date(start_date, "start_date")
+    _validate_date(end_date, "end_date")
+    if end_date < start_date:
+        raise ValueError("end_date must be on/after start_date")
+    cabin_u = (cabin or "ECONOMY").upper().replace(" ", "_")
+    if cabin_u not in CABINS:
+        raise ValueError(f"cabin must be one of {', '.join(CABINS)}")
+    step = max(1, step_days)
+
+    o = resolve_location(origin)
+    d = resolve_location(destination)
+
+    cur = dt.date.fromisoformat(start_date)
+    last = dt.date.fromisoformat(end_date)
+    rows = []
+    while cur <= last:
+        date_s = cur.isoformat()
+        row: dict[str, Any] = {"date": date_s}
+        try:
+            payload = _build_payload(
+                o["code"], d["code"],
+                [_bound(o["code"], d["code"], date_s)],
+                cabin_u, {"ADT": adults, "CHD": 0, "INF": 0, "BNN": 0},
+            )
+            created = _request(
+                "POST", f"{TRETAIL}/flightFareShopping/perBound/resultSets", payload=payload)
+            rid = (created or {}).get("id")
+            if not rid:
+                row.update(available=False, note="no resultSet")
+            else:
+                full = _request(
+                    "GET", f"{TRETAIL}/flightFareShopping/perBound/resultSets/{rid}")
+                if not full.get("totalResults"):
+                    row.update(available=False, note="no flights")
+                else:
+                    fares = _one_way_fares(full, limit=20)
+                    flat = [(f["total"]["amount"], r) for r in fares for f in r["fares"]
+                            if (f.get("total") or {}).get("amount")]
+                    flat.sort(key=lambda x: x[0])
+                    if flat:
+                        amount, r = flat[0]
+                        itin = r["itinerary"]
+                        row.update(
+                            available=True,
+                            cheapest_total=amount,
+                            currency="JPY",
+                            stops=itin.get("stops"),
+                            duration=itin.get("duration"),
+                            depart=(itin.get("legs") or [{}])[0].get("depart"),
+                            arrive=itin.get("arrive"),
+                            flights=[l.get("flight") for l in itin.get("legs") or []],
+                            fare_code=flat[0][1]["fares"][0].get("fare_code"),
+                            options=len(fares),
+                        )
+                    else:
+                        row.update(available=False, note="no priced fares")
+        except Exception as exc:
+            row.update(available=None, error=str(exc)[:200])
+        rows.append(row)
+        cur += dt.timedelta(days=step)
+
+    available = [r for r in rows if r.get("cheapest_total")]
+    best = min(available, key=lambda r: r["cheapest_total"]) if available else None
+    return {
+        "query": {
+            "origin": o.get("iataCode") or o.get("name"),
+            "destination": d.get("iataCode") or d.get("name"),
+            "range": [start_date, end_date],
+            "cabin": cabin_u,
+            "adults": adults,
+        },
+        "currency": "JPY",
+        "cheapest": best,
+        "dates": rows,
+    }
+
+
+@mcp.tool()
+def ana_fx(targets: str = "INR,USD,EUR") -> dict:
+    """Approximate FX rates from JPY (ANA quotes fares in JPY).
+
+    Args:
+        targets: comma-separated ISO currency codes, e.g. "INR,USD".
+    """
+    codes = [c.strip().upper() for c in targets.split(",") if c.strip()]
+    rates = _fx(codes)
+    return {
+        "base": "JPY",
+        "rates": rates,
+        "source": "open.er-api.com (approximate, cached up to 6h)",
+    }
+
+
+# --------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------
+
+
+def _validate_date(value: str, field: str) -> None:
+    try:
+        dt.date.fromisoformat(value)
+    except Exception:
+        raise ValueError(f"{field} must be YYYY-MM-DD, got {value!r}") from None
+
+
+def main() -> None:
+    mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()

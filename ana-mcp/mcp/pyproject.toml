@@ -1,0 +1,13 @@
+[project]
+name = "ana-mcp"
+version = "1.0.0"
+description = "MCP server for ANA's own fare engine"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=2.0",
+    "httpx>=0.27",
+]
+
+[tool.uv]
+# Single-file server; no package build needed.
+package = false

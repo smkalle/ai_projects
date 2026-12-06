@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "ana": {
+        "type": "local",
+        "command": [
+          "/ABS/PATH/ana-mcp/mcp/.venv/bin/python",
+          "/ABS/PATH/ana-mcp/mcp/server.py"
+        ],
+        "environment": {
+          "ANA_MIN_GAP": "1.0"
+        },
+        "timeout": {
+          "startup": 30000,
+          "execution": 600000
+        }
+      }
+    }
+  }
+}
