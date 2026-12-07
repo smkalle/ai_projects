@@ -13,6 +13,9 @@ Examples
     python3 ana.py search DEL NRT 2026-12-25 --return 2027-01-06 --convert INR
     python3 ana.py search DEL NRT 2026-12-25 --cabin BUSINESS
     python3 ana.py cheapest DEL NRT 2026-12-20 2026-12-27
+    python3 ana.py handoff DEL NRT 2026-12-25 --return 2027-01-06
+    python3 ana.py verify packet.json
+    python3 ana.py record ABC123 380360 --paid 380360
     python3 ana.py fx INR,USD
     python3 ana.py selftest
     python3 ana.py selftest --quick
@@ -21,6 +24,8 @@ Examples
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import hashlib
 import json
 import random
 import re
@@ -362,6 +367,175 @@ def search(origin, destination, date, return_date=None, cabin="ECONOMY",
 
 
 # --------------------------------------------------------------------------
+# handoff
+# --------------------------------------------------------------------------
+
+BOOKING_APP = "https://booking.ana.co.jp/"
+HANDOFF_TTL_MINUTES = 15
+
+
+def _fingerprint(facts: dict) -> str:
+    blob = json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def _amount(node):
+    """Accept a bare int (CLI internal) or {"amount": int} (API shape)."""
+    if isinstance(node, int):
+        return node
+    if isinstance(node, dict):
+        value = node.get("amount")
+        return value if isinstance(value, int) else None
+    return None
+
+
+def _seq(itinerary: dict) -> list[str]:
+    return [leg.get("flight") for leg in itinerary.get("legs") or []]
+
+
+def _variants(amount) -> list[str]:
+    if amount is None:
+        return []
+    return [f"{amount:,}", f"¥{amount:,}", str(amount)]
+
+
+def browser_script(query: dict, itineraries: list[dict], amount) -> dict:
+    """Replay script for ANA's own app. There is no criteria deep link: the app
+    keeps search state in memory and never reads query parameters."""
+    round_trip = bool(query.get("return_date"))
+    steps = [
+        {"action": "open", "url": BOOKING_APP},
+        {"action": "select", "target": "trip type", "value": "return" if round_trip else "one-way"},
+        {"action": "type", "target": "origin",
+         "value": (query["origin"].get("iataCode") or query["origin"].get("code"))},
+        {"action": "type", "target": "destination",
+         "value": (query["destination"].get("iataCode") or query["destination"].get("code"))},
+        {"action": "select", "target": "departure date", "value": query["departure_date"]},
+    ]
+    if round_trip:
+        steps.append({"action": "select", "target": "return date",
+                      "value": query["return_date"]})
+    if (query.get("passengers") or {}) not in ({}, {"ADT": 1}):
+        steps.append({"action": "set", "target": "passengers",
+                      "value": query["passengers"]})
+    if (query.get("cabin") or "ECONOMY") != "ECONOMY":
+        steps.append({"action": "select", "target": "cabin", "value": query["cabin"]})
+    steps.append({"action": "submit", "target": "search flights"})
+    for i, itin in enumerate(itineraries, 1):
+        steps.append({"action": "select", "target": f"bound {i} option",
+                      "match": {"flights": _seq(itin), "depart": itin.get("depart")}})
+    steps.append({"action": "assert_text", "target": "price shown by ANA",
+                  "any_of": _variants(amount),
+                  "on_mismatch": "stop and re-quote; never continue with a different total"})
+    steps.append({"action": "stop", "before": "passenger details",
+                  "reason": "identity, payment and 3-D Secure belong to the human"})
+    return {"app": BOOKING_APP, "executor": "browser-use (accessibility tree), or a human",
+            "deep_link_available": False,
+            "deep_link_note": "ANA ignores query parameters; this is a script, not a URL.",
+            "script": steps, "assert_total": amount,
+            "assert_text_any_of": _variants(amount)}
+
+
+def build_packet(query: dict, itineraries: list[dict], fare: dict,
+                 ttl_minutes: int = HANDOFF_TTL_MINUTES,
+                 basis: str = "one_way") -> dict:
+    """Freeze one quote into a handoff packet. Pure: no network, no clock games."""
+    amount = _amount((fare or {}).get("total"))
+    if amount is None:
+        raise ValueError("fare has no total amount")
+    now = dt.datetime.now(dt.timezone.utc)
+    facts = {
+        "query": {k: query.get(k) for k in
+                  ("departure_date", "return_date", "cabin", "passengers", "trip")},
+        "flights": [_seq(i) for i in itineraries],
+        "fare_code": fare.get("fare_code"),
+        "total": amount,
+        "currency": (fare.get("total") or {}).get("currency") or "JPY",
+    }
+    fp = _fingerprint(facts)
+    return {
+        "handoff_id": f"h_{now:%Y%m%dT%H%M%S}_{fp}",
+        "created": now.isoformat(timespec="seconds"),
+        "expires": (now + dt.timedelta(minutes=ttl_minutes)).isoformat(timespec="seconds"),
+        "ttl_minutes": ttl_minutes,
+        "currency": facts["currency"],
+        "basis": basis,
+        "quote": {
+            "total": amount,
+            "base": _amount(fare.get("base")),
+            "taxes": _amount(fare.get("taxes")),
+            "seats_left": fare.get("seats_left"),
+            "fare_code": fare.get("fare_code"),
+            "fare_name": (fare.get("fare_name")
+                          or ("ANA combined through-fare" if basis == "combined" else None)),
+        },
+        "query": query,
+        "itineraries": itineraries,
+        "fingerprint": fp,
+        "browser": browser_script(query, itineraries, amount),
+        "rules": {
+            "price_is_a_snapshot": "ANA result sets expire; re-verify before use",
+            "verify_before_typing": "abort on any drift",
+            "no_pii_in_this_packet": True,
+            "human_pays": "payment and the final booking are the human's",
+        },
+    }
+
+
+def evaluate(packet: dict, itineraries: list[dict], fare: dict | None) -> dict:
+    """Compare a fresh search against a packet. Pure."""
+    quoted = (packet.get("quote") or {}).get("total")
+    want = [_seq(i) for i in packet.get("itineraries") or []]
+    got = [_seq(i) for i in itineraries]
+    matched = bool(want) and got[:len(want)] == want
+    current = _amount((fare or {}).get("total"))
+
+    if current is None:
+        verdict = "seats_gone"
+    elif not matched:
+        verdict = "itinerary_gone"
+    elif quoted is not None and current != quoted:
+        verdict = "price_changed"
+    else:
+        verdict = "ok"
+
+    drift = current - quoted if (current is not None and quoted is not None) else None
+    return {
+        "handoff_id": packet.get("handoff_id"),
+        "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "verdict": verdict,
+        "itinerary_matched": matched,
+        "quoted_total": quoted,
+        "current_total": current,
+        "currency": packet.get("currency") or "JPY",
+        "drift": drift,
+        "drift_pct": round(drift / quoted * 100, 2) if drift is not None and quoted else None,
+        "seats_left": (fare or {}).get("seats_left"),
+    }
+
+
+def record_booking(pnr: str, quoted_total: int, paid_total: int | None = None,
+                   currency: str = "JPY") -> dict:
+    """Reconcile what was paid against what was quoted. Pure, stores nothing."""
+    ref = (pnr or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{5,8}", ref):
+        raise ValueError("pnr must be 5-8 letters/digits as printed on the confirmation")
+    paid = int(quoted_total if paid_total is None else paid_total)
+    drift = paid - int(quoted_total)
+    status = "reconciled" if abs(drift) <= 1 else "discrepancy"
+    return {
+        "status": status,
+        "pnr": ref,
+        "currency": currency.upper(),
+        "quoted_total": int(quoted_total),
+        "paid_total": paid,
+        "drift": drift,
+        "drift_pct": round(drift / quoted_total * 100, 2) if quoted_total else None,
+        "persisted": False,
+    }
+
+
+# --------------------------------------------------------------------------
 # rendering
 # --------------------------------------------------------------------------
 
@@ -472,6 +646,146 @@ def cmd_cheapest(args) -> int:
         print(f"\ncheapest: {best['date']} at {best['cheapest']} JPY "
               f"({best['duration']}, {best['stops']} stop(s), {best['fare_code']})")
     return 0
+
+
+def render_handoff(packet: dict) -> str:
+    q = packet["query"]
+    quote = packet["quote"]
+    out = [
+        f"HANDOFF {packet['handoff_id']}",
+        f"  basis      {packet['basis']}   expires {packet['expires']} "
+        f"({packet['ttl_minutes']} min)",
+        f"  route      {q['origin'].get('iataCode') or q['origin'].get('code')} -> "
+        f"{q['destination'].get('iataCode') or q['destination'].get('code')}   "
+        f"{q['departure_date']}"
+        + (f" / {q['return_date']}" if q.get("return_date") else ""),
+        f"  cabin      {q['cabin']}   passengers {q.get('passengers')}",
+    ]
+    for i, itin in enumerate(packet["itineraries"], 1):
+        out.append(f"  bound {i}    {' + '.join(_seq(itin))}   {itin.get('duration')}   "
+                   f"{itin.get('stops')} stop(s)   {itin.get('depart')}")
+    out.append(f"  fare       {quote.get('fare_code') or '—'}  {quote.get('fare_name') or ''}".rstrip())
+    out.append(f"  total      {quote['total']:,} {packet['currency']}"
+               f"   (base {quote.get('base')} + tax {quote.get('taxes')})"
+               f"   seats {quote.get('seats_left')}")
+    out.append(f"  fingerprint {packet['fingerprint']}")
+    out.append("  ANA has no deep link for an itinerary, so replay this:")
+    for i, step in enumerate(packet["browser"]["script"], 1):
+        target = step.get("target") or ""
+        value = step.get("value")
+        match = step.get("match")
+        detail = (f" = {value}" if value is not None else
+                  (f" match {match}" if match else ""))
+        out.append(f"    {i}. {step['action']:<12} {target}{detail}")
+    if packet["browser"]["assert_text_any_of"]:
+        out.append(f"  ASSERT the total reads one of "
+                   f"{packet['browser']['assert_text_any_of']} before continuing.")
+    out.append("  STOP before passenger details — payment is yours.")
+    return "\n".join(out)
+
+
+def cmd_handoff(args) -> int:
+    cabin = args.cabin.upper().replace(" ", "_")
+    if cabin not in CABINS:
+        print(f"error: cabin must be one of {', '.join(CABINS)}", file=sys.stderr)
+        return 2
+    o, d = resolve(args.origin), resolve(args.destination)
+    res = search(args.origin, args.destination, args.departure, args.return_date,
+                 cabin, args.adults, args.children, args.infants)
+    query = {
+        "origin": {"input": args.origin, "iataCode": o.get("iataCode"), "code": o.get("code")},
+        "destination": {"input": args.destination, "iataCode": d.get("iataCode"),
+                        "code": d.get("code")},
+        "departure_date": args.departure,
+        "return_date": args.return_date,
+        "cabin": cabin,
+        "passengers": {"ADT": args.adults, "CHD": args.children, "INF": args.infants},
+        "trip": "round_trip" if args.return_date else "one_way",
+    }
+
+    if args.return_date:
+        combined = res.get("combined") or {}
+        options = combined.get("options") or []
+        if not options:
+            print("error: ANA returned no combined round-trip fare", file=sys.stderr)
+            return 1
+        packet = build_packet(query, combined["itineraries"], options[0],
+                              args.ttl, basis="combined")
+    else:
+        rows = res.get("itineraries") or []
+        if not rows:
+            print("error: no itineraries", file=sys.stderr)
+            return 1
+        if args.option < 0 or args.option >= len(rows):
+            print(f"error: --option {args.option} out of range (0-{len(rows) - 1})",
+                  file=sys.stderr)
+            return 2
+        row = rows[args.option]
+        fares = row.get("fares") or []
+        if args.fare:
+            fare = next((f for f in fares if f["fare_code"] == args.fare.upper()), None)
+            if not fare:
+                print(f"error: fare {args.fare!r} not offered; available "
+                      f"{[f['fare_code'] for f in fares]}", file=sys.stderr)
+                return 2
+        else:
+            fare = fares[0]
+        packet = build_packet(query, [row["itinerary"]], fare, args.ttl)
+
+    print(json.dumps(packet, indent=1) if args.json else render_handoff(packet))
+    return 0
+
+
+def cmd_verify(args) -> int:
+    raw = sys.stdin.read() if args.packet == "-" else Path(args.packet).read_text()
+    packet = json.loads(raw)
+    q = packet["query"]
+    src = q["origin"].get("input") or q["origin"].get("code")
+    dst = q["destination"].get("input") or q["destination"].get("code")
+    res = search(src, dst, q["departure_date"], q.get("return_date"),
+                 q.get("cabin") or "ECONOMY",
+                 (q.get("passengers") or {}).get("ADT", 1),
+                 (q.get("passengers") or {}).get("CHD", 0),
+                 (q.get("passengers") or {}).get("INF", 0))
+
+    if q.get("return_date"):
+        combined = res.get("combined") or {}
+        fare = (combined.get("options") or [None])[0]
+        itineraries = combined.get("itineraries") or []
+    else:
+        want = _seq((packet.get("itineraries") or [{}])[0])
+        rows = res.get("itineraries") or []
+        row = next((r for r in rows if _seq(r["itinerary"]) == want),
+                   rows[0] if rows else None)
+        itineraries = [row["itinerary"]] if row else []
+        fares = (row or {}).get("fares") or []
+        code = (packet.get("quote") or {}).get("fare_code")
+        fare = (next((f for f in fares if f["fare_code"] == code), None)
+                if code else (fares[0] if fares else None))
+
+    out = evaluate(packet, itineraries, fare)
+    if args.json:
+        print(json.dumps(out, indent=1))
+    else:
+        print(f"handoff      {out['handoff_id']}")
+        print(f"checked      {out['checked_at']}")
+        print(f"verdict      {out['verdict']}  (itinerary matched: {out['itinerary_matched']})")
+        print(f"quoted       {out['quoted_total']}  current {out['current_total']} "
+              f"{out['currency']}")
+        print(f"drift        {out['drift']} ({out['drift_pct']}%)   seats {out['seats_left']}")
+    return 0 if out["verdict"] == "ok" else 1
+
+
+def cmd_record(args) -> int:
+    out = record_booking(args.pnr, args.quoted, args.paid, args.currency)
+    if args.json:
+        print(json.dumps(out, indent=1))
+    else:
+        print(f"{out['status'].upper()}  PNR {out['pnr']}  "
+              f"quoted {out['quoted_total']:,} / paid {out['paid_total']:,} "
+              f"{out['currency']}  drift {out['drift']:+,} ({out['drift_pct']}%)")
+        print("nothing stored — this server keeps no booking or passenger data")
+    return 0 if out["status"] == "reconciled" else 1
 
 
 def fx(targets: list[str]) -> dict:
@@ -596,6 +910,34 @@ def main(argv=None) -> int:
     pc.add_argument("--step", type=int, default=1)
     pc.add_argument("--json", action="store_true")
     pc.set_defaults(func=cmd_cheapest)
+
+    ph = sub.add_parser("handoff", help="freeze a quote into a handoff packet")
+    ph.add_argument("origin")
+    ph.add_argument("destination")
+    ph.add_argument("departure")
+    ph.add_argument("--return", dest="return_date", default=None)
+    ph.add_argument("--cabin", default="ECONOMY")
+    ph.add_argument("--adults", type=int, default=1)
+    ph.add_argument("--children", type=int, default=0)
+    ph.add_argument("--infants", type=int, default=0)
+    ph.add_argument("--fare", default=None, help="one-way fare code, e.g. ECOSTD")
+    ph.add_argument("--option", type=int, default=0, help="itinerary index (0 = cheapest)")
+    ph.add_argument("--ttl", type=int, default=HANDOFF_TTL_MINUTES)
+    ph.add_argument("--json", action="store_true")
+    ph.set_defaults(func=cmd_handoff)
+
+    pv = sub.add_parser("verify", help="re-price a handoff packet from a file")
+    pv.add_argument("packet", help="path to packet JSON, or - for stdin")
+    pv.add_argument("--json", action="store_true")
+    pv.set_defaults(func=cmd_verify)
+
+    pr = sub.add_parser("record", help="reconcile a paid booking against the quote")
+    pr.add_argument("pnr")
+    pr.add_argument("quoted", type=int)
+    pr.add_argument("--paid", type=int, default=None)
+    pr.add_argument("--currency", default="JPY")
+    pr.add_argument("--json", action="store_true")
+    pr.set_defaults(func=cmd_record)
 
     pf = sub.add_parser("fx", help="JPY FX rates")
     pf.add_argument("targets", nargs="?", default="INR,USD,EUR")

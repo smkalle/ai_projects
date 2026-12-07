@@ -15,6 +15,7 @@ Transport: stdio (FastMCP).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
@@ -795,6 +796,402 @@ def ana_fx(targets: str = "INR,USD,EUR") -> dict:
         "base": "JPY",
         "rates": rates,
         "source": "open.er-api.com (approximate, cached up to 6h)",
+    }
+
+
+# --------------------------------------------------------------------------
+# Handoff: freeze a quote, then hand the human a script for ANA's own app
+# --------------------------------------------------------------------------
+
+BOOKING_APP = "https://booking.ana.co.jp/"
+HANDOFF_TTL_MINUTES = 15
+
+
+def _fingerprint(facts: dict) -> str:
+    blob = json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def _total_of(fare: dict | None) -> int | None:
+    total = (fare or {}).get("total") or {}
+    amount = total.get("amount")
+    return amount if isinstance(amount, int) else None
+
+
+def _amount_of(node: dict | None) -> int | None:
+    amount = (node or {}).get("amount")
+    return amount if isinstance(amount, int) else None
+
+
+def _flight_sequence(itinerary: dict) -> list[str]:
+    return [leg.get("flight") for leg in itinerary.get("legs") or []]
+
+
+def _total_variants(amount: int | None) -> list[str]:
+    if amount is None:
+        return []
+    return [f"{amount:,}", f"¥{amount:,}", str(amount)]
+
+
+def _browser_script(query: dict, itineraries: list[dict],
+                    amount: int | None) -> dict:
+    """Deterministic replay script for ANA's booking app.
+
+    The app holds search criteria in memory and never reads query parameters —
+    `URLSearchParams` appears only inside its HTTP client, `location.search`
+    never — so a deep link that carries an itinerary does not exist. The handoff
+    is therefore a short script to execute against the page, an assertion on the
+    price, and a hard stop before passenger details.
+    """
+    variants = _total_variants(amount)
+    round_trip = bool(query.get("return_date"))
+
+    steps: list[dict[str, Any]] = [
+        {"action": "open", "url": BOOKING_APP},
+        {"action": "select", "target": "trip type",
+         "value": "return" if round_trip else "one-way"},
+        {"action": "type", "target": "origin",
+         "value": query["origin"].get("iataCode") or query["origin"].get("code")},
+        {"action": "type", "target": "destination",
+         "value": query["destination"].get("iataCode") or query["destination"].get("code")},
+        {"action": "select", "target": "departure date", "value": query["departure_date"]},
+    ]
+    if round_trip:
+        steps.append({"action": "select", "target": "return date",
+                      "value": query["return_date"]})
+
+    passengers = query.get("passengers") or {}
+    if passengers and passengers != {"ADT": 1}:
+        steps.append({"action": "set", "target": "passengers", "value": passengers})
+    if (query.get("cabin") or "ECONOMY") != "ECONOMY":
+        steps.append({"action": "select", "target": "cabin", "value": query["cabin"]})
+
+    steps.append({"action": "submit", "target": "search flights"})
+
+    for i, itin in enumerate(itineraries, start=1):
+        steps.append({
+            "action": "select",
+            "target": f"bound {i} option",
+            "match": {"flights": _flight_sequence(itin), "depart": itin.get("depart")},
+            "note": "match on flight numbers and departure time, not row position",
+        })
+
+    steps.append({
+        "action": "assert_text",
+        "target": "price shown by ANA",
+        "any_of": variants,
+        "on_mismatch": "stop and call ana_verify_handoff; never continue with a different total",
+    })
+    steps.append({
+        "action": "stop",
+        "before": "passenger details",
+        "reason": "identity, documents, payment and 3-D Secure belong to the human",
+    })
+
+    return {
+        "app": BOOKING_APP,
+        "executor": "browser-use (accessibility tree), or a human",
+        "deep_link_available": False,
+        "deep_link_note": "ANA ignores query parameters, so criteria must be replayed. "
+                          "This is a script, not a URL.",
+        "script": steps,
+        "assert_total": amount,
+        "assert_text_any_of": variants,
+    }
+
+
+def _build_packet(res: dict, *, fare_code: str | None, option_index: int,
+                  ttl_minutes: int = HANDOFF_TTL_MINUTES) -> dict:
+    """Turn a fare search result into a handoff packet (no network access)."""
+    query = res.get("query") or {}
+    itineraries = res.get("itineraries") or []
+    if not itineraries:
+        return {"error": "no itineraries to hand off",
+                "detail": res.get("note") or "ANA returned no flights"}
+
+    round_trip = bool(query.get("return_date"))
+
+    if round_trip:
+        fare = res.get("combined_lowest")
+        if not fare:
+            return {"error": "no combined round-trip fare available",
+                    "detail": res.get("note") or "select both bounds in ANA's app"}
+        basis = "combined"
+        fare_label = "ANA combined through-fare (unlabelled in ANA's response)"
+        bound_itins = itineraries[:2]
+    else:
+        if option_index < 0 or option_index >= len(itineraries):
+            return {"error": f"option_index {option_index} out of range",
+                    "available": len(itineraries)}
+        row = itineraries[option_index]
+        fares = row.get("fares") or []
+        if not fares:
+            return {"error": "chosen itinerary has no fares"}
+        if fare_code:
+            match = next((f for f in fares if f.get("fare_code") == fare_code.upper()), None)
+            if not match:
+                return {"error": f"fare {fare_code!r} is not offered on this itinerary",
+                        "available": [f.get("fare_code") for f in fares]}
+            fare = match
+        else:
+            fare = fares[0]
+        basis = "one_way"
+        fare_label = fare.get("fare_name") or fare.get("fare_code")
+        bound_itins = [row["itinerary"]]
+
+    amount = _total_of(fare)
+    if amount is None:
+        return {"error": "selected fare has no total amount"}
+
+    now = dt.datetime.now(dt.timezone.utc)
+    facts = {
+        "query": {k: query.get(k) for k in
+                  ("departure_date", "return_date", "cabin", "passengers", "trip")},
+        "flights": [_flight_sequence(i) for i in bound_itins],
+        "fare_code": fare.get("fare_code"),
+        "total": amount,
+        "currency": (fare.get("total") or {}).get("currency") or "JPY",
+    }
+    fp = _fingerprint(facts)
+
+    return {
+        "handoff_id": f"h_{now:%Y%m%dT%H%M%S}_{fp}",
+        "created": now.isoformat(timespec="seconds"),
+        "expires": (now + dt.timedelta(minutes=ttl_minutes)).isoformat(timespec="seconds"),
+        "ttl_minutes": ttl_minutes,
+        "currency": facts["currency"],
+        "basis": basis,
+        "quote": {
+            "total": amount,
+            "base": _amount_of(fare.get("base")),
+            "taxes": _amount_of(fare.get("taxes")),
+            "seats_left": fare.get("seats_left"),
+            "fare_code": fare.get("fare_code"),
+            "fare_name": fare_label,
+        },
+        "query": query,
+        "itineraries": bound_itins,
+        "fingerprint": fp,
+        "browser": _browser_script(query, bound_itins, amount),
+        "rules": {
+            "price_is_a_snapshot": "ANA result sets expire; re-verify before use",
+            "verify_before_typing": "call ana_verify_handoff and abort on any drift",
+            "no_pii_in_this_packet": True,
+            "human_pays": "payment, 3-D Secure and the final booking are the human's",
+            "one_packet_one_decision": "do not reuse a handoff for a different date or cabin",
+        },
+    }
+
+
+@mcp.tool()
+def ana_build_handoff(
+    origin: str,
+    destination: str,
+    departure_date: str,
+    return_date: str | None = None,
+    cabin: str = "ECONOMY",
+    adults: int = 1,
+    children: int = 0,
+    infants: int = 0,
+    fare_code: str | None = None,
+    option_index: int = 0,
+    ttl_minutes: int = HANDOFF_TTL_MINUTES,
+) -> dict:
+    """Freeze a specific quote and return everything needed to hand it to a human.
+
+    Use this when the user says "show me", "open it", "I'll book it" — not for
+    browsing. The packet restates the exact flights and fare, carries a
+    fingerprint, expires in 15 minutes, and includes a browser script to replay
+    the search in ANA's own app plus the total that must appear there.
+
+    ANA's booking app does not accept query parameters, so there is no deep link
+    to an itinerary; the script is the handoff. This tool never books, never
+    creates a cart and never touches payment.
+
+    Args:
+        origin: departure IATA/city/place or ANA code.
+        destination: arrival IATA/city/place or ANA code.
+        departure_date: YYYY-MM-DD.
+        return_date: YYYY-MM-DD for a round trip; omit for one-way.
+        cabin: ECONOMY | PREMIUM_ECONOMY | BUSINESS | FIRST | ANY.
+        adults: adults (>=1).
+        children: children.
+        infants: infants.
+        fare_code: one-way only; e.g. "ECOSTD". Defaults to the cheapest fare.
+        option_index: one-way only; which itinerary (0 = cheapest).
+        ttl_minutes: packet lifetime, 1-60. Default 15.
+    """
+    ttl = max(1, min(int(ttl_minutes or HANDOFF_TTL_MINUTES), 60))
+    if return_date and fare_code:
+        raise ValueError("fare_code applies to one-way handoffs only; round-trip "
+                         "handoffs use ANA's combined through-fare, which ANA does "
+                         "not label with a fare code")
+
+    res = ana_search_fares(origin, destination, departure_date, return_date,
+                           cabin, adults, children, infants, max_options=20)
+    if res.get("error"):
+        return res
+    return _build_packet(res, fare_code=fare_code, option_index=option_index,
+                         ttl_minutes=ttl)
+
+
+@mcp.tool()
+def ana_verify_handoff(packet: dict) -> dict:
+    """Re-price a handoff packet against ANA right now.
+
+    Call this immediately before showing a total, opening ANA's app, or letting
+    anyone type passenger details. Returns whether the exact itinerary is still
+    offered, at what price, and the drift from the packet's quoted total.
+
+    Verdicts: "ok" (same itinerary, same price) · "price_changed" (same flights,
+    new total) · "seats_gone" (fare or itinerary withdrawn) · "itinerary_gone".
+    Never trusts the packet's own numbers.
+
+    Args:
+        packet: the object returned by ana_build_handoff.
+    """
+    query = (packet or {}).get("query") or {}
+    required = ("origin", "destination", "departure_date")
+    missing = [k for k in required if not query.get(k)]
+    if missing:
+        raise ValueError(f"packet is missing query fields: {', '.join(missing)}")
+
+    quoted = (packet.get("quote") or {}).get("total")
+    want = [_flight_sequence(i) for i in packet.get("itineraries") or []]
+    fare_code = (packet.get("quote") or {}).get("fare_code")
+
+    res = ana_search_fares(
+        query["origin"].get("input") or query["origin"].get("code"),
+        query["destination"].get("input") or query["destination"].get("code"),
+        query["departure_date"],
+        query.get("return_date"),
+        query.get("cabin") or "ECONOMY",
+        (query.get("passengers") or {}).get("ADT", 1),
+        (query.get("passengers") or {}).get("CHD", 0),
+        (query.get("passengers") or {}).get("INF", 0),
+        max_options=20,
+    )
+    if res.get("error"):
+        return {"handoff_id": packet.get("handoff_id"), "verdict": "itinerary_gone",
+                "detail": res.get("error")}
+
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    itineraries = res.get("itineraries") or []
+
+    if query.get("return_date"):
+        current = res.get("combined_lowest")
+        current_amount = _total_of(current)
+        matched = bool(itineraries) and [
+            _flight_sequence(i) for i in itineraries[:2]] == want
+    else:
+        row = None
+        for candidate in itineraries:
+            if _flight_sequence(candidate["itinerary"]) == (want[0] if want else []):
+                row = candidate
+                break
+        if row is None and itineraries:
+            row = itineraries[0]  # itinerary changed under us
+        matched = bool(row) and _flight_sequence(row["itinerary"]) == (want[0] if want else [])
+        if row:
+            fares = row.get("fares") or []
+            current = next((f for f in fares if f.get("fare_code") == fare_code), None) \
+                if fare_code else (fares[0] if fares else None)
+        else:
+            current = None
+        current_amount = _total_of(current)
+
+    if current_amount is None:
+        verdict = "seats_gone"
+    elif not matched:
+        verdict = "itinerary_gone"
+    elif quoted is not None and current_amount != quoted:
+        verdict = "price_changed"
+    else:
+        verdict = "ok"
+
+    drift = (current_amount - quoted) if (current_amount is not None and quoted is not None) else None
+    return {
+        "handoff_id": packet.get("handoff_id"),
+        "checked_at": now,
+        "verdict": verdict,
+        "itinerary_matched": matched,
+        "quoted_total": quoted,
+        "current_total": current_amount,
+        "currency": packet.get("currency") or "JPY",
+        "drift": drift,
+        "drift_pct": round(drift / quoted * 100, 2) if drift is not None and quoted else None,
+        "seats_left": (current or {}).get("seats_left"),
+        "advice": {
+            "ok": "safe to show this total and continue to ANA's app",
+            "price_changed": "tell the human the new total before anything is typed; "
+                             "rebuild the handoff if they accept it",
+            "seats_gone": "that fare is no longer offered; re-shop and offer the next one up",
+            "itinerary_gone": "the exact flights are no longer sold; re-shop",
+        }.get(verdict),
+    }
+
+
+@mcp.tool()
+def ana_record_booking(
+    pnr: str,
+    quoted_total: int,
+    paid_total: int | None = None,
+    currency: str = "JPY",
+    handoff_id: str | None = None,
+    ticket_numbers: str | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Reconcile what a human paid against what the agent quoted.
+
+    Pure arithmetic — no network, and nothing is written to disk. Feed it the
+    confirmation the human reads back (PNR, amount paid) and it reports whether
+    the agent's arithmetic survived a human checkout.
+
+    Args:
+        pnr: ANA booking reference, 5-8 alphanumerics.
+        quoted_total: the total the agent quoted, in whole currency units.
+        paid_total: what the confirmation says; defaults to quoted_total.
+        currency: ISO code, default JPY.
+        handoff_id: the handoff this booking came from, if any.
+        ticket_numbers: comma-separated e-ticket numbers, if known.
+        notes: free text, e.g. "added 1 checked bag at checkout".
+    """
+    ref = (pnr or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{5,8}", ref):
+        raise ValueError("pnr must be 5-8 letters/digits as printed on the confirmation")
+    if quoted_total is None or quoted_total < 0:
+        raise ValueError("quoted_total must be a non-negative integer")
+    paid = quoted_total if paid_total is None else int(paid_total)
+    drift = paid - int(quoted_total)
+    pct = round(drift / quoted_total * 100, 2) if quoted_total else None
+
+    if drift == 0:
+        status = "reconciled"
+        summary = "paid exactly the quoted total"
+    elif abs(drift) <= 1:
+        status = "reconciled"
+        summary = "rounding only"
+    elif drift > 0:
+        status = "discrepancy"
+        summary = f"paid {drift:,} {currency} more than quoted"
+    else:
+        status = "discrepancy"
+        summary = f"paid {abs(drift):,} {currency} less than quoted"
+
+    return {
+        "status": status,
+        "summary": summary,
+        "pnr": ref,
+        "currency": currency.upper(),
+        "quoted_total": int(quoted_total),
+        "paid_total": paid,
+        "drift": drift,
+        "drift_pct": pct,
+        "handoff_id": handoff_id,
+        "tickets": [t.strip() for t in (ticket_numbers or "").split(",") if t.strip()],
+        "notes": notes,
+        "persisted": False,
+        "privacy": "not stored; this server keeps no booking, passenger or payment data",
     }
 
 
