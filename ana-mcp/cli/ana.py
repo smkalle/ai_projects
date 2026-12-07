@@ -27,6 +27,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import random
 import re
 import sys
@@ -40,16 +41,38 @@ API = "https://api.oms.ana.co.jp/t/ana.co.jp"
 TRETAIL = f"{API}/tRetailAPI"
 LOCATION = f"{API}/LocationAPI"
 
-HEADERS = {
-    "Authorization": "Bearer ${ANA_AUTH_TOKEN}",
-    "Accept-Language": "en-AU",
-    "Content-Type": "application/json",
-    "key": "${ANA_KEY}",
-    "secret": "${ANA_SECRET}",
-    # ANA's WAF returns 403 for the default `Python-urllib/x.y` agent.
-    # Any explicit, non-urllib UA is accepted.
-    "User-Agent": "ana-mcp/1.0 (+https://github.com/smkalle/ana-mcp)",
-}
+LOCALE = os.environ.get("ANA_LOCALE", "en-AU")
+
+
+def _headers() -> dict[str, str]:
+    """Request headers built from the environment.
+
+    ANA's booking SPA ships these client credentials in its public JS bundle;
+    they are not bundled here, so export them before running the CLI.
+    """
+    missing = [
+        name
+        for name in ("ANA_AUTH_TOKEN", "ANA_KEY", "ANA_SECRET")
+        if not os.environ.get(name, "").strip()
+    ]
+    if missing:
+        raise SystemExit(
+            "Missing ANA credentials: "
+            + ", ".join(missing)
+            + ".\nExport them first, e.g.\n"
+            '  export ANA_AUTH_TOKEN="$(...)"  ANA_KEY="$(...)"  ANA_SECRET="$(...)"\n'
+            "See SECURITY.md for how to read them from booking.ana.co.jp."
+        )
+    return {
+        "Authorization": f"Bearer {os.environ['ANA_AUTH_TOKEN'].strip()}",
+        "Accept-Language": LOCALE,
+        "Content-Type": "application/json",
+        "key": os.environ["ANA_KEY"].strip(),
+        "secret": os.environ["ANA_SECRET"].strip(),
+        # ANA's WAF returns 403 for the default `Python-urllib/x.y` agent.
+        # Any explicit, non-urllib UA is accepted.
+        "User-Agent": "ana-mcp/1.0 (+https://github.com/smkalle/ai_projects)",
+    }
 
 CABINS = ("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY")
 CACHE = Path.home() / ".cache" / "ana-cli"
@@ -79,7 +102,7 @@ def call(method: str, url: str, payload: dict | None = None,
     last: Exception | None = None
     for attempt in range(attempts):
         _pace()
-        req = urllib.request.Request(url, data=body, headers=HEADERS, method=method)
+        req = urllib.request.Request(url, data=body, headers=_headers(), method=method)
         try:
             with urllib.request.urlopen(req, timeout=50) as resp:
                 raw = resp.read()

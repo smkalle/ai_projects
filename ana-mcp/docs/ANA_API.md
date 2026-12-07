@@ -22,23 +22,35 @@ Base path: `https://api.oms.ana.co.jp/t/ana.co.jp`
 
 ## 2. Authentication
 
-ANA's SPA is a public client, so its credentials ship inside the JS bundle. They
-are not user secrets, but they are also not a public API contract.
+ANA's SPA is a public client, so its credentials ship inside the JS bundle every
+visitor downloads. They are not user secrets, but they are not a public API
+contract either: ANA rotates them, and they are deliberately **not** stored in
+this repository. Export them before running anything that talks to ANA:
+
+```bash
+export ANA_AUTH_TOKEN="..."   # JS bundle: search for "Authorization"
+export ANA_KEY="..."          # JS bundle: request header "key"
+export ANA_SECRET="..."       # JS bundle: request header "secret"
+export ANA_LOCALE="en-AU"     # optional, defaults to en-AU
+```
+
+Requests are then sent as:
 
 ```http
-Authorization: Bearer ${ANA_AUTH_TOKEN}
+Authorization: Bearer $ANA_AUTH_TOKEN
 Accept-Language: en-AU
 Content-Type: application/json
-key: ${ANA_KEY}
-secret: ${ANA_SECRET}
+key: $ANA_KEY
+secret: $ANA_SECRET
 ```
 
 - `Accept-Language` is **required**. `en-US` returns `Unsupported Locale`; `en-AU`
   and other supported locales work.
 - The `key` / `secret` headers are accepted but not always required.
 - No cookie or CSRF token is needed for shopping endpoints.
-- Refreshing the credentials: pull the bundle from `booking.ana.co.jp`, grep for
-  `Authorization`, `key`, `secret`.
+- Refreshing the credentials: load `booking.ana.co.jp`, open the JS bundle, and
+  grep for `Authorization`, `key` and `secret`. Never commit the values — they
+  are read from the environment only.
 
 ## 3. Location API
 
@@ -341,7 +353,7 @@ rule, not rate limiting — do not confuse the two when debugging.
 ## 10. Verification recipe
 
 ```bash
-TOK=${ANA_AUTH_TOKEN}
+TOK=$ANA_AUTH_TOKEN
 B=https://api.oms.ana.co.jp/t/ana.co.jp
 
 # 1. resolve a place

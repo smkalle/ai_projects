@@ -64,6 +64,17 @@ prove the tool registry builds, and runs the offline tests. Add
 `--register-opencode` to write the `ana` entry into
 `~/.config/opencode/opencode.json` (it backs the file up first).
 
+Before the first live call, export ANA's public client credentials — they are
+read from the environment and are **not** stored in this repo:
+
+```bash
+export ANA_AUTH_TOKEN="..."   # from booking.ana.co.jp's JS bundle
+export ANA_KEY="..."
+export ANA_SECRET="..."
+```
+
+`./cli/ana.py --help` and `SECURITY.md` explain how to refresh them.
+
 Requirements: Python 3.10+ and `git`. `uv` is used when present, otherwise the
 standard library `venv`.
 
@@ -108,7 +119,12 @@ PASS  fx: JPY->INR available
         "type": "local",
         "command": ["/ABS/PATH/ai_projects/ana-mcp/mcp/.venv/bin/python",
                     "/ABS/PATH/ai_projects/ana-mcp/mcp/server.py"],
-        "environment": { "ANA_MIN_GAP": "1.0" },
+        "environment": {
+          "ANA_AUTH_TOKEN": "<from booking.ana.co.jp JS bundle>",
+          "ANA_KEY": "<from booking.ana.co.jp JS bundle>",
+          "ANA_SECRET": "<from booking.ana.co.jp JS bundle>",
+          "ANA_MIN_GAP": "1.0"
+        },
         "timeout": { "startup": 30000, "execution": 600000 }
       }
     }
@@ -123,7 +139,12 @@ PASS  fx: JPY->INR available
   "mcpServers": {
     "ana": {
       "command": "/ABS/PATH/ai_projects/ana-mcp/mcp/.venv/bin/python",
-      "args": ["/ABS/PATH/ai_projects/ana-mcp/mcp/server.py"]
+      "args": ["/ABS/PATH/ai_projects/ana-mcp/mcp/server.py"],
+      "env": {
+        "ANA_AUTH_TOKEN": "<from booking.ana.co.jp JS bundle>",
+        "ANA_KEY": "<from booking.ana.co.jp JS bundle>",
+        "ANA_SECRET": "<from booking.ana.co.jp JS bundle>"
+      }
     }
   }
 }

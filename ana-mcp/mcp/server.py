@@ -36,23 +36,44 @@ API_BASE = "https://api.oms.ana.co.jp/t/ana.co.jp"
 TRETAIL = f"{API_BASE}/tRetailAPI"
 LOCATION = f"{API_BASE}/LocationAPI"
 
-# Public client credentials baked into booking.ana.co.jp's JS bundle. These are
-# the same values every browser loads; they are not user secrets.
-AUTH_TOKEN = os.environ.get("ANA_AUTH_TOKEN", "${ANA_AUTH_TOKEN}")
-ANA_KEY = os.environ.get("ANA_KEY", "${ANA_KEY}")
-ANA_SECRET = os.environ.get("ANA_SECRET", "${ANA_SECRET}")
+# ANA's booking SPA is a public client: its bearer token, `key` and `secret`
+# ship inside the JS bundle every visitor downloads. They are not user secrets,
+# but they are not a public API contract either, and ANA rotates them. They
+# must be supplied at runtime -- no values are bundled with this server.
+AUTH_TOKEN = os.environ.get("ANA_AUTH_TOKEN", "").strip()
+ANA_KEY = os.environ.get("ANA_KEY", "").strip()
+ANA_SECRET = os.environ.get("ANA_SECRET", "").strip()
 
 # Accept-Language is mandatory. en-US returns "Unsupported Locale"; en-AU works.
 LOCALE = os.environ.get("ANA_LOCALE", "en-AU")
 
-HEADERS = {
-    "Authorization": f"Bearer {AUTH_TOKEN}",
-    "Accept-Language": LOCALE,
-    "Content-Type": "application/json",
-    "key": ANA_KEY,
-    "secret": ANA_SECRET,
-    "User-Agent": "ana-mcp/1.0 (+booking.ana.co.jp)",
-}
+
+def _headers() -> dict[str, str]:
+    """Build request headers, failing with a clear message if unconfigured."""
+    missing = [
+        name
+        for name, value in (
+            ("ANA_AUTH_TOKEN", AUTH_TOKEN),
+            ("ANA_KEY", ANA_KEY),
+            ("ANA_SECRET", ANA_SECRET),
+        )
+        if not value
+    ]
+    if missing:
+        raise RuntimeError(
+            "Missing ANA credentials: "
+            + ", ".join(missing)
+            + ". Export them before starting the server (see SECURITY.md) or "
+            "copy the current values from booking.ana.co.jp's JS bundle."
+        )
+    return {
+        "Authorization": f"Bearer {AUTH_TOKEN}",
+        "Accept-Language": LOCALE,
+        "Content-Type": "application/json",
+        "key": ANA_KEY,
+        "secret": ANA_SECRET,
+        "User-Agent": "ana-mcp/1.0 (+booking.ana.co.jp)",
+    }
 
 CABINS = ("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY")
 PASSENGER_TYPES = ("ADT", "CHD", "INF", "BNN")
@@ -91,7 +112,7 @@ def _request(method: str, url: str, *, payload: dict | None = None,
         _pace()
         try:
             with httpx.Client(timeout=TIMEOUT) as client:
-                resp = client.request(method, url, headers=HEADERS,
+                resp = client.request(method, url, headers=_headers(),
                                       json=payload, params=params)
             if resp.status_code in (403, 429, 500, 502, 503, 504):
                 raise httpx.HTTPStatusError(

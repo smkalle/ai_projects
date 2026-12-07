@@ -6,29 +6,27 @@ Open an issue at <https://github.com/smkalle/ai_projects/issues> or, for
 anything sensitive, contact the maintainer directly through GitHub
 ([@smkalle](https://github.com/smkalle)).
 
-## Credentials in this repo
+## Credentials
 
-`docs/ANA_API.md` and `mcp/server.py` contain a bearer token, `key` and `secret`
-used by ANA's booking frontend.
+ANA's booking frontend is a public client: the bearer token, `key` and `secret`
+are shipped inside the JavaScript bundle every visitor downloads from
+`booking.ana.co.jp`. They are not user secrets — they cannot read or modify a
+customer account and only authorise anonymous fare shopping — but they are not
+a public API contract either, and ANA rotates them.
 
-**These are not secrets.** They are shipped inside the JavaScript bundle every
-visitor downloads from `booking.ana.co.jp`, which makes them public client
-credentials — the equivalent of a publishable API key. They cannot be used to
-read or modify a customer account; they only authorise anonymous fare shopping.
-
-They are included so the project works with zero configuration. If you would
-rather not rely on them, override every value:
+**No credentials are stored in this repository.** Supply them at runtime:
 
 ```bash
 export ANA_AUTH_TOKEN=...
 export ANA_KEY=...
 export ANA_SECRET=...
-export ANA_LOCALE=en-AU
+export ANA_LOCALE=en-AU    # optional
 ```
 
 To refresh them, load `https://booking.ana.co.jp`, open the JS bundle, and grep
-for `Authorization`, `key` and `secret`. ANA may rotate them at any time; a
-rotation breaks fare search until they are updated.
+for `Authorization`, `key` and `secret`. A rotation breaks fare search until the
+environment is updated. Never commit the values: the pre-commit hook rejects
+API keys, and `.env` is gitignored.
 
 ## What this project stores
 

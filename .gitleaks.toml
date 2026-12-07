@@ -1,0 +1,29 @@
+# Secret scanning for this repository (gitleaks).
+#
+#   gitleaks dir . --no-banner        # scan the working tree
+#   gitleaks git --staged --no-banner # scan staged changes (pre-commit hook)
+#
+# The default ruleset is inherited; the allowlist below covers placeholders and
+# deliberately vulnerable teaching examples only.
+title = "ai_projects"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders and intentionally vulnerable demos"
+paths = [
+  '''tutorials/security-auditor-demo/''',
+  '''tutorials/arduino-tutorials/''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)env\.example$''',
+  '''ana-mcp/\.env\.example$''',
+]
+regexes = [
+  '''YOUR_API_KEY''',
+  '''hospital-api-key-2024''',
+  '''sk-ant-replace-with-your-own-key''',
+  '''sk-your-(actual|openai)-[A-Za-z0-9-]*''',
+  '''sk-test-dummy-[A-Za-z0-9-]*''',
+  '''AKIA1234567890ABCDEF''',
+]

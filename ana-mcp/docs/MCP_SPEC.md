@@ -70,10 +70,13 @@ python mcp/server.py
 |---|---|---|
 | `ANA_MIN_GAP` | `0.8` | Minimum seconds between HTTP calls (throttling guard) |
 | `ANA_LOCALE` | `en-AU` | `Accept-Language`; must be a supported ANA locale |
-| `ANA_AUTH_TOKEN` | bundled public token | Override the bearer token |
-| `ANA_KEY` | bundled value | Override the `key` header |
-| `ANA_SECRET` | bundled value | Override the `secret` header |
+| `ANA_AUTH_TOKEN` | *required* | Bearer token from ANA's JS bundle |
+| `ANA_KEY` | *required* | `key` header from ANA's JS bundle |
+| `ANA_SECRET` | *required* | `secret` header from ANA's JS bundle |
 | `ANA_MCP_CACHE` | `~/.local/share/ana-mcp/cache` | Cache directory |
+
+The server refuses to start a request without all three credentials; nothing is
+bundled. See [`../SECURITY.md`](../SECURITY.md) for where to read them.
 
 ## 4. Tools
 
