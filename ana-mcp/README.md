@@ -150,7 +150,9 @@ PASS  fx: JPY->INR available
 }
 ```
 
-Restart the client; four tools appear:
+Restart the client; eight tools appear — five for search and pricing, three for
+the human-checkout handoff (`ana_build_handoff`, `ana_verify_handoff`,
+`ana_record_booking`):
 
 | Tool | Purpose |
 |---|---|
@@ -158,6 +160,7 @@ Restart the client; four tools appear:
 | `ana_search_fares` | One-way and round-trip quotes |
 | `ana_cheapest_dates` | Cheapest fare per date over a range |
 | `ana_fx` | Approximate FX from JPY |
+| `ana_health` | Local pacing, breaker and request-health state (offline) |
 
 ## Samples
 
@@ -214,14 +217,22 @@ Structure is asserted hard; prices warn when they drift and fail under
 ## Tests
 
 ```bash
-./scripts/selftest.sh --offline   # offline only, 12 tests, ~0s
+./scripts/selftest.sh --offline   # offline only, 12 parser tests, ~0s
 ./scripts/selftest.sh             # adds the live conformance check
+./scripts/eval.sh                 # parser + resilience evaluator sets 0-7
 python3 scenarios/verify.py       # the documented scenario, live
 ```
 
 The offline suite runs against captured API responses in `tests/fixtures/`, so it
 works with no network. `mcp/.venv` is only needed for the MCP server; the
 parser tests need nothing but Python.
+
+`scripts/eval.sh` runs the resilience sets described in
+[`docs/RESILIENCE.md`](docs/RESILIENCE.md): pacing under threads, the
+shared cross-process budget, the in-flight cap, retries and the circuit breaker,
+cache atomicity, metrics, and an end-to-end run against a fake ANA edge that
+returns 403 on bursts. `./scripts/loadtest.py` is the opt-in ramp against the
+real edge.
 
 CI lives in `.github/workflows/ci.yml` and runs from the mirror repo — GitHub
 only executes workflows at a repository root, so inside this monorepo folder it
@@ -232,9 +243,10 @@ is inert.
 - **JPY only.** ANA ignores `currencyCode`; `convert_to` is an approximate
   side-note from an FX API.
 - **Throttled.** ANA's edge returns HTTP 403 under bursts and rejects a default
-  `Python-urllib` User-Agent outright. The server paces calls (~1 s), sends an
-  explicit UA, and retries with backoff. `ana_cheapest_dates` is intentionally
-  slow.
+  `Python-urllib` User-Agent outright. The server paces calls (~1 s, shared by
+  every local process), sends an explicit UA, retries with jittered backoff and
+  opens a circuit breaker instead of hammering. `ana_cheapest_dates` is
+  intentionally slow; see [`docs/RESILIENCE.md`](docs/RESILIENCE.md).
 - **Result sets expire.** ANA's `resultSetId` is short-lived; the server uses one
   per call and never persists it.
 - **Legacy host blocked.** `aswbe.ana.co.jp` is WAF-blocked from many networks;
@@ -252,6 +264,9 @@ is inert.
   contract, phases, guardrails.
 - [`docs/SCENARIO.md`](docs/SCENARIO.md) — the Delhi→Tokyo journey as user
   prompts, the itinerary, the invariants, and the handoff boundary.
+- [`docs/RESILIENCE.md`](docs/RESILIENCE.md) — the concurrency checklist:
+  pacing, cross-process budget, retries, circuit breaker, cache atomicity,
+  observability, and the evaluator for each.
 - [`SECURITY.md`](SECURITY.md) — credentials, data handling, responsible use.
 
 ## License

@@ -16,6 +16,10 @@ echo "==> offline parser tests"
 "$PY" "$ROOT/tests/test_parsers.py"
 status=0
 
+echo
+echo "==> offline resilience evaluators (pacing, breaker, cache, mock ANA)"
+"$PY" "$ROOT/tests/test_resilience.py" || status=$?
+
 if [ "${1:-}" = "--offline" ]; then
   echo
   echo "skipped live conformance test (--offline)"

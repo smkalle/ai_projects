@@ -26,7 +26,8 @@ PYTHON = os.environ.get("ANA_PYTHON", sys.executable)
 
 
 async def main(origin: str, destination: str, date: str) -> None:
-    params = StdioServerParameters(command=PYTHON, args=[SERVER])
+    params = StdioServerParameters(command=PYTHON, args=[SERVER],
+                                   env=os.environ.copy())
 
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:

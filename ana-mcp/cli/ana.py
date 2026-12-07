@@ -77,7 +77,9 @@ def _headers() -> dict[str, str]:
 CABINS = ("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY")
 CACHE = Path.home() / ".cache" / "ana-cli"
 CACHE.mkdir(parents=True, exist_ok=True)
-MIN_GAP = 1.0
+MIN_GAP = float(os.environ.get("ANA_MIN_GAP", "1.0"))
+CACHE_DIR = Path(os.environ.get("ANA_MCP_CACHE", Path.home() / ".local/share/ana-mcp/cache"))
+RATE_STATE = Path(os.environ.get("ANA_RATE_STATE", CACHE_DIR / "rate.json"))
 _last = 0.0
 
 
@@ -86,12 +88,51 @@ _last = 0.0
 # --------------------------------------------------------------------------
 
 
+def _write_slot(next_at: float) -> None:
+    tmp = RATE_STATE.with_name(f".{RATE_STATE.name}.{os.getpid()}.tmp")
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp.write_text(json.dumps({"next_at": next_at, "granted_at": time.time()}))
+    os.replace(tmp, RATE_STATE)
+
+
 def _pace() -> None:
+    """Wait for a slot in the machine-wide pacing budget.
+
+    Mirrors mcp/server.py's pacer (docs/RESILIENCE.md, Set 2): the reservation
+    lives in the same `rate.json` under an `flock`, so a CLI run and a running
+    MCP server cannot add up to a burst against the same egress IP.
+    """
     global _last
-    wait = MIN_GAP - (time.monotonic() - _last)
-    if wait > 0:
-        time.sleep(wait + random.uniform(0, 0.2))
-    _last = time.monotonic()
+    try:
+        import fcntl
+    except ImportError:  # non-POSIX: degrade to process-local pacing
+        fcntl = None
+
+    if fcntl is None:
+        wait = MIN_GAP - (time.monotonic() - _last)
+        if wait > 0:
+            time.sleep(wait)
+        _last = time.monotonic()
+        return
+
+    lock_path = RATE_STATE.with_suffix(RATE_STATE.suffix + ".lock")
+    while True:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a+", encoding="utf-8") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                now = time.time()
+                try:
+                    next_at = float(json.loads(RATE_STATE.read_text())["next_at"])
+                except Exception:
+                    next_at = 0.0
+                if now >= next_at:
+                    _write_slot(now + MIN_GAP + random.uniform(0, MIN_GAP * 0.25))
+                    return
+                delay = next_at - now
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+        time.sleep(min(delay, 0.5))
 
 
 def call(method: str, url: str, payload: dict | None = None,

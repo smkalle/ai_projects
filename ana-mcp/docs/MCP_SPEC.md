@@ -1,6 +1,6 @@
 # `ana-booking` MCP server — specification
 
-An MCP (Model Context Protocol) server exposing ANA fare shopping as four tools.
+An MCP (Model Context Protocol) server exposing ANA fare shopping as a set of tools.
 Transport is **stdio**; the server is a single Python file with two dependencies.
 
 - Source: `mcp/server.py`
@@ -68,7 +68,13 @@ python mcp/server.py
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ANA_MIN_GAP` | `0.8` | Minimum seconds between HTTP calls (throttling guard) |
+| `ANA_MIN_GAP` | `0.8` | Minimum seconds between HTTP calls, shared by every local process |
+| `ANA_MAX_INFLIGHT` | `3` | Concurrent requests per process |
+| `ANA_RETRY_ATTEMPTS` | `5` | Attempts per request before giving up |
+| `ANA_BREAKER_THRESHOLD` | `6` | Consecutive throttles that open the circuit breaker |
+| `ANA_BREAKER_COOLDOWN` | `60` | Base breaker cooldown in seconds (doubles to 8x) |
+| `ANA_MAX_RETRY_AFTER` | `30` | Cap applied to a server `Retry-After` |
+| `ANA_RATE_STATE` | `~/.local/share/ana-mcp/cache/rate.json` | Shared pacing state |
 | `ANA_LOCALE` | `en-AU` | `Accept-Language`; must be a supported ANA locale |
 | `ANA_AUTH_TOKEN` | *required* | Bearer token from ANA's JS bundle |
 | `ANA_KEY` | *required* | `key` header from ANA's JS bundle |
@@ -261,13 +267,34 @@ Cost: one search (2 HTTP calls) per date. 31 days ≈ 62 calls, paced ≈ 1 s ap
   "source": "open.er-api.com (approximate, cached up to 6h)" }
 ```
 
+### 4.5 `ana_health`
+
+No input. Returns the local throttle/breaker state and request metrics without
+touching the network:
+
+```json
+{ "credentials_configured": true,
+  "pacing": { "min_gap_s": 0.8, "requests_per_min": 75.0,
+              "max_inflight": 3, "cross_process": true,
+              "shared_state": "~/.local/share/ana-mcp/cache/rate.json" },
+  "breaker": { "state": "closed", "consecutive_throttles": 0,
+               "opens": 0, "retry_after_s": 0.0 },
+  "metrics": { "requests": 12, "ok": 12, "throttled": 0, "errors": 0,
+               "retries": 0, "fast_fails": 0, "throttle_rate": 0.0,
+               "latency_ms": { "p50": 412.0, "p95": 880.0, "max": 910.0,
+                               "samples": 12 },
+               "uptime_s": 61.2 } }
+```
+
 ## 5. Errors
 
 - Input validation raises before any network call; the client receives an MCP
   tool error with a plain message (`cabin must be one of …`).
 - ANA API rejections surface as `ANA API 400 for POST …: {"apiErrors":[…]}`.
-- Throttling (403/429/5xx) is retried up to 5 times with exponential backoff
-  before failing.
+- Throttling (403/429/5xx) is retried with jittered backoff; `Retry-After` is
+  honoured. After repeated throttles the circuit breaker opens and further
+  calls fail fast with a `retry_after` hint instead of hammering ANA. See
+  [`RESILIENCE.md`](RESILIENCE.md).
 - An empty result set is **not** an error: `total_results: 0` with a `note`.
 
 ## 6. Caching

@@ -15,13 +15,17 @@ Transport: stdio (FastMCP).
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
 import random
 import re
+import threading
 import time
 import datetime as dt
+from collections import deque
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -79,66 +83,418 @@ CABINS = ("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY")
 PASSENGER_TYPES = ("ADT", "CHD", "INF", "BNN")
 
 CACHE_DIR = Path(os.environ.get("ANA_MCP_CACHE", Path.home() / ".local/share/ana-mcp/cache"))
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    # A read-only cache dir must not stop the server from starting; caches
+    # simply become no-ops.
+    pass
 LOCATION_CACHE = CACHE_DIR / "locations.json"
 
 TIMEOUT = httpx.Timeout(50.0, connect=10.0)
-# The ANA edge throttles hard: bursts earn HTTP 403. Serialise calls with a
-# minimum gap and retry 403/429/5xx with backoff.
+# The ANA edge throttles hard: bursts earn HTTP 403. Every request reserves a
+# slot `_MIN_GAP` apart, and every ana-mcp process on this machine shares the
+# same reservation file so the WAF sees one steady stream, not N.
 _MIN_GAP = float(os.environ.get("ANA_MIN_GAP", "0.8"))
-_last_call = 0.0
+_RATE_STATE = Path(os.environ.get("ANA_RATE_STATE", CACHE_DIR / "rate.json"))
+_MAX_INFLIGHT = max(1, int(os.environ.get("ANA_MAX_INFLIGHT", "3")))
+_RETRY_ATTEMPTS = max(1, int(os.environ.get("ANA_RETRY_ATTEMPTS", "5")))
+_BREAKER_THRESHOLD = max(1, int(os.environ.get("ANA_BREAKER_THRESHOLD", "6")))
+_BREAKER_COOLDOWN = max(1.0, float(os.environ.get("ANA_BREAKER_COOLDOWN", "60")))
+_MAX_RETRY_AFTER = float(os.environ.get("ANA_MAX_RETRY_AFTER", "30"))
+# Statuses that mean "slow down", not "your request is wrong".
+_THROTTLE_STATUS = (403, 429, 500, 502, 503, 504)
 
 mcp = MCPServer("ana-booking")
 
 
 # --------------------------------------------------------------------------
-# HTTP layer
+# Cache primitives
 # --------------------------------------------------------------------------
 
 
+def _atomic_write(path: Path, text: str) -> None:
+    """Replace `path` atomically so concurrent readers never see half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+# --------------------------------------------------------------------------
+# HTTP layer: pacing, concurrency, retries, circuit breaker, metrics
+# --------------------------------------------------------------------------
+
+
+class Throttled(RuntimeError):
+    """ANA (or the local circuit breaker) refused the request.
+
+    `retry_after` is a hint in seconds so callers can tell the user when to
+    try again instead of silently burning their own retry budget.
+    """
+
+    def __init__(self, message: str, retry_after: float = 0.0):
+        super().__init__(message)
+        self.retry_after = max(0.0, float(retry_after))
+
+
+class _Pacer:
+    """Grant one request slot at a time, at least `gap` seconds apart.
+
+    A slot is granted only when the clock has actually reached it, and the next
+    slot is measured from the moment of the grant. That matters: pre-reserving
+    slots far ahead means a late wake-up (sleep overshoot) silently compresses
+    the following gap, and a shared pre-reserved slot table lets several
+    callers think they own the same instant. Grant-on-demand self-corrects.
+
+    With `path` set, the slot also lives in a file guarded by an exclusive
+    `flock`, so every ana-mcp process on the machine draws from one budget:
+    three opencode windows, a CLI run and a cron job cannot add up to a burst.
+    """
+
+    def __init__(self, gap: float, path: Path | None = None):
+        self.gap = max(0.0, float(gap))
+        self.path = path
+        self._lock = threading.Lock()
+        self._next_at = 0.0
+        self._fcntl = None
+        if path is not None:
+            try:
+                import fcntl as _fcntl  # POSIX only
+
+                self._fcntl = _fcntl
+            except ImportError:
+                self._fcntl = None
+
+    def _granted(self) -> tuple[bool, float, float]:
+        """Under the lock: return (granted, delay, now)."""
+        if self._fcntl is not None:
+            return self._try_shared()
+        now = time.time()
+        if now >= self._next_at:
+            self._next_at = now + self.gap + random.uniform(0, self.gap * 0.25)
+            return True, 0.0, now
+        return False, self._next_at - now, now
+
+    def _try_shared(self) -> tuple[bool, float, float]:
+        lock_path = self.path.with_suffix(self.path.suffix + ".lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a+", encoding="utf-8") as handle:
+            self._fcntl.flock(handle, self._fcntl.LOCK_EX)
+            try:
+                now = time.time()
+                try:
+                    next_at = float(json.loads(self.path.read_text())["next_at"])
+                except Exception:
+                    next_at = 0.0
+                if now < next_at:
+                    return False, next_at - now, now
+                _atomic_write(
+                    self.path,
+                    json.dumps({
+                        "next_at": now + self.gap + random.uniform(0, self.gap * 0.25),
+                        "granted_at": now,
+                    }),
+                )
+                return True, 0.0, now
+            finally:
+                self._fcntl.flock(handle, self._fcntl.LOCK_UN)
+
+    def reserve(self) -> float:
+        """Block until a slot is granted; return the wall-clock grant time."""
+        while True:
+            with self._lock:
+                granted, delay, now = self._granted()
+            if granted:
+                return now
+            # Re-check rather than sleeping the full remaining time: the slot
+            # may be re-granted (and pushed later) while we wait.
+            time.sleep(min(delay, 0.5))
+
+    def wait(self) -> None:
+        self.reserve()
+
+
+class _Breaker:
+    """Stop hammering ANA once it starts refusing us.
+
+    Consecutive throttling responses open the circuit for a cooldown; while it
+    is open, calls fail fast with `retry_after` rather than each spending five
+    attempts. After the cooldown exactly one probe is allowed through
+    (half-open); success closes the circuit, another throttle re-opens it with
+    a doubled cooldown, capped at 8x.
+    """
+
+    def __init__(self, threshold: int, cooldown: float):
+        self.threshold = threshold
+        self.base_cooldown = cooldown
+        self._lock = threading.Lock()
+        self._failures = 0
+        self._open_until = 0.0
+        self._opens = 0
+        self._probe = False
+
+    def check(self) -> None:
+        with self._lock:
+            if self._open_until == 0.0:
+                return
+            left = self._open_until - time.monotonic()
+            if left > 0:
+                raise Throttled("ANA throttled us; circuit open", left)
+            if self._probe:
+                raise Throttled("circuit half-open; probe already in flight", 1.0)
+            self._probe = True
+
+    def success(self) -> None:
+        with self._lock:
+            self._failures = 0
+            self._open_until = 0.0
+            self._opens = 0
+            self._probe = False
+
+    def throttle(self) -> None:
+        with self._lock:
+            self._failures += 1
+            if not self._probe and self._failures < self.threshold:
+                return
+            self._opens += 1
+            cooldown = min(
+                self.base_cooldown * (2 ** (self._opens - 1)),
+                self.base_cooldown * 8,
+            )
+            self._open_until = time.monotonic() + cooldown
+            self._probe = False
+
+    def state(self) -> dict:
+        with self._lock:
+            if self._open_until == 0.0:
+                status = "closed"
+                left = 0.0
+            elif self._open_until > time.monotonic():
+                status = "open"
+                left = self._open_until - time.monotonic()
+            else:
+                status = "half-open"
+                left = 0.0
+            return {
+                "state": status,
+                "consecutive_throttles": self._failures,
+                "opens": self._opens,
+                "retry_after_s": round(left, 2),
+            }
+
+    def reset(self) -> None:
+        with self._lock:
+            self._failures = 0
+            self._open_until = 0.0
+            self._opens = 0
+            self._probe = False
+
+
+class _Metrics:
+    """In-process counters plus a rolling latency window."""
+
+    def __init__(self, window: int = 512):
+        self._lock = threading.Lock()
+        self.requests = 0
+        self.ok = 0
+        self.throttled = 0
+        self.errors = 0
+        self.retries = 0
+        self.fast_fails = 0
+        self._latencies: deque[float] = deque(maxlen=window)
+        self.started = time.time()
+
+    def record(self, outcome: str, latency_ms: float) -> None:
+        with self._lock:
+            self.requests += 1
+            self._latencies.append(latency_ms)
+            if outcome == "ok":
+                self.ok += 1
+            elif outcome == "throttled":
+                self.throttled += 1
+            else:
+                self.errors += 1
+
+    def bump(self, field: str) -> None:
+        with self._lock:
+            setattr(self, field, getattr(self, field) + 1)
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            lats = sorted(self._latencies)
+            n = len(lats)
+            p95 = lats[min(n - 1, int(0.95 * n))] if n else None
+            return {
+                "requests": self.requests,
+                "ok": self.ok,
+                "throttled": self.throttled,
+                "errors": self.errors,
+                "retries": self.retries,
+                "fast_fails": self.fast_fails,
+                "throttle_rate": round(self.throttled / self.requests, 3) if self.requests else 0.0,
+                "latency_ms": {
+                    "p50": round(lats[n // 2], 1) if n else None,
+                    "p95": round(p95, 1) if p95 is not None else None,
+                    "max": round(lats[-1], 1) if n else None,
+                    "samples": n,
+                },
+                "uptime_s": round(time.time() - self.started, 1),
+            }
+
+
+_PACER = _Pacer(_MIN_GAP, _RATE_STATE)
+_BREAKER = _Breaker(_BREAKER_THRESHOLD, _BREAKER_COOLDOWN)
+_METRICS = _Metrics()
+_INFLIGHT = threading.BoundedSemaphore(_MAX_INFLIGHT)
+
+_client_lock = threading.Lock()
+_client_obj: httpx.Client | None = None
+
+
+def _client() -> httpx.Client:
+    """One keep-alive client per process.
+
+    A fresh TLS handshake per request is slower and looks more bot-like; with
+    limits set to the in-flight cap we also stop accidentally opening a new
+    connection for every thread.
+    """
+    global _client_obj
+    with _client_lock:
+        if _client_obj is None:
+            _client_obj = httpx.Client(
+                timeout=TIMEOUT,
+                follow_redirects=True,
+                limits=httpx.Limits(
+                    max_connections=_MAX_INFLIGHT,
+                    max_keepalive_connections=_MAX_INFLIGHT,
+                ),
+            )
+        return _client_obj
+
+
+def _close_client() -> None:
+    global _client_obj
+    with _client_lock:
+        if _client_obj is not None:
+            try:
+                _client_obj.close()
+            except Exception:
+                pass
+            _client_obj = None
+
+
+atexit.register(_close_client)
+
+
 def _pace() -> None:
-    global _last_call
-    gap = time.monotonic() - _last_call
-    if gap < _MIN_GAP:
-        time.sleep(_MIN_GAP - gap + random.uniform(0, 0.25))
-    _last_call = time.monotonic()
+    """Public hook (also used by tests) — reserve and wait for one slot."""
+    _PACER.wait()
+
+
+def _retry_after(resp: httpx.Response | None) -> float:
+    """Seconds to wait from `Retry-After`, clamped; 0 when absent/invalid."""
+    if resp is None:
+        return 0.0
+    raw = (resp.headers.get("Retry-After") or "").strip()
+    if not raw:
+        return 0.0
+    value = 0.0
+    try:
+        value = float(raw)
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(raw)
+            value = max(0.0, when.timestamp() - time.time())
+        except Exception:
+            return 0.0
+    return min(max(0.0, value), _MAX_RETRY_AFTER)
+
+
+def _backoff(attempt: int, resp: httpx.Response | None = None) -> float:
+    """Equal-jitter exponential backoff, or the server's Retry-After."""
+    hinted = _retry_after(resp)
+    if hinted > 0:
+        return hinted
+    base = min(2.0 ** attempt * 1.5, 20.0)
+    return base / 2 + random.uniform(0, base / 2)
 
 
 def _request(method: str, url: str, *, payload: dict | None = None,
-             params: dict | None = None, attempts: int = 5) -> Any:
-    """Call the ANA API, pacing requests and retrying throttling responses."""
-    last_err: Exception | None = None
+             params: dict | None = None, attempts: int | None = None) -> Any:
+    """Call the ANA API through pacing, the in-flight cap and the breaker."""
+    attempts = attempts or _RETRY_ATTEMPTS
+    headers = _headers()  # fail fast on missing config, before taking a slot
+    last: Exception | None = None
+
     for attempt in range(attempts):
-        _pace()
         try:
-            with httpx.Client(timeout=TIMEOUT) as client:
-                resp = client.request(method, url, headers=_headers(),
-                                      json=payload, params=params)
-            if resp.status_code in (403, 429, 500, 502, 503, 504):
-                raise httpx.HTTPStatusError(
-                    f"{resp.status_code} {resp.text[:200]}",
-                    request=resp.request, response=resp,
-                )
-            if resp.status_code >= 400:
+            _BREAKER.check()
+        except Throttled:
+            _METRICS.bump("fast_fails")
+            raise
+
+        _PACER.wait()
+        with _INFLIGHT:
+            started = time.monotonic()
+            try:
+                resp = _client().request(method, url, headers=headers,
+                                         json=payload, params=params)
+            except httpx.TransportError as exc:
+                _METRICS.record("error", (time.monotonic() - started) * 1000)
+                last = exc
+                if attempt == attempts - 1:
+                    break
+                _METRICS.bump("retries")
+                time.sleep(_backoff(attempt))
+                continue
+
+            latency_ms = (time.monotonic() - started) * 1000
+            status = resp.status_code
+
+            if status in _THROTTLE_STATUS:
+                _METRICS.record("throttled", latency_ms)
+                _BREAKER.throttle()
+                if attempt == attempts - 1:
+                    raise Throttled(
+                        f"ANA returned {status} after {attempts} attempts; "
+                        "slow down or retry later",
+                        _retry_after(resp) or _BREAKER_COOLDOWN,
+                    )
+                _METRICS.bump("retries")
+                time.sleep(_backoff(attempt, resp))
+                continue
+
+            if status >= 400:
                 # A real API-level rejection: surface it, don't retry forever.
+                _METRICS.record("error", latency_ms)
                 try:
                     detail = resp.json()
                 except Exception:
                     detail = resp.text[:400]
                 raise RuntimeError(
-                    f"ANA API {resp.status_code} for {method} {url.split('/t/')[-1]}: "
+                    f"ANA API {status} for {method} {url.split('/t/')[-1]}: "
                     f"{json.dumps(detail)[:400] if isinstance(detail, (dict, list)) else detail}"
                 )
+
+            _METRICS.record("ok", latency_ms)
+            _BREAKER.success()
             if not resp.content:
                 return None
             return resp.json()
-        except (httpx.HTTPStatusError, httpx.TransportError) as exc:
-            last_err = exc
-            if attempt == attempts - 1:
-                break
-            # exponential backoff, longer for blocking responses
-            time.sleep(min(2 ** attempt * 1.5, 20) + random.uniform(0, 1))
-    raise RuntimeError(f"ANA API unavailable after {attempts} attempts: {last_err}")
+
+    raise RuntimeError(f"ANA API unavailable after {attempts} attempts: {last}")
+
 
 
 # --------------------------------------------------------------------------
@@ -146,18 +502,24 @@ def _request(method: str, url: str, *, payload: dict | None = None,
 # --------------------------------------------------------------------------
 
 
+_CACHE_LOCK = threading.RLock()
+
+
 def _load_location_cache() -> dict:
-    if LOCATION_CACHE.exists():
-        try:
-            return json.loads(LOCATION_CACHE.read_text())
-        except Exception:
-            return {}
-    return {}
+    with _CACHE_LOCK:
+        if LOCATION_CACHE.exists():
+            try:
+                data = json.loads(LOCATION_CACHE.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+            except Exception:
+                return {}
+        return {}
 
 
 def _save_location_cache(cache: dict) -> None:
     try:
-        LOCATION_CACHE.write_text(json.dumps(cache, indent=1))
+        _atomic_write(LOCATION_CACHE, json.dumps(cache, indent=1))
     except Exception:
         pass
 
@@ -168,8 +530,9 @@ _lcache = _load_location_cache()
 def lookup_locations(query: str, limit: int = 10) -> list[dict]:
     """Raw LocationAPI search, cached by (query, limit)."""
     key = f"{query.lower()}|{limit}"
-    if key in _lcache:
-        return _lcache[key]
+    with _CACHE_LOCK:
+        if key in _lcache:
+            return _lcache[key]
     data = _request(
         "GET", f"{LOCATION}/locations",
         params={
@@ -191,8 +554,9 @@ def lookup_locations(query: str, limit: int = 10) -> list[dict]:
         }
         for l in locs
     ]
-    _lcache[key] = slim
-    _save_location_cache(_lcache)
+    with _CACHE_LOCK:
+        _lcache[key] = slim
+        _save_location_cache(dict(_lcache))
     return slim
 
 
@@ -539,23 +903,24 @@ def _fx(targets: Iterable[str]) -> dict:
     if not targets:
         return {}
     cache_file = CACHE_DIR / "fx.json"
-    data = None
-    if cache_file.exists():
-        try:
-            cached = json.loads(cache_file.read_text())
-            if time.time() - cached.get("_ts", 0) < 6 * 3600:
-                data = cached
-        except Exception:
-            data = None
-    if data is None:
-        try:
-            with httpx.Client(timeout=15) as client:
-                r = client.get("https://open.er-api.com/v6/latest/JPY")
-            data = r.json()
-            data["_ts"] = time.time()
-            cache_file.write_text(json.dumps(data))
-        except Exception:
-            return {}
+    with _CACHE_LOCK:
+        data = None
+        if cache_file.exists():
+            try:
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
+                if time.time() - cached.get("_ts", 0) < 6 * 3600:
+                    data = cached
+            except Exception:
+                data = None
+        if data is None:
+            try:
+                with httpx.Client(timeout=15) as client:
+                    r = client.get("https://open.er-api.com/v6/latest/JPY")
+                data = r.json()
+                data["_ts"] = time.time()
+                _atomic_write(cache_file, json.dumps(data))
+            except Exception:
+                return {}
     rates = data.get("rates") or {}
     return {t: rates.get(t) for t in targets if rates.get(t)}
 
@@ -563,6 +928,28 @@ def _fx(targets: Iterable[str]) -> dict:
 # --------------------------------------------------------------------------
 # Public tools
 # --------------------------------------------------------------------------
+
+
+@mcp.tool()
+def ana_health() -> dict:
+    """Report local throttling, breaker and request-health state.
+
+    Cheap and offline: useful right after a burst of 403s to see whether the
+    circuit breaker is open, what the observed throttle rate was, and how long
+    the caller should wait. No credentials, no network.
+    """
+    return {
+        "credentials_configured": bool(AUTH_TOKEN and ANA_KEY and ANA_SECRET),
+        "pacing": {
+            "min_gap_s": _MIN_GAP,
+            "requests_per_min": round(60 / _MIN_GAP, 1) if _MIN_GAP else None,
+            "max_inflight": _MAX_INFLIGHT,
+            "shared_state": str(_RATE_STATE),
+            "cross_process": _PACER._fcntl is not None,
+        },
+        "breaker": _BREAKER.state(),
+        "metrics": _METRICS.snapshot(),
+    }
 
 
 @mcp.tool()

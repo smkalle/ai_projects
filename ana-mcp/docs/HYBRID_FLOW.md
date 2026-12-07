@@ -188,7 +188,7 @@ on a schedule; that's indistinguishable from a bot and is how accounts get locke
 
 ## 6. New tool surface
 
-Existing four tools stay exactly as they are (backwards compatible).
+Existing tools stay exactly as they are (backwards compatible).
 
 | Tool | Input | Output | Phase |
 |---|---|---|---|
