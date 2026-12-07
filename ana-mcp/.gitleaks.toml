@@ -1,0 +1,17 @@
+# Secret scanning for the standalone ana-mcp mirror (gitleaks).
+#
+#   gitleaks dir . --no-banner
+#   gitleaks git --staged --no-banner   # pre-commit hook
+title = "ana-mcp"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders only; no credentials are stored in this repo"
+paths = [
+  '''(^|/)\.env\.example$''',
+]
+regexes = [
+  '''sk-ant-replace-with-your-own-key''',
+]
