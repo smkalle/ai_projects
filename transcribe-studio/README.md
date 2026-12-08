@@ -93,6 +93,19 @@ Authorization: (optional) X-Cohere-Key: <key>
 
 Point the proxy at a different upstream with `COHERE_TRANSCRIPTIONS_URL` — useful for a self-hosted deployment or the bundled mock (below).
 
+### Sharing the proxy over Tailscale
+
+Keep the proxy bound to loopback and let Tailscale terminate TLS — no open LAN port, no certificate to manage:
+
+```bash
+tailscale serve --bg --https=443 http://127.0.0.1:8787
+# → https://<machine>.<tailnet>.ts.net
+```
+
+Set the extension's **Proxy URL** to that `https://…ts.net` address on each device. This is **tailnet-only** (not Funnel), so devices outside your tailnet cannot reach it, and it is still subject to your tailnet ACLs.
+
+The proxy has no authentication of its own: anyone who can reach the URL can spend whatever key it holds. Keep the Cohere key in each extension install (sent per request as `X-Cohere-Key`) rather than in the server's `COHERE_API_KEY`, or add a shared token before sharing it with other people. If the host sleeps or logs out, the user service goes down with it.
+
 ## Model notes
 
 Cohere Transcribe 2 is a conformer encoder-decoder released under Apache 2.0, with word-level timestamps from the model itself (no separate alignment pass), language ID, and no hallucinated text on silence.

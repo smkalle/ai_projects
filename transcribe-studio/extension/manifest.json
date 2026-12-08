@@ -5,7 +5,7 @@
   "description": "Record a tab or microphone, or drop an audio file, and get Cohere Transcribe 2 transcripts with word-level timestamps, language detection and clean/verbatim modes.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "offscreen", "tabCapture", "activeTab"],
-  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*", "https://*.ts.net/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
