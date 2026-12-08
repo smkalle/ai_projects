@@ -1,0 +1,17 @@
+{
+  "name": "transcribe-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension + local proxy for Cohere Transcribe 2: record a tab or mic, or drop an audio file, and get word-timestamped transcripts.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "cli": "node server/cli.js",
+    "test": "node --test tests/",
+    "icons": "node scripts/make_icons.js"
+  }
+}

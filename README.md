@@ -4,5 +4,5 @@ AI projects and prototypes.
 
 | Project | Description | Stack | Status |
 | --- | --- | --- | --- |
-| [Memory Bridge](gemini_cli/) | arXiv/research-informed nursing-home prototype for caregiver-reviewed patient onboarding, symptom/context capture, reminiscence artifacts, storyboard images, audit logging, and analytics. | Google ADK, Gemini, Streamlit, Pillow | Prototype MVP |
+| [Transcribe Studio](transcribe-studio/) | Chrome extension + zero-dependency local proxy for Cohere Transcribe 2: record a tab/mic or drop audio, get word-timestamped transcripts with auto language detection, verbatim/clean modes, TXT/SRT/VTT/JSON export, and automatic splitting of long WAVs. | Chrome MV3, Node, Cohere Transcribe 2 | Working || [Memory Bridge](gemini_cli/) | arXiv/research-informed nursing-home prototype for caregiver-reviewed patient onboarding, symptom/context capture, reminiscence artifacts, storyboard images, audit logging, and analytics. | Google ADK, Gemini, Streamlit, Pillow | Prototype MVP |
 | [ANA MCP](ana-mcp/) | MCP server, CLI and agent samples for ANA's own fare engine: one-way and round-trip quotes, cheapest-date scanning, FX. Mirrored to [smkalle/ana-mcp](https://github.com/smkalle/ana-mcp). | Python, MCP, httpx | Working |

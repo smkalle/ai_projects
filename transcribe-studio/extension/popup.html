@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcribe Studio</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div>
+          <h1>Transcribe Studio</h1>
+          <p class="sub">Cohere Transcribe 2</p>
+        </div>
+      </div>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+    </header>
+
+    <section id="settings" class="settings" hidden>
+      <label class="field">
+        <span>Proxy URL</span>
+        <input id="proxyUrl" type="url" spellcheck="false" placeholder="http://127.0.0.1:8787" />
+      </label>
+      <label class="field">
+        <span>Cohere API key <em>(optional if the proxy has one)</em></span>
+        <input id="apiKey" type="password" spellcheck="false" placeholder="stored locally, never synced" />
+      </label>
+      <div class="settings-actions">
+        <span id="health" class="health">checking…</span>
+        <button id="saveSettings" class="primary">Save</button>
+      </div>
+    </section>
+
+    <div class="selector">
+      <label class="field">
+        <span>Model</span>
+        <select id="model">
+          <option value="cohere-transcribe-2.0">Transcribe 2 · 2B · best accuracy</option>
+          <option value="cohere-transcribe-2.0-nano">Transcribe 2 Nano · 450M · edge speed</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Language</span>
+        <select id="language">
+          <option value="auto">Auto-detect</option>
+          <option value="en">English</option>
+          <option value="ar">Arabic</option>
+          <option value="zh">Chinese (Mandarin)</option>
+          <option value="nl">Dutch</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="el">Greek</option>
+          <option value="it">Italian</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="pl">Polish</option>
+          <option value="pt">Portuguese</option>
+          <option value="es">Spanish</option>
+          <option value="vi">Vietnamese</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="mode-row">
+      <span class="mode-label">Transcript</span>
+      <div class="segmented" id="mode" role="tablist">
+        <button data-mode="verbatim" class="active" role="tab">Verbatim</button>
+        <button data-mode="clean" role="tab">Clean</button>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button data-tab="record" class="active" role="tab">Record</button>
+      <button data-tab="upload" role="tab">Audio file</button>
+    </nav>
+
+    <main>
+      <div id="panel-record">
+        <div class="source-row">
+          <div class="segmented" id="source">
+            <button data-source="mic" class="active">Microphone</button>
+            <button data-source="tab">Current tab</button>
+          </div>
+        </div>
+        <div class="recorder">
+          <button id="recBtn" class="rec-btn" aria-label="Start recording"><span></span></button>
+          <div class="rec-meta">
+            <strong id="recLabel">Start recording</strong>
+            <span id="timer">0:00</span>
+          </div>
+        </div>
+        <p id="recHint" class="hint">Microphone audio is captured in the background — the popup can close.</p>
+      </div>
+
+      <div id="panel-upload" hidden>
+        <label class="drop" id="drop">
+          <input id="file" type="file" accept=".wav,.mp3,.mpeg,.mpga,.flac,.ogg,audio/*" />
+          <strong>Drop an audio file, or click to browse</strong>
+          <span>WAV · MP3 · FLAC · OGG · up to 25 MB (longer WAVs are split automatically)</span>
+        </label>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+
+      <section id="result" class="result" hidden>
+        <div id="meta" class="meta"></div>
+        <audio id="player" controls preload="metadata"></audio>
+        <div class="transcript-head">
+          <span id="wordToggleWrap" class="toggle" hidden>
+            <input id="showWords" type="checkbox" checked />
+            <label for="showWords">Word timestamps</label>
+          </span>
+          <span id="charCount" class="count"></span>
+        </div>
+        <div id="words" class="words"></div>
+        <pre id="text" class="text" hidden></pre>
+        <div class="actions">
+          <button id="copyBtn">Copy</button>
+          <button data-dl="txt">TXT</button>
+          <button data-dl="srt">SRT</button>
+          <button data-dl="vtt">VTT</button>
+          <button data-dl="json">JSON</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span id="footNote">Proxy: checking…</span>
+      <span class="badge">Apache 2.0 weights</span>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

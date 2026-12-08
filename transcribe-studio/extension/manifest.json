@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Transcribe Studio — Cohere Transcribe 2",
+  "version": "1.0.0",
+  "description": "Record a tab or microphone, or drop an audio file, and get Cohere Transcribe 2 transcripts with word-level timestamps, language detection and clean/verbatim modes.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "offscreen", "tabCapture", "activeTab"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Transcribe Studio",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
