@@ -12,6 +12,11 @@ A Chrome extension + tiny local proxy that turns **Cohere Transcribe 2** into a 
 └────────────────────────┘  words + timestamps     └──────────────────┘   text + word times    └─────────────────┘
 ```
 
+<p align="center">
+  <img src="docs/popup-transcript.png" width="350" alt="Transcript view: model/language controls, word-timestamped transcript, audio player and TXT/SRT/VTT/JSON exports">
+  <img src="docs/popup-recording.png" width="350" alt="Recording the current tab, with the red recording indicator and live timer">
+</p>
+
 ## Why a proxy?
 
 A browser extension has no safe place to keep an API key — anything shipped in the package is readable. The proxy holds the key in an environment variable, adds CORS, validates parameters, and splits oversized recordings. It is ~200 lines of Node with **zero npm dependencies**.
@@ -86,6 +91,8 @@ Authorization: (optional) X-Cohere-Key: <key>
 
 `language` accepts `auto` or an ISO-639-1 code (`en, ar, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi`). Unknown parameters are rejected rather than silently ignored.
 
+Point the proxy at a different upstream with `COHERE_TRANSCRIPTIONS_URL` — useful for a self-hosted deployment or the bundled mock (below).
+
 ## Model notes
 
 Cohere Transcribe 2 is a conformer encoder-decoder released under Apache 2.0, with word-level timestamps from the model itself (no separate alignment pass), language ID, and no hallucinated text on silence.
@@ -118,6 +125,22 @@ npm run icons   # regenerate extension/icons/*.png from code
 
 The server is exercised against a mocked `fetch`, so the suite runs offline; the multipart request shape, the 600-second split offsets and Cohere's error mapping are all asserted.
 
+## Working on the UI offline
+
+Two helpers make the extension developable without a key or a microphone:
+
+```bash
+npm run preview   # popup UI with seeded data → http://127.0.0.1:8788/preview.html
+                  # ?view=record|recording|transcript  &source=mic|tab  &full=1
+
+npm run mock      # fake Cohere endpoint on :8899, returns the quickstart sample
+# then, in another shell:
+COHERE_TRANSCRIPTIONS_URL=http://127.0.0.1:8899/v2/audio/transcriptions \
+  COHERE_API_KEY=mock npm start
+```
+
+`preview` serves the real `popup.html`/`popup.js` with a stubbed `chrome.*` API, so layout, word seeking and export buttons behave exactly as they do in Chrome. The screenshots above were captured from it; the transcript in them came through the proxy and mock, not from hand-written fixture JSON in the UI.
+
 ## Layout
 
 ```
@@ -135,8 +158,15 @@ transcribe-studio/
 │   ├── cohere.js              # Cohere client, chunking, merge, error mapping
 │   ├── wav.js                 # RIFF parse/build/split
 │   └── cli.js                 # command-line transcription
-├── scripts/make_icons.js      # dependency-free PNG renderer
-└── tests/                     # node:test suites
+├── scripts/
+│   ├── make_icons.js          # dependency-free PNG renderer
+│   └── preview.js             # popup preview with a stubbed chrome.* API
+├── tests/
+│   ├── cohere.test.js         # request shape, chunk merge offsets, errors
+│   ├── subtitles.test.js      # cue building, SRT/VTT/time formats
+│   ├── wav.test.js            # RIFF parse, split round-trip
+│   └── mock-cohere.js         # offline stand-in for the Cohere endpoint
+└── docs/                      # popup screenshots
 ```
 
 ## License

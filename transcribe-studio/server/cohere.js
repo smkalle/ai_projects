@@ -1,6 +1,11 @@
 import { isWav, splitWav } from './wav.js';
 
 export const COHERE_TRANSCRIPTIONS_URL = 'https://api.cohere.com/v2/audio/transcriptions';
+
+/** Overridable so tests and a local mock can stand in for the API. */
+function endpoint() {
+  return process.env.COHERE_TRANSCRIPTIONS_URL || COHERE_TRANSCRIPTIONS_URL;
+}
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const CHUNK_SECONDS = 600;
 export const MODELS = ['cohere-transcribe-2.0', 'cohere-transcribe-2.0-nano'];
@@ -89,7 +94,7 @@ async function callCohere({ buffer, filename, mime, model, language, transcriptM
 
   let res;
   try {
-    res = await fetch(COHERE_TRANSCRIPTIONS_URL, {
+    res = await fetch(endpoint(), {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}` },
       body: form,

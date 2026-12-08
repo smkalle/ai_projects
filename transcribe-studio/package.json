@@ -12,6 +12,8 @@
     "start": "node server/server.js",
     "cli": "node server/cli.js",
     "test": "node --test tests/",
+    "preview": "node scripts/preview.js",
+    "mock": "node tests/mock-cohere.js",
     "icons": "node scripts/make_icons.js"
   }
 }
