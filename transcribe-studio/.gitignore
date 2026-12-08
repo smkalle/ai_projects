@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 dist/
 .wav-cache/
+
+# The repo-root .gitignore is Python-flavoured and ignores every `lib/`;
+# the extension's browser modules live there.
+!extension/lib/
