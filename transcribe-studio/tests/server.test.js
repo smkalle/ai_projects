@@ -86,6 +86,39 @@ test('unknown paths get a JSON 404 that points at the form', async () => {
   assert.match(body.hint, /GET \//);
 });
 
+test('the bundled samples are listed with their licence and transcripts', async () => {
+  const res = await fetch(`${base}/assets/samples/index.json`);
+  const body = await res.json();
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  assert.match(body.dataset, /LJ Speech/i);
+  assert.match(body.license, /CC0/);
+  assert.ok(body.samples.length >= 2);
+
+  for (const sample of body.samples) {
+    assert.match(sample.file, /^[a-z0-9-]+\.mp3$/);
+    assert.ok(sample.reference?.length > 10, `${sample.id} needs a reference transcript`);
+    assert.ok(sample.seconds > 0);
+  }
+});
+
+test('sample audio is served as MP3 and nothing else is', async () => {
+  const index = await (await fetch(`${base}/assets/samples/index.json`)).json();
+  const first = index.samples[0];
+
+  const mp3 = await fetch(`${base}/assets/samples/${first.file}`);
+  assert.equal(mp3.status, 200);
+  assert.equal(mp3.headers.get('content-type'), 'audio/mpeg');
+  assert.ok((await mp3.arrayBuffer()).byteLength > 1000);
+  assert.match(mp3.headers.get('cache-control'), /max-age/);
+
+  for (const path of ['/assets/samples/nope.mp3', '/assets/samples/..%2F..%2Fserver.js', '/assets/samples/index.txt']) {
+    const res = await fetch(`${base}${path}`);
+    assert.equal(res.status, 404, `${path} must not be served`);
+  }
+});
+
 test('POST /api/transcribe still requires the proxy token', async () => {
   const res = await fetch(`${base}/api/transcribe`, { method: 'POST', body: 'x' });
   assert.equal(res.status, 401);

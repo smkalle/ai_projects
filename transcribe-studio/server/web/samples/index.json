@@ -1,0 +1,51 @@
+{
+  "dataset": "The LJ Speech Dataset",
+  "source": "https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset",
+  "upstream": "https://keithito.com/LJ-Speech-Dataset/",
+  "license": "CC0 1.0 (public domain dedication)",
+  "readBy": "Linda Johnson",
+  "textSource": "A History of the Art of Printing (public domain)",
+  "processing": "16 kHz mono MP3 at 64 kbps, re-encoded from the dataset's 22.05 kHz WAV",
+  "note": "Each sample is one or more dataset clips. Sentence breaks were added where clips were joined, so compare word sequences rather than punctuation.",
+  "samples": [
+    {
+      "id": "tiny",
+      "file": "tiny.mp3",
+      "label": "One line",
+      "note": "1.9 s · single sentence",
+      "seconds": 1.9,
+      "reference": "In being comparatively modern.",
+      "clips": [
+        "LJ001-0002"
+      ]
+    },
+    {
+      "id": "short",
+      "file": "short.mp3",
+      "label": "A paragraph",
+      "note": "8.1 s · one long sentence",
+      "seconds": 8.1,
+      "reference": "The invention of movable metal letters in the middle of the fifteenth century may justly be considered as the invention of the art of printing.",
+      "clips": [
+        "LJ001-0005"
+      ]
+    },
+    {
+      "id": "long",
+      "file": "long.mp3",
+      "label": "A minute",
+      "note": "60.5 s · seven sentences, with gaps",
+      "seconds": 60.5,
+      "reference": "Printing, in the only sense with which we are at present concerned, differs from most if not from all the arts and crafts represented in the Exhibition. For although the Chinese took impressions from wood blocks engraved in relief for centuries before the woodcutters of the Netherlands, by a similar process. Produced the block books, which were the immediate predecessors of the true printed book. The invention of movable metal letters in the middle of the fifteenth century may justly be considered as the invention of the art of printing. The earliest book printed with movable types, the Gutenberg, or \"forty-two line Bible\" of about fourteen fifty-five. Now, as all books not primarily intended as picture-books consist principally of types composed to form letterpress. Especially as no more time is occupied, or cost incurred, in casting, setting, or printing beautiful letters.",
+      "clips": [
+        "LJ001-0001",
+        "LJ001-0003",
+        "LJ001-0004",
+        "LJ001-0005",
+        "LJ001-0007",
+        "LJ001-0010",
+        "LJ001-0012"
+      ]
+    }
+  ]
+}

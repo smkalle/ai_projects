@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mmss, srtTime, toSrt, toVtt, vttTime, wordsToCues } from '../extension/lib/subtitles.js';
+import { mmss, srtTime, textTokens, toSrt, toVtt, vttTime, wordAccuracy, wordsToCues } from '../extension/lib/subtitles.js';
 
 const WORDS = [
   { word: 'I', start: 0.32, end: 0.4 },
@@ -101,4 +101,19 @@ test('empty or missing words never throw', () => {
   assert.equal(toSrt(undefined).trim(), '');
   assert.ok(toVtt(undefined).startsWith('WEBVTT'));
   assert.deepEqual(wordsToCues(undefined), []);
+});
+
+test('textTokens lowercases and drops punctuation', () => {
+  assert.deepEqual(textTokens('Hello, World!  1455'), ['hello', 'world', '1455']);
+  assert.deepEqual(textTokens("don't stop"), ["don't", 'stop']);
+  assert.deepEqual(textTokens(undefined), []);
+});
+
+test('wordAccuracy measures reference words found in order', () => {
+  const ref = 'The invention of movable metal letters';
+  assert.equal(wordAccuracy(ref, ref), 100);
+  assert.equal(wordAccuracy(ref, 'the invention of movable metal letters'), 100, 'case and punctuation are ignored');
+  assert.equal(wordAccuracy(ref, 'The invention of metal letters'), 83, 'five of six reference words survive');
+  assert.equal(wordAccuracy(ref, 'completely different'), 0);
+  assert.equal(wordAccuracy('', 'anything'), 100, 'no reference means nothing to miss');
 });

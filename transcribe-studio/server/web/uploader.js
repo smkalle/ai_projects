@@ -1,9 +1,9 @@
-import { mmss, toSrt, toVtt } from '/assets/subtitles.js';
+import { mmss, toSrt, toVtt, wordAccuracy } from '/assets/subtitles.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_BYTES = 25 * 1024 * 1024;
 
-const state = { file: null, result: null, audioUrl: null, startedAt: 0, timer: null, activeWord: -1 };
+const state = { file: null, result: null, audioUrl: null, startedAt: 0, timer: null, activeWord: -1, reference: null };
 
 /* ---------- credentials from the URL ---------- */
 
@@ -20,6 +20,7 @@ const prefill = {
   model: params.get('model') || 'cohere-transcribe-2.0',
   language: params.get('language') || 'auto',
   mode: params.get('mode') === 'clean' ? 'clean' : 'verbatim',
+  sample: params.get('sample') || '',
 };
 
 // Get the secret out of the address bar and out of history straight away.
@@ -91,7 +92,7 @@ $('file').addEventListener('change', (e) => { pick(e.target.files?.[0]); e.targe
 }));
 drop.addEventListener('drop', (e) => pick(e.dataTransfer?.files?.[0]));
 
-function pick(file) {
+function pick(file, { reference = null, sample = null } = {}) {
   if (!file) return;
 
   const isWav = /\.wav$/i.test(file.name) || file.type === 'audio/wav';
@@ -102,17 +103,88 @@ function pick(file) {
   }
 
   state.file = file;
+  state.reference = reference;
   drop.classList.add('has-file');
-  $('dropTitle').textContent = file.name;
-  $('dropSub').textContent = `${mb(file.size)} · ${file.type || 'audio'} · click to replace`;
+  $('dropTitle').textContent = sample ? `${sample.label} · ${file.name}` : file.name;
+  $('dropSub').textContent = `${mb(file.size)} · ${file.type || 'audio'}${sample ? ` · ${sample.note}` : ''} · click to replace`;
   $('submit').disabled = false;
+  $('reference').hidden = true;
   setStatus('Ready to transcribe.', '');
 }
 
+/* ---------- bundled samples (CC0, from Kaggle) ---------- */
+
+let sampleIndex = null;
+
+async function loadSamples() {
+  try {
+    const res = await fetch('/assets/samples/index.json');
+    if (!res.ok) return;
+    sampleIndex = await res.json();
+  } catch {
+    return;
+  }
+
+  const list = $('sampleList');
+  list.replaceChildren();
+
+  for (const sample of sampleIndex.samples ?? []) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sample';
+    btn.dataset.sample = sample.id;
+    btn.innerHTML = `<strong>${escapeHtml(sample.label)}</strong><span>${escapeHtml(sample.note)}</span>`;
+    btn.addEventListener('click', () => useSample(sample));
+    list.append(btn);
+  }
+
+  if (sampleIndex.samples?.length) $('samples').hidden = false;
+  $('sampleSource').innerHTML =
+    `Test clips: <a href="${escapeHtml(sampleIndex.source)}" target="_blank" rel="noreferrer">${escapeHtml(sampleIndex.dataset)}</a> · ${escapeHtml(sampleIndex.license)} · 16 kHz mono MP3`;
+
+  const wanted = prefill.sample || params.get('sample');
+  if (wanted) {
+    const sample = sampleIndex.samples.find((s) => s.id === wanted);
+    if (sample) useSample(sample, { autostart: true });
+  }
+}
+
+async function useSample(sample, { autostart = false } = {}) {
+  const buttons = $('sampleList').querySelectorAll('button');
+  buttons.forEach((b) => { b.disabled = true; });
+
+  try {
+    setStatus(`Loading ${sample.label.toLowerCase()}…`, 'busy');
+    const res = await fetch(`/assets/samples/${sample.file}`);
+    if (!res.ok) throw new Error(`Could not load the sample (HTTP ${res.status})`);
+
+    const blob = await res.blob();
+    const file = new File([blob], sample.file, { type: 'audio/mpeg' });
+    pick(file, { reference: sample.reference, sample });
+
+    if (autostart || $('key').value.trim() || health.keyConfigured) {
+      await start();
+    } else {
+      setStatus('Sample loaded — add a Cohere API key, then press Transcribe.', '');
+      $('creds').open = true;
+    }
+  } catch (err) {
+    setStatus(err.message, 'error');
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+}
+
+loadSamples();
+
 /* ---------- submit ---------- */
 
-$('form').addEventListener('submit', async (e) => {
+$('form').addEventListener('submit', (e) => {
   e.preventDefault();
+  start();
+});
+
+async function start() {
   if (!state.file) return;
 
   const key = $('key').value.trim();
@@ -166,7 +238,7 @@ $('form').addEventListener('submit', async (e) => {
     clearInterval(state.timer);
     $('submit').disabled = false;
   }
-});
+}
 
 /* ---------- result ---------- */
 
@@ -181,21 +253,40 @@ function render(result) {
   player.hidden = false;
 
   const chips = [
-    result.model?.includes('nano') ? 'Nano · 450M' : 'Transcribe 2 · 2B',
-    result.language === 'auto' ? 'auto-detected' : langName(result.language),
-    document.querySelector('input[name="mode"]:checked').value,
+    { text: result.model?.includes('nano') ? 'Nano · 450M' : 'Transcribe 2 · 2B', cls: 'accent' },
+    { text: result.language === 'auto' ? 'auto-detected' : langName(result.language) },
+    { text: document.querySelector('input[name="mode"]:checked').value },
   ];
-  if (result.duration) chips.push(`${mmss(result.duration)} audio`);
-  if (result.words?.length) chips.push(`${result.words.length.toLocaleString()} words`);
-  if (result.chunks > 1) chips.push(`${result.chunks} chunks`);
-  if (result.elapsedMs) chips.push(secs(result.elapsedMs));
+  if (result.duration) chips.push({ text: `${mmss(result.duration)} audio` });
+  if (result.words?.length) chips.push({ text: `${result.words.length.toLocaleString()} words` });
+  if (result.chunks > 1) chips.push({ text: `${result.chunks} chunks` });
+  if (result.elapsedMs) chips.push({ text: secs(result.elapsedMs) });
+
+  if (state.reference) {
+    const pct = wordAccuracy(state.reference, result.text);
+    chips.push({
+      text: `${pct}% of reference words`,
+      cls: pct >= 90 ? 'good' : pct >= 70 ? 'warn' : 'bad',
+    });
+  }
 
   $('meta').innerHTML = chips
-    .map((text, i) => `<span class="chip${i === 0 ? ' accent' : ''}">${escapeHtml(text)}</span>`)
+    .map(({ text, cls }) => `<span class="chip${cls ? ` ${cls}` : ''}">${escapeHtml(text)}</span>`)
     .join('');
 
   renderWords();
+  renderReference();
   $('count').textContent = `${(result.text ?? '').length.toLocaleString()} chars`;
+}
+
+function renderReference() {
+  const block = $('reference');
+  if (!state.reference) {
+    block.hidden = true;
+    return;
+  }
+  $('referenceText').textContent = state.reference;
+  block.hidden = false;
 }
 
 function renderWords() {
@@ -275,7 +366,7 @@ function download(kind) {
   let mime = 'text/plain;charset=utf-8';
 
   if (kind === 'json') {
-    content = JSON.stringify(result, null, 2);
+    content = JSON.stringify(state.reference ? { ...result, reference: state.reference } : result, null, 2);
     mime = 'application/json';
   } else if (kind === 'srt' || kind === 'vtt') {
     if (!result.words?.length) return setStatus('This result has no word timestamps.', 'error');
@@ -297,7 +388,9 @@ $('reset').addEventListener('click', () => {
   state.file = null;
   state.result = null;
   state.audioUrl = null;
+  state.reference = null;
   $('result').hidden = true;
+  $('reference').hidden = true;
   $('player').removeAttribute('src');
   $('submit').disabled = true;
   $('reset').hidden = true;

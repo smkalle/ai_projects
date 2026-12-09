@@ -106,3 +106,38 @@ export function wordsToText(words, fallback = '') {
     .join(' ');
   return joined || fallback;
 }
+
+/** Lowercased words, punctuation stripped — the unit of comparison for accuracy. */
+export function textTokens(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}' ]+/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * Share of reference words that appear, in order, in the hypothesis.
+ *
+ * Longest-common-subsequence over normalised words: insensitive to inserted
+ * or substituted words, and to punctuation and case. 100 when the reference
+ * is empty, so a missing reference never reads as a total failure.
+ */
+export function wordAccuracy(reference, hypothesis) {
+  const ref = textTokens(reference);
+  const hyp = textTokens(hypothesis);
+  if (!ref.length) return 100;
+
+  let prev = new Array(hyp.length + 1).fill(0);
+  for (let i = 1; i <= ref.length; i += 1) {
+    const row = new Array(hyp.length + 1).fill(0);
+    for (let j = 1; j <= hyp.length; j += 1) {
+      row[j] = ref[i - 1] === hyp[j - 1]
+        ? prev[j - 1] + 1
+        : Math.max(prev[j], row[j - 1]);
+    }
+    prev = row;
+  }
+
+  return Math.round((prev[hyp.length] / ref.length) * 100);
+}

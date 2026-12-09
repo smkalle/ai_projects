@@ -34,6 +34,7 @@ A browser extension has no safe place to keep an API key — anything shipped in
 | **Record a tab** | Captures the audio of the current tab (meetings, videos, calls) and keeps playing it to your speakers while recording. |
 | **Record the mic** | Background capture in an offscreen document, so the popup can close and the recording continues. |
 | **Drop a file** | WAV, MP3, MPEG/MPGA, FLAC, OGG. |
+| **Bundled samples** | Three CC0 speech clips (from the LJ Speech dataset on Kaggle) load with one click, so you can test the whole pipeline without hunting for audio. |
 | **Web upload form** | The proxy serves its own page, so you can transcribe from any device on the tailnet — no extension install. |
 | **Word-level timestamps** | Rendered as clickable words that seek the audio player; exported as SRT/VTT cues. |
 | **Automatic language detection** | `language=auto`, or pin any of the 14 supported languages. |
@@ -91,10 +92,27 @@ https://<machine>.<tailnet>.ts.net/#key=<COHERE_KEY>&token=<PROXY_TOKEN>
 | `model` | `cohere-transcribe-2.0` (default) or `cohere-transcribe-2.0-nano` |
 | `language` | `auto` (default) or any supported code |
 | `mode` | `verbatim` (default) or `clean` |
+| `sample` | `tiny`, `short` or `long` — load that bundled clip on open |
 
 **Use `#` (fragment), not `?`.** The fragment is read by the page and then deleted from the address bar with `history.replaceState`; it never reaches the server and never lands in a proxy or Tailscale access log. `?key=…` also works, and the page warns you when it sees one, because that form does end up in server logs and browser history. Either way, a link with a key in it is a secret: treat it like the key itself, don't paste it into chat, and don't put it behind a public tunnel.
 
 Nothing is stored: the page keeps the key in a password field for the session, the proxy forwards it to Cohere and drops it.
+
+### Testing it without an audio file
+
+The form ships three clips under **No audio handy? Try a bundled sample** — one click loads the MP3 and starts transcribing (or just loads it, if no key is set yet):
+
+| Sample | Length | Content |
+| --- | --- | --- |
+| One line | 1.9 s | a single sentence |
+| A paragraph | 8.1 s | one long sentence |
+| A minute | 60.5 s | seven sentences joined with pauses |
+
+They come from [The LJ Speech Dataset](https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset) on Kaggle (CC0 public domain, read by Linda Johnson, text from *A History of the Art of Printing*). They were re-encoded to 16 kHz mono MP3 so the whole directory stays under 1 MB; provenance, the clips used and the regeneration steps are in `server/web/samples/ATTRIBUTION.md`.
+
+Because each sample has a reference transcript, the result shows an accuracy chip — the share of reference words that appear in order in the transcript (longest common subsequence, ignoring case and punctuation) — plus a collapsible **Reference transcript** to diff by eye. With `npm run mock` the mock replays those reference transcripts, so the whole loop, accuracy chip included, works with no API key.
+
+`#sample=short` in the URL loads one on page open, which is handy for screenshots and for checking a deployment.
 
 ## CLI
 
@@ -112,6 +130,8 @@ Options: `--model`, `--language`, `--mode verbatim|clean`, `--timestamps`, `--sr
 ```http
 GET /            → upload form (static HTML/CSS/JS, key via ?key= or #key=)
 GET /assets/*    → the form's CSS/JS
+GET /assets/samples/index.json → bundled CC0 test clips + reference transcripts
+GET /assets/samples/<id>.mp3   → the clip itself
 GET /health
 → {"ok":true,"service":"transcribe-studio-proxy","keyConfigured":true,"authRequired":false,"models":[...],"maxUploadMB":25}
 
@@ -178,7 +198,7 @@ Figures from Cohere's launch materials (1 Dec 2026). Nano has ~450M parameters a
 No test framework, no dependencies — Node's built-in runner:
 
 ```bash
-npm test        # 30 tests: subtitle cueing, WAV parsing/splitting, API request shape, chunk merge, token auth, errors, served pages
+npm test        # 34 tests: subtitle cueing, word accuracy, WAV parsing/splitting, API shape, chunk merge, token auth, served pages, samples
 npm run icons   # regenerate extension/icons/*.png from code
 ```
 
@@ -192,7 +212,8 @@ Two helpers make the extension developable without a key or a microphone:
 npm run preview   # popup UI with seeded data → http://127.0.0.1:8788/preview.html
                   # ?view=record|recording|transcript  &source=mic|tab  &full=1
 
-npm run mock      # fake Cohere endpoint on :8899, returns the quickstart sample
+npm run mock      # fake Cohere endpoint on :8899, returns the quickstart sample,
+                  # or the reference transcript when the upload is a bundled sample
 # then, in another shell:
 COHERE_TRANSCRIPTIONS_URL=http://127.0.0.1:8899/v2/audio/transcriptions \
   COHERE_API_KEY=mock npm start
@@ -218,6 +239,7 @@ transcribe-studio/
 │   ├── wav.js                 # RIFF parse/build/split
 │   ├── cli.js                 # command-line transcription
 │   └── web/                   # the upload form (index.html, uploader.css/js)
+│       └── samples/           # CC0 test clips from LJ Speech + index.json
 ├── scripts/
 │   ├── make_icons.js          # dependency-free PNG renderer
 │   └── preview.js             # popup preview with a stubbed chrome.* API

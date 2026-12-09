@@ -26,6 +26,12 @@
       <span id="dropSub">WAV · MP3 · FLAC · OGG · up to 25 MB (longer WAVs are split automatically)</span>
     </label>
 
+    <div class="samples" id="samples" hidden>
+      <span class="label">No audio handy? Try a bundled sample</span>
+      <div class="sample-list" id="sampleList"></div>
+      <p class="hint" id="sampleSource"></p>
+    </div>
+
     <div class="grid">
       <label class="field">
         <span>Model</span>
@@ -102,6 +108,11 @@
       <button type="button" data-dl="vtt">VTT</button>
       <button type="button" data-dl="json">JSON</button>
     </div>
+
+    <details class="reference" id="reference" hidden>
+      <summary>Reference transcript</summary>
+      <p id="referenceText"></p>
+    </details>
   </section>
 
   <footer class="foot">

@@ -32,6 +32,9 @@ const ASSETS = {
   '/assets/subtitles.js': ['../extension/lib/subtitles.js', 'text/javascript; charset=utf-8'],
 };
 
+/** Bundled CC0 test clips (see web/samples/ATTRIBUTION.md). */
+const SAMPLES_DIR = new URL('./web/samples/', import.meta.url);
+
 const server = createServer(async (req, res) => {
   const cors = {
     'Access-Control-Allow-Origin': req.headers.origin || '*',
@@ -64,6 +67,24 @@ const server = createServer(async (req, res) => {
     if ((req.method === 'GET' || req.method === 'HEAD') && asset) {
       const body = await readFile(new URL(asset[0], import.meta.url));
       return send(res, 200, asset[1], body, { ...cors, 'Cache-Control': 'no-cache' });
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/assets/samples/')) {
+      const name = url.pathname.slice('/assets/samples/'.length);
+      // Flat directory, no traversal: index.json plus <id>.mp3.
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:mp3|json)$/.test(name)) {
+        throw new ApiError(404, 'Sample not found', 'GET /assets/samples/index.json lists the bundled test clips.');
+      }
+
+      let body;
+      try {
+        body = await readFile(new URL(name, SAMPLES_DIR));
+      } catch {
+        throw new ApiError(404, 'Sample not found', 'GET /assets/samples/index.json lists the bundled test clips.');
+      }
+
+      const type = name.endsWith('.json') ? 'application/json; charset=utf-8' : 'audio/mpeg';
+      return send(res, 200, type, body, { ...cors, 'Cache-Control': 'public, max-age=86400' });
     }
 
     if (url.pathname === '/favicon.ico') {
