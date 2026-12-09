@@ -14,6 +14,7 @@
     "test": "node --test tests/",
     "preview": "node scripts/preview.js",
     "mock": "node tests/mock-cohere.js",
-    "icons": "node scripts/make_icons.js"
+    "icons": "node scripts/make_icons.js",
+    "verify": "node scripts/verify.js"
   }
 }
