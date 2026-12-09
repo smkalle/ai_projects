@@ -50,6 +50,14 @@ function bind() {
 
   $('saveSettings').addEventListener('click', saveSettings);
 
+  // The docs live on the proxy, so the link follows the configured proxy URL.
+  $('docsLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    const url = `${settings.proxyUrl.replace(/\/+$/, '')}/docs`;
+    chrome.tabs.create({ url });
+    window.close();
+  });
+
   $('model').addEventListener('change', (e) => persist({ model: e.target.value }));
   $('language').addEventListener('change', (e) => persist({ language: e.target.value }));
 

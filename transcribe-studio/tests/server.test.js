@@ -142,9 +142,10 @@ test('GET /docs serves the learner guide with references', async () => {
   assert.match(css.headers.get('content-type'), /text\/css/);
 });
 
-test('the form links to the docs and lists the samples', async () => {
+test('the form links to the docs from the header and the footer', async () => {
   const body = await (await fetch(`${base}/`)).text();
-  assert.match(body, /href="\/docs"/);
+  assert.match(body, /class="help" href="\/docs"/);
+  assert.match(body, /docs for learners/);
   assert.match(body, /id="sampleList"/);
 });
 

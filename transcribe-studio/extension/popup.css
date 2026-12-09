@@ -308,3 +308,6 @@ button.primary:hover { filter: brightness(1.06); }
   color: var(--muted);
 }
 .badge { border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.foot-links { display: inline-flex; align-items: center; gap: 8px; }
+.foot-links a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted #3a4f66; }
+.foot-links a:hover { color: var(--accent); border-bottom-color: rgba(79, 240, 192, 0.5); }

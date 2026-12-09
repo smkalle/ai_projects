@@ -95,7 +95,10 @@ function previewHtml(view, source, full) {
         onChanged: { addListener() {} },
       },
       runtime: { sendMessage: async () => ({ ok: true, startedAt: Date.now() }) },
-      tabs: { query: async () => [{ id: 1 }] },
+      tabs: {
+        query: async () => [{ id: 1 }],
+        create: async ({ url }) => { console.log('[preview] would open', url); },
+      },
       tabCapture: { getMediaStreamId: async () => 'preview' },
     };
     window.__PREVIEW__ = true;

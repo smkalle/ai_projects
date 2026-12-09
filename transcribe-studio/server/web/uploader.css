@@ -59,6 +59,24 @@ body {
 .pill.ok { color: var(--accent); border-color: rgba(79, 240, 192, 0.35); background: rgba(79, 240, 192, 0.07); }
 .pill.warn { color: #ffc46b; border-color: rgba(255, 196, 107, 0.3); background: rgba(255, 196, 107, 0.07); }
 
+.head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.help {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; line-height: 1;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel); color: var(--muted);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.help span {
+  width: 15px; height: 15px;
+  display: grid; place-items: center;
+  border: 1px solid #3a4f66; border-radius: 50%;
+  font-size: 10px; color: var(--accent);
+}
+.help:hover, .help:focus-visible { border-color: rgba(79, 240, 192, 0.4); color: var(--text); outline: none; }
+
 .drop {
   display: grid; gap: 5px; place-items: center; text-align: center;
   padding: 30px 18px;
