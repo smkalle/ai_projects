@@ -15,15 +15,22 @@
  *        body: raw audio bytes (Content-Type: audio/wav | audio/mpeg | ...)
  */
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { extractToken, tokenMatches } from './auth.js';
 import { ApiError, LANGUAGES, MODELS, transcribe } from './cohere.js';
+import { createLimiter } from './ratelimit.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
-const MAX_BODY_BYTES = 96 * 1024 * 1024; // long WAVs are split server-side
+const MAX_BODY_BYTES = Math.max(1, Number(process.env.MAX_BODY_MB || 96)) * 1024 * 1024; // long WAVs are split server-side
+const RATE_LIMIT = Number(process.env.RATE_LIMIT ?? 60);
+const RATE_WINDOW_MS = Number(process.env.RATE_WINDOW_MS || 60_000);
+const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 120_000);
 const KEY = process.env.COHERE_API_KEY || process.env.TRIAL_KEY || '';
 const TOKEN = process.env.PROXY_TOKEN || '';
+const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const takeToken = createLimiter({ limit: RATE_LIMIT, windowMs: RATE_WINDOW_MS });
 
 /** Static files served next to the upload form. */
 const ASSETS = {
@@ -38,13 +45,11 @@ const ASSETS = {
 const SAMPLES_DIR = new URL('./web/samples/', import.meta.url);
 
 const server = createServer(async (req, res) => {
-  const cors = {
-    'Access-Control-Allow-Origin': req.headers.origin || '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Cohere-Key, X-Proxy-Token',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
+
+  const cors = corsFor(req);
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, cors);
@@ -53,15 +58,28 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const readOnly = req.method === 'GET' || req.method === 'HEAD';
+  const knownPath =
+    url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/docs' ||
+    url.pathname === '/docs.html' || url.pathname === '/health' || url.pathname === '/favicon.ico' ||
+    url.pathname.startsWith('/assets/');
+  const allowed = url.pathname === '/health' ? 'GET' : 'GET, HEAD';
 
   try {
+    if (!readOnly && knownPath) {
+      return methodNotAllowed(res, allowed, cors);
+    }
+
+    if (req.method !== 'POST' && url.pathname === '/api/transcribe') {
+      return methodNotAllowed(res, 'POST, OPTIONS', cors);
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/' || url.pathname === '/index.html')) {
       const page = await readFile(new URL('./web/index.html', import.meta.url));
       return html(res, 200, page, {
         ...cors,
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy':
-          "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'",
+          "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       });
     }
 
@@ -71,7 +89,7 @@ const server = createServer(async (req, res) => {
         ...cors,
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy':
-          "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'",
+          "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
       });
     }
 
@@ -116,11 +134,23 @@ const server = createServer(async (req, res) => {
         authOk: !TOKEN || tokenMatches(extractToken(req.headers), TOKEN),
         models: MODELS,
         maxUploadMB: 25,
+        maxBodyMB: Math.round(MAX_BODY_BYTES / 1024 / 1024),
+        rateLimitPerMinute: RATE_LIMIT,
       }, cors);
     }
 
     if (req.method === 'POST' && url.pathname === '/api/transcribe') {
       const started = Date.now();
+
+      const gate = takeToken(clientKey(req));
+      if (!gate.ok) {
+        throw new ApiError(
+          429,
+          'Rate limit exceeded',
+          `Wait ${gate.retryAfter}s before sending more audio.`,
+          { 'Retry-After': String(gate.retryAfter) },
+        );
+      }
 
       if (!tokenMatches(extractToken(req.headers), TOKEN)) {
         throw new ApiError(
@@ -163,24 +193,38 @@ const server = createServer(async (req, res) => {
         `bytes=${buffer.length} chunks=${result.chunks} ms=${Date.now() - started} words=${result.words?.length ?? 0}`,
       );
 
-      return json(res, 200, { ...result, model, elapsedMs: Date.now() - started }, cors);
+      return json(res, 200, { ...result, model, elapsedMs: Date.now() - started }, {
+        ...cors,
+        'RateLimit-Remaining': String(gate.remaining),
+      });
     }
 
     json(res, 404, { error: 'Not found', hint: 'GET / for the upload form, GET /health for status, POST /api/transcribe for audio.' }, cors);
   } catch (err) {
     const status = err instanceof ApiError ? err.status : 500;
     if (status >= 500) console.error('[error]', err);
+    const headers = { ...cors, ...(err.headers || {}) };
+    if (status === 413) {
+      headers.Connection = 'close';
+      // Stop the sender from uploading the rest of a file we will not read.
+      res.on('finish', () => req.destroy());
+    }
     json(res, status, {
       error: err.message || 'Internal error',
       hint: err.hint || '',
-    }, cors);
+    }, headers);
   }
 });
+
+server.requestTimeout = REQUEST_TIMEOUT_MS;
+server.headersTimeout = 30_000;
+server.keepAliveTimeout = 5_000;
 
 server.listen(PORT, HOST, () => {
   console.log(`Transcribe Studio proxy → http://${HOST}:${PORT}`);
   console.log(KEY ? 'Cohere key: loaded from environment' : 'Cohere key: not set (expecting X-Cohere-Key from the extension)');
   console.log(TOKEN ? 'Auth: shared token required' : 'Auth: open (no PROXY_TOKEN set)');
+  console.log(RATE_LIMIT ? `Rate limit: ${RATE_LIMIT} requests / ${RATE_WINDOW_MS / 1000}s` : 'Rate limit: off');
 });
 
 function readBody(req) {
@@ -190,8 +234,8 @@ function readBody(req) {
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        req.pause();
         reject(new ApiError(413, 'Request body too large', 'Split the audio into shorter files.'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
@@ -199,6 +243,50 @@ function readBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+function methodNotAllowed(res, allow, headers = {}) {
+  const payload = JSON.stringify({ error: 'Method not allowed', hint: `Use ${allow} on this path.` });
+  res.writeHead(405, {
+    ...headers,
+    Allow: allow,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(payload),
+  });
+  res.end(payload);
+}
+
+/**
+ * CORS is for the extension and for explicitly allowed origins. A random
+ * website must not be able to spend the proxy's Cohere key from a visitor's
+ * browser, so unknown origins get no `Access-Control-Allow-Origin` at all.
+ */
+function corsFor(req) {
+  const origin = req.headers.origin || '';
+  const host = req.headers.host || '';
+  const allowed =
+    !origin ||
+    origin.startsWith('chrome-extension://') ||
+    origin === `http://${host}` ||
+    origin === `https://${host}` ||
+    EXTRA_ORIGINS.includes(origin);
+
+  if (!allowed) return { Vary: 'Origin' };
+
+  return {
+    'Access-Control-Allow-Origin': origin || '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Cohere-Key, X-Proxy-Token',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+/** Bucket per token (hashed, so the secret is not held as a map key) or per IP. */
+function clientKey(req) {
+  const token = extractToken(req.headers);
+  if (token) return `t:${createHash('sha256').update(token).digest('hex').slice(0, 16)}`;
+  return `ip:${req.socket.remoteAddress || 'unknown'}`;
 }
 
 function json(res, status, body, headers = {}) {

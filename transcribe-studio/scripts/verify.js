@@ -54,6 +54,8 @@ try {
       PROXY_TOKEN: TOKEN,
       COHERE_API_KEY: '',
       COHERE_TRANSCRIPTIONS_URL: `http://127.0.0.1:${mockPort}/v2/audio/transcriptions`,
+      MAX_BODY_MB: '1',
+      RATE_LIMIT: '1000',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -74,7 +76,7 @@ try {
     assert(page.body.includes('id="cancel" hidden'), 'cancel affordance');
     assert(page.body.includes('id="retry" hidden'), 'retry affordance');
     assert(!/<script(?![^>]*\bsrc=)[^>]*>/.test(page.body), 'no inline script');
-    return '200, CSP, docs link, no inline JS';
+    return '200, CSP, skip link, docs, cancel/retry, security headers';
   }));
 
   const docs = await get(`${base}/docs`);
@@ -129,6 +131,37 @@ try {
     assert(body.models.length === 2, 'two models');
     assert(body.maxUploadMB === 25, 'upload cap');
     return 'ok, auth on, 2 models';
+  }));
+
+
+  results.push(await step('wrong methods get a 405 with Allow', async () => {
+    const page = await fetch(`${base}/`, { method: 'POST' });
+    assert(page.status === 405, `POST / status ${page.status}`);
+    assert(page.headers.get('allow') === 'GET, HEAD', `Allow: ${page.headers.get('allow')}`);
+    const api = await fetch(`${base}/api/transcribe`, { method: 'DELETE' });
+    assert(api.status === 405, `DELETE api status ${api.status}`);
+    assert(/POST/.test(api.headers.get('allow') ?? ''), 'Allow header');
+    return 'GET/HEAD on pages, POST on the API';
+  }));
+
+  results.push(await step('CORS is closed to unknown origins', async () => {
+    const evil = await fetch(`${base}/health`, { headers: { Origin: 'https://evil.example' } });
+    assert(evil.headers.get('access-control-allow-origin') === null, 'evil origin was allowed');
+    const extension = await fetch(`${base}/health`, { headers: { Origin: 'chrome-extension://verify' } });
+    assert(extension.headers.get('access-control-allow-origin') === 'chrome-extension://verify', 'extension origin');
+    return 'extension yes, random site no';
+  }));
+
+  results.push(await step('oversized bodies get a 413, not a reset', async () => {
+    const res = await fetch(`${base}/api/transcribe`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'audio/wav' },
+      body: Buffer.alloc(2 * 1024 * 1024, 1),
+    });
+    assert(res.status === 413, `status ${res.status}`);
+    const body = await res.json();
+    assert(/Split/.test(body.hint ?? ''), 'hint');
+    return '413 with a hint';
   }));
 
   results.push(await step('POST /api/transcribe is closed without a token', async () => {

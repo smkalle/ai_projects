@@ -194,6 +194,8 @@ Because the URL is reachable by every device in the tailnet, set a shared secret
 PROXY_TOKEN=$(openssl rand -hex 24)   # in ~/.config/transcribe-studio.env
 ```
 
+Operational limits are environment variables too: `RATE_LIMIT` (default 60 requests per minute per token/IP), `MAX_BODY_MB` (96), `REQUEST_TIMEOUT_MS` (120 s), and `ALLOWED_ORIGINS` for extra browser origins. CORS only answers the extension and same-origin pages, so an unrelated website cannot spend the proxy's key from a visitor's browser.
+
 With `PROXY_TOKEN` set, `/api/transcribe` requires `Authorization: Bearer <token>` (or `X-Proxy-Token`) and returns 401 otherwise; paste the same token into the extension's **⚙ Settings → Proxy token**. Keep the Cohere key in each extension install (sent per request as `X-Cohere-Key`) rather than in the server's `COHERE_API_KEY`, so a leaked token costs you access rather than your key. `/health` stays open but reports `authRequired` so the popup can tell you what is missing. If the host sleeps or logs out, the user service goes down with it.
 
 ## Model notes

@@ -15,10 +15,11 @@ export const LANGUAGES = [
 ];
 
 export class ApiError extends Error {
-  constructor(status, message, hint = '') {
+  constructor(status, message, hint = '', headers = {}) {
     super(message);
     this.status = status;
     this.hint = hint;
+    this.headers = headers;
   }
 }
 
