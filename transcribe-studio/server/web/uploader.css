@@ -106,7 +106,7 @@ body {
 }
 .drop:hover, .drop.over { border-color: var(--accent); background: rgba(79, 240, 192, 0.06); }
 .drop strong { font-size: 14px; }
-.drop span { color: var(--muted); font-size: 11.5px; max-width: 46ch; }
+.drop span { color: var(--muted); font-size: 11.5px; max-width: 46ch; overflow-wrap: anywhere; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79, 240, 192, 0.2); }
 .drop.has-file { border-style: solid; border-color: rgba(79, 240, 192, 0.4); }
@@ -132,7 +132,7 @@ body {
 .field em { font-style: normal; text-transform: none; letter-spacing: 0; opacity: 0.8; }
 
 input[type="password"], select {
-  width: 100%; padding: 8px 10px;
+  width: 100%; padding: 8px 10px; min-height: 40px;
   border-radius: 8px; border: 1px solid var(--line);
   background: #0e151d; color: var(--text); font: inherit; outline: none;
 }
@@ -151,7 +151,7 @@ input[type="password"]:focus, select:focus { border-color: #3d6a5d; box-shadow: 
 .segmented input:focus-visible + span { box-shadow: 0 0 0 2px var(--accent); }
 
 .creds { margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(14, 21, 29, 0.55); }
-.creds summary { cursor: pointer; padding: 9px 12px; font-size: 12px; color: var(--muted); }
+.creds summary { cursor: pointer; padding: 9px 12px; min-height: 40px; font-size: 12px; color: var(--muted); }
 .creds[open] summary { border-bottom: 1px solid var(--line); color: var(--text); }
 .creds .grid { margin-top: 0; padding: 12px; }
 .creds .hint { margin: 0 12px 12px; font-size: 11px; color: var(--muted); }
@@ -159,7 +159,7 @@ input[type="password"]:focus, select:focus { border-color: #3d6a5d; box-shadow: 
 
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 button {
-  font: inherit; font-size: 12.5px;
+  font: inherit; font-size: 12.5px; min-height: 40px;
   color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: 8px;
   padding: 8px 14px; cursor: pointer;
@@ -208,7 +208,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .dl button { flex: 1 1 90px; font-size: 12px; padding: 7px 8px; }
 
 .reference { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(14, 21, 29, 0.55); }
-.reference summary { cursor: pointer; padding: 8px 12px; font-size: 11.5px; color: var(--muted); }
+.reference summary { cursor: pointer; padding: 8px 12px; min-height: 40px; font-size: 11.5px; color: var(--muted); }
 .reference[open] summary { border-bottom: 1px solid var(--line); color: var(--text); }
 .reference p { margin: 0; padding: 10px 12px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
 
@@ -219,6 +219,26 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .grid { grid-template-columns: 1fr; }
   .card { padding: 16px; }
   .check { margin-left: 0; }
+  .actions { row-gap: 8px; }
+  .actions .status { flex-basis: 100%; }
+}
+
+@media (max-width: 400px) {
+  body { padding: 14px 10px; }
+  .card { padding: 14px; border-radius: 12px; }
+  .drop { padding: 22px 12px; }
+  .head { gap: 10px; }
+}
+
+/* Fingers are not cursors: give primary controls a comfortable height. */
+@media (pointer: coarse) {
+  button, select, summary, input[type="password"] { min-height: 44px; }
+  .help { padding: 8px 12px 8px 7px; }
+  .help span { width: 18px; height: 18px; font-size: 11px; }
+  .segmented span { padding: 9px 14px; }
+  .sample { padding: 9px 12px 10px; }
+  #player { height: 44px; }
+  .word { padding: 3px 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

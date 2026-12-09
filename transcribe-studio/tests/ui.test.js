@@ -62,3 +62,15 @@ test('a long request can be cancelled and a failed one retried', async () => {
   assert.match(js, /describeError\(err\)/, 'errors go through the shared mapper');
   assert.match(js, /link\.href = DOCS_URL/, 'the hint links to the docs');
 });
+
+test('primary controls meet the touch-target floor and phones get their own layout', async () => {
+  const css = await read('server/web/uploader.css');
+  const audit = await read('scripts/audit-viewport.js');
+
+  assert.match(css, /button \{[^}]*min-height: 40px/, 'buttons are at least 40px tall');
+  assert.match(css, /select \{[^}]*min-height: 40px/, 'selects are at least 40px tall');
+  assert.match(css, /pointer: coarse/, 'coarse pointers get larger controls');
+  assert.match(css, /max-width: 400px/, 'small phones get a tuned layout');
+  assert.match(css, /overflow-wrap: anywhere/, 'long file names cannot push the layout');
+  assert.match(audit, /scrollWidth > report\.viewport/, 'the audit checks horizontal overflow');
+});
