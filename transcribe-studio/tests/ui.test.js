@@ -61,6 +61,7 @@ test('a long request can be cancelled and a failed one retried', async () => {
   assert.match(js, /REQUEST_LIMIT_MS/, 'there is an upper bound');
   assert.match(js, /describeError\(err\)/, 'errors go through the shared mapper');
   assert.match(js, /link\.href = DOCS_URL/, 'the hint links to the docs');
+  assert.match(js, /DOCS_URL = '\/docs#troubleshooting'/, 'and specifically to the troubleshooting table');
 });
 
 test('primary controls meet the touch-target floor and phones get their own layout', async () => {

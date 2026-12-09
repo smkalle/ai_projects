@@ -141,6 +141,10 @@ test('GET /docs serves the learner guide with references', async () => {
   assert.match(body, /docs\.cohere\.com\/docs\/transcribe/);
   assert.match(body, /arxiv\.org\/abs\/2212\.04356/);
   assert.match(body, /id="glossary"/);
+  assert.match(body, /id="troubleshooting"/);
+  assert.match(body, /Proxy token required/);
+  assert.match(body, /Rate limit exceeded/);
+  assert.match(body, /Could not reach Cohere/);
 
   const css = await fetch(`${base}/assets/docs.css`);
   assert.equal(css.status, 200);

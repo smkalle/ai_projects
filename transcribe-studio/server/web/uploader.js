@@ -4,7 +4,7 @@ import { describeError } from '/assets/errors.js';
 const $ = (id) => document.getElementById(id);
 const MAX_BYTES = 25 * 1024 * 1024;
 const REQUEST_LIMIT_MS = 20 * 60 * 1000;
-const DOCS_URL = '/docs';
+const DOCS_URL = '/docs#troubleshooting';
 
 const state = {
   file: null, result: null, audioUrl: null, startedAt: 0, timer: null,
@@ -492,7 +492,7 @@ function showError({ message, hint, retryable }) {
   const el = $('statusHint');
   const link = document.createElement('a');
   link.href = DOCS_URL;
-  link.textContent = 'docs';
+  link.textContent = 'troubleshooting';
   el.replaceChildren(document.createTextNode(`${hint} `), link, document.createTextNode(' →'));
   el.hidden = false;
 

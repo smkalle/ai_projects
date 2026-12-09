@@ -25,6 +25,7 @@
     <a href="#models">Choosing a model</a>
     <a href="#audio">How the audio gets there</a>
     <a href="#privacy">Keys and privacy</a>
+    <a href="#troubleshooting">Troubleshooting</a>
     <a href="#glossary">Glossary</a>
     <a href="#path">A short learning path</a>
     <a href="#references">References</a>
@@ -147,6 +148,81 @@
         to the API call; check their terms if that matters for your material.
       </li>
     </ul>
+  </section>
+
+  <section id="troubleshooting">
+    <h2>Troubleshooting</h2>
+    <p>
+      Every message the form can show, what causes it, and the shortest fix. The
+      same hints appear under the form's status line — this page is the long form.
+    </p>
+    <table>
+      <thead>
+        <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Proxy token required</code></td>
+          <td>The proxy sets <code>PROXY_TOKEN</code>, so it will not answer without it.</td>
+          <td>Open <strong>Credentials</strong>, paste the same token under <strong>Proxy token</strong>. If you run the proxy yourself, it is in its environment file.</td>
+        </tr>
+        <tr>
+          <td><code>Add a Cohere API key</code></td>
+          <td>Neither the page nor the proxy has a key.</td>
+          <td>Paste one under <strong>Credentials</strong>, or set <code>COHERE_API_KEY</code> on the proxy. Keys come from <a href="https://dashboard.cohere.com/api-keys">dashboard.cohere.com</a>.</td>
+        </tr>
+        <tr>
+          <td><code>401</code> from Cohere, or “invalid api token”</td>
+          <td>The key reached Cohere but was rejected: revoked, mistyped, or for another account.</td>
+          <td>Copy a fresh key. A key with trailing spaces is a common cause — the field trims them, but pasted newlines can survive in other clients.</td>
+        </tr>
+        <tr>
+          <td><code>Request body too large</code> / <code>413</code></td>
+          <td>The upload is over the proxy's body cap, or over 25 MB of non-WAV audio.</td>
+          <td>Upload a PCM WAV (it is split automatically at 10-minute boundaries) or compress to FLAC/MP3.</td>
+        </tr>
+        <tr>
+          <td><code>Rate limit exceeded</code> / <code>429</code></td>
+          <td>More requests in a minute than <code>RATE_LIMIT</code> allows, or Cohere is throttling the account.</td>
+          <td>Wait for the number of seconds in <code>Retry-After</code>, then use <strong>Try again</strong>. Batches of short clips hit this sooner than one long file.</td>
+        </tr>
+        <tr>
+          <td><code>Could not reach the proxy</code></td>
+          <td>The page loaded, but the POST never arrived: the service stopped, the URL is wrong, or you opened the HTML as a local file.</td>
+          <td>Open <a href="/health">/health</a>. If it does not answer, start the service. Always use the proxy's own URL, not a file path.</td>
+        </tr>
+        <tr>
+          <td><code>502</code> / “Could not reach Cohere”</td>
+          <td>The proxy is fine but cannot reach <code>api.cohere.com</code>.</td>
+          <td>Check DNS and outbound HTTPS on the proxy machine, then retry. A VPN or firewall change is the usual culprit.</td>
+        </tr>
+        <tr>
+          <td>No timestamps, or SRT/VTT export does nothing</td>
+          <td><strong>Word timestamps</strong> was unchecked for that request, so the result has no word times to export.</td>
+          <td>Enable the checkbox and transcribe again. TXT and JSON still work without timestamps.</td>
+        </tr>
+        <tr>
+          <td>Wrong language, or garbled output</td>
+          <td>Auto-detect guessed wrong, or the audio is music/noise/overlapping speakers.</td>
+          <td>Pin the language explicitly. For mixed-language audio, transcribe the dominant language and expect the rest to suffer.</td>
+        </tr>
+        <tr>
+          <td>“Cancelled” but the proxy keeps working</td>
+          <td>Cancel closes the browser request; the proxy may still be finishing its upstream call or an earlier chunk.</td>
+          <td>Nothing to fix. The result is discarded, and the next request is unaffected.</td>
+        </tr>
+        <tr>
+          <td>A bundled sample will not load</td>
+          <td>The manifest or clip is missing, or the browser cached an old manifest.</td>
+          <td>Reload with a hard refresh. The manifest is served <code>no-cache</code>; the audio is cached for a day.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      If none of these match, open <a href="/health">/health</a> and the proxy log.
+      The log line for each request has the model, language, byte count, chunk
+      count, duration and word count — never the key.
+    </p>
   </section>
 
   <section id="glossary">

@@ -85,6 +85,7 @@ try {
     assert(/text\/html/.test(docs.headers.get('content-type') ?? ''), 'content type');
     assert(docs.body.includes('<h1'), 'has a heading');
     assert(docs.body.includes('/assets/docs.css'), 'own stylesheet');
+    assert(docs.body.includes('id="troubleshooting"'), 'troubleshooting section');
     return `${(docs.body.length / 1024).toFixed(0)} KB`;
   }));
 

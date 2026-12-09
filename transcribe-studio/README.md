@@ -37,7 +37,7 @@ A browser extension has no safe place to keep an API key — anything shipped in
 | **Drop a file** | WAV, MP3, MPEG/MPGA, FLAC, OGG. |
 | **Bundled samples** | Five CC0 clips — three English (LJ Speech) and two Japanese (CSS10) — load with one click, so you can test the whole pipeline without hunting for audio. |
 | **Web upload form** | The proxy serves its own page, so you can transcribe from any device on the tailnet — no extension install. |
-| **Docs for learners** | `/docs` explains the output, WER, chunking and privacy, with a glossary, a six-step learning path and a reference list. |
+| **Docs for learners** | `/docs` explains the output, WER, chunking and privacy, with a troubleshooting table, a glossary, a six-step learning path and a reference list. |
 | **Word-level timestamps** | Rendered as clickable words that seek the audio player; exported as SRT/VTT cues. |
 | **Automatic language detection** | `language=auto`, or pin any of the 14 supported languages. |
 | **Verbatim vs clean** | Keep disfluencies for legal/research work, or strip them for notes and captions. |
