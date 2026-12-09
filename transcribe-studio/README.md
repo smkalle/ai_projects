@@ -82,12 +82,15 @@ GET /health
 
 POST /api/transcribe?model=cohere-transcribe-2.0&language=auto&transcript_mode=clean&timestamps=1
 Content-Type: audio/wav
-Authorization: (optional) X-Cohere-Key: <key>
+Authorization: Bearer <PROXY_TOKEN>   (only when the proxy sets one)
+X-Cohere-Key: <key>                   (optional, when the proxy has no key)
 
 <raw audio bytes>
 → {"text":"…","words":[{"word":"I","start":0.32,"end":0.4}],"duration":6.825,
    "language":"auto","model":"cohere-transcribe-2.0","chunks":1,"elapsedMs":1840}
 ```
+
+`/health` is always open and reports `keyConfigured` and `authRequired` so clients can show the right hint before uploading.
 
 `language` accepts `auto` or an ISO-639-1 code (`en, ar, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi`). Unknown parameters are rejected rather than silently ignored.
 
@@ -104,7 +107,13 @@ tailscale serve --bg --https=443 http://127.0.0.1:8787
 
 Set the extension's **Proxy URL** to that `https://…ts.net` address on each device. This is **tailnet-only** (not Funnel), so devices outside your tailnet cannot reach it, and it is still subject to your tailnet ACLs.
 
-The proxy has no authentication of its own: anyone who can reach the URL can spend whatever key it holds. Keep the Cohere key in each extension install (sent per request as `X-Cohere-Key`) rather than in the server's `COHERE_API_KEY`, or add a shared token before sharing it with other people. If the host sleeps or logs out, the user service goes down with it.
+Because the URL is reachable by every device in the tailnet, set a shared secret as well:
+
+```bash
+PROXY_TOKEN=$(openssl rand -hex 24)   # in ~/.config/transcribe-studio.env
+```
+
+With `PROXY_TOKEN` set, `/api/transcribe` requires `Authorization: Bearer <token>` (or `X-Proxy-Token`) and returns 401 otherwise; paste the same token into the extension's **⚙ Settings → Proxy token**. Keep the Cohere key in each extension install (sent per request as `X-Cohere-Key`) rather than in the server's `COHERE_API_KEY`, so a leaked token costs you access rather than your key. `/health` stays open but reports `authRequired` so the popup can tell you what is missing. If the host sleeps or logs out, the user service goes down with it.
 
 ## Model notes
 
@@ -132,7 +141,7 @@ Figures from Cohere's launch materials (1 Dec 2026). Nano has ~450M parameters a
 No test framework, no dependencies — Node's built-in runner:
 
 ```bash
-npm test        # 21 tests: subtitle cueing, WAV parsing/splitting, API request shape, chunk merge, errors
+npm test        # 25 tests: subtitle cueing, WAV parsing/splitting, API request shape, chunk merge, token auth, errors
 npm run icons   # regenerate extension/icons/*.png from code
 ```
 

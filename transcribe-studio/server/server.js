@@ -14,18 +14,20 @@
  *        body: raw audio bytes (Content-Type: audio/wav | audio/mpeg | ...)
  */
 import { createServer } from 'node:http';
+import { extractToken, tokenMatches } from './auth.js';
 import { ApiError, LANGUAGES, MODELS, transcribe } from './cohere.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY_BYTES = 96 * 1024 * 1024; // long WAVs are split server-side
 const KEY = process.env.COHERE_API_KEY || process.env.TRIAL_KEY || '';
+const TOKEN = process.env.PROXY_TOKEN || '';
 
 const server = createServer(async (req, res) => {
   const cors = {
     'Access-Control-Allow-Origin': req.headers.origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Cohere-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Cohere-Key, X-Proxy-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -44,6 +46,8 @@ const server = createServer(async (req, res) => {
         ok: true,
         service: 'transcribe-studio-proxy',
         keyConfigured: Boolean(KEY),
+        authRequired: Boolean(TOKEN),
+        authOk: !TOKEN || tokenMatches(extractToken(req.headers), TOKEN),
         models: MODELS,
         maxUploadMB: 25,
       }, cors);
@@ -51,6 +55,15 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'POST' && url.pathname === '/api/transcribe') {
       const started = Date.now();
+
+      if (!tokenMatches(extractToken(req.headers), TOKEN)) {
+        throw new ApiError(
+          401,
+          'Proxy token required',
+          'Set PROXY_TOKEN on the proxy and paste the same token in the extension settings.',
+        );
+      }
+
       const model = url.searchParams.get('model') || MODELS[0];
       const language = url.searchParams.get('language') || 'auto';
       const transcriptMode = url.searchParams.get('transcript_mode') || undefined;
@@ -101,6 +114,7 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Transcribe Studio proxy → http://${HOST}:${PORT}`);
   console.log(KEY ? 'Cohere key: loaded from environment' : 'Cohere key: not set (expecting X-Cohere-Key from the extension)');
+  console.log(TOKEN ? 'Auth: shared token required' : 'Auth: open (no PROXY_TOKEN set)');
 });
 
 function readBody(req) {

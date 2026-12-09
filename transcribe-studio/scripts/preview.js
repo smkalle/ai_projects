@@ -85,7 +85,7 @@ function previewHtml(view, source, full) {
   (() => {
     const state = ${JSON.stringify(status)};
     const settings = {
-      proxyUrl: 'http://127.0.0.1:8787', apiKey: '',
+      proxyUrl: 'http://127.0.0.1:8787', apiKey: '', proxyToken: '',
       model: 'cohere-transcribe-2.0', language: 'auto', transcriptMode: 'verbatim',
     };
     window.chrome = {

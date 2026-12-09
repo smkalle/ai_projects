@@ -3,6 +3,7 @@ import { mmss, toSrt, toVtt } from './lib/subtitles.js';
 const DEFAULTS = {
   proxyUrl: 'http://127.0.0.1:8787',
   apiKey: '',
+  proxyToken: '',
   model: 'cohere-transcribe-2.0',
   language: 'auto',
   transcriptMode: 'verbatim',
@@ -111,6 +112,7 @@ function bind() {
 function fillForm(s) {
   $('proxyUrl').value = s.proxyUrl;
   $('apiKey').value = s.apiKey;
+  $('proxyToken').value = s.proxyToken;
   $('model').value = s.model;
   $('language').value = s.language;
   setActive($('mode'), 'mode', s.transcriptMode);
@@ -124,6 +126,7 @@ async function saveSettings() {
     ...settings,
     proxyUrl,
     apiKey: $('apiKey').value.trim(),
+    proxyToken: $('proxyToken').value.trim(),
     model: $('model').value,
     language: $('language').value,
     transcriptMode: document.querySelector('#mode button.active')?.dataset.mode || 'verbatim',
@@ -147,13 +150,25 @@ async function checkHealth() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2500);
   try {
-    const res = await fetch(`${base}/health`, { signal: controller.signal });
+    const res = await fetch(`${base}/health`, {
+      signal: controller.signal,
+      headers: settings.proxyToken ? { Authorization: `Bearer ${settings.proxyToken}` } : {},
+    });
     const body = await res.json();
     if (!res.ok || !body.ok) throw new Error('unhealthy');
-    setHealth(body.keyConfigured ? 'proxy online · server key loaded' : 'proxy online · paste a key', 'ok');
-    $('footNote').textContent = body.keyConfigured
-      ? 'Proxy online · Cohere key on server'
-      : 'Proxy online · add your Cohere key';
+
+    if (body.authRequired && !settings.proxyToken) {
+      setHealth('proxy online · token required', 'bad');
+      $('footNote').textContent = 'Proxy online — add the proxy token in settings';
+    } else if (body.authRequired && body.authOk === false) {
+      setHealth('proxy online · token rejected', 'bad');
+      $('footNote').textContent = 'Proxy online — the proxy token does not match';
+    } else {
+      setHealth(body.keyConfigured ? 'proxy online · server key loaded' : 'proxy online · paste a key', 'ok');
+      $('footNote').textContent = body.keyConfigured
+        ? 'Proxy online · Cohere key on server'
+        : 'Proxy online · add your Cohere key';
+    }
   } catch {
     setHealth('proxy offline', 'bad');
     $('footNote').textContent = `Proxy offline — run npm start (${base})`;
@@ -229,6 +244,7 @@ async function postAudio(blob, filename) {
       headers: {
         'Content-Type': blob.type || 'application/octet-stream',
         ...(settings.apiKey ? { 'X-Cohere-Key': settings.apiKey } : {}),
+        ...(settings.proxyToken ? { Authorization: `Bearer ${settings.proxyToken}` } : {}),
       },
       body: blob,
     });

@@ -127,6 +127,7 @@ async function upload(wav, settings, filename) {
       headers: {
         'Content-Type': 'audio/wav',
         ...(settings.apiKey ? { 'X-Cohere-Key': settings.apiKey } : {}),
+        ...(settings.proxyToken ? { Authorization: `Bearer ${settings.proxyToken}` } : {}),
       },
       body: wav,
       signal: controller.signal,
@@ -206,6 +207,7 @@ async function getSettings() {
   const stored = await chrome.storage.local.get({
     proxyUrl: 'http://127.0.0.1:8787',
     apiKey: '',
+    proxyToken: '',
     model: 'cohere-transcribe-2.0',
     language: 'auto',
     transcriptMode: 'verbatim',
