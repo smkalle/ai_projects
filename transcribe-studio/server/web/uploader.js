@@ -139,8 +139,11 @@ async function loadSamples() {
   }
 
   if (sampleIndex.samples?.length) $('samples').hidden = false;
-  $('sampleSource').innerHTML =
-    `Test clips: <a href="${escapeHtml(sampleIndex.source)}" target="_blank" rel="noreferrer">${escapeHtml(sampleIndex.dataset)}</a> · ${escapeHtml(sampleIndex.license)} · 16 kHz mono MP3`;
+
+  const sources = sampleIndex.sources ?? [];
+  $('sampleSource').innerHTML = sources.length
+    ? `Test clips: ${sources.map((s) => `<a href="${escapeHtml(s.source)}" target="_blank" rel="noreferrer">${escapeHtml(s.dataset)}</a> · ${escapeHtml(s.license)}`).join(' · ')} · 16 kHz mono MP3`
+    : '';
 
   const wanted = prefill.sample || params.get('sample');
   if (wanted) {
@@ -160,6 +163,12 @@ async function useSample(sample, { autostart = false } = {}) {
 
     const blob = await res.blob();
     const file = new File([blob], sample.file, { type: 'audio/mpeg' });
+
+    // Japanese samples should be transcribed as Japanese, not auto-detected.
+    if (sample.language && $('language').querySelector(`option[value="${sample.language}"]`)) {
+      $('language').value = sample.language;
+    }
+
     pick(file, { reference: sample.reference, sample });
 
     if (autostart || $('key').value.trim() || health.keyConfigured) {
@@ -228,7 +237,8 @@ async function start() {
     }
 
     render(body);
-    setStatus(`Done · ${(body.text ?? '').split(/\s+/).filter(Boolean).length} words · ${secs(body.elapsedMs)}`, 'ok');
+    const units = countUnits(body.text);
+    setStatus(`Done · ${units.n.toLocaleString()} ${units.unit} · ${secs(body.elapsedMs)}`, 'ok');
     $('reset').hidden = false;
     $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (err) {
@@ -258,14 +268,15 @@ function render(result) {
     { text: document.querySelector('input[name="mode"]:checked').value },
   ];
   if (result.duration) chips.push({ text: `${mmss(result.duration)} audio` });
-  if (result.words?.length) chips.push({ text: `${result.words.length.toLocaleString()} words` });
+  const units = countUnits(result.text);
+  if (units.n) chips.push({ text: `${units.n.toLocaleString()} ${units.unit}` });
   if (result.chunks > 1) chips.push({ text: `${result.chunks} chunks` });
   if (result.elapsedMs) chips.push({ text: secs(result.elapsedMs) });
 
   if (state.reference) {
     const pct = wordAccuracy(state.reference, result.text);
     chips.push({
-      text: `${pct}% of reference words`,
+      text: `${pct}% of reference`,
       cls: pct >= 90 ? 'good' : pct >= 70 ? 'warn' : 'bad',
     });
   }
@@ -276,7 +287,7 @@ function render(result) {
 
   renderWords();
   renderReference();
-  $('count').textContent = `${(result.text ?? '').length.toLocaleString()} chars`;
+  $('count').textContent = `${units.n.toLocaleString()} ${units.unit}`;
 }
 
 function renderReference() {
@@ -299,8 +310,9 @@ function renderWords() {
     return;
   }
 
-  container.className = 'words';
+  container.className = `words${['ja', 'zh'].includes(result.language) ? ' unspaced' : ''}`;
   container.replaceChildren();
+  const spacedWords = !['ja', 'zh'].includes(result.language);
 
   result.words.forEach((word, i) => {
     const btn = document.createElement('button');
@@ -317,7 +329,7 @@ function renderWords() {
         player.play().catch(() => {});
       }
     });
-    container.append(btn, ' ');
+    container.append(btn, spacedWords ? ' ' : '');
   });
 }
 
@@ -414,6 +426,23 @@ function mb(bytes) {
 
 function secs(ms) {
   return !ms ? '—' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+
+/**
+ * Count what a reader would call a unit: words for spaced scripts, characters
+ * for Japanese/Chinese, which have no spaces to count.
+ */
+function countUnits(text) {
+  const value = String(text ?? '').trim();
+  if (!value) return { n: 0, unit: 'words' };
+
+  const compact = value.replace(/\s+/g, '');
+  const cjk = compact.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0;
+  if (cjk && cjk / compact.length >= 0.2) {
+    return { n: [...compact].length, unit: 'characters' };
+  }
+
+  return { n: value.split(/\s+/).filter(Boolean).length, unit: 'words' };
 }
 
 function langName(code) {

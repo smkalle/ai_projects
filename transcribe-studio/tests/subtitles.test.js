@@ -117,3 +117,11 @@ test('wordAccuracy measures reference words found in order', () => {
   assert.equal(wordAccuracy(ref, 'completely different'), 0);
   assert.equal(wordAccuracy('', 'anything'), 100, 'no reference means nothing to miss');
 });
+
+test('wordAccuracy compares characters for unspaced languages', () => {
+  const ref = '津田の顔には苦笑の裡に';
+  assert.equal(wordAccuracy(ref, ref), 100);
+  assert.equal(wordAccuracy(ref, '津田の顔には苦笑の裡'), 91, 'ten of eleven characters survive');
+  assert.equal(wordAccuracy(ref, 'まったく違う'), 0, 'nothing in common');
+  assert.equal(wordAccuracy('hello world', 'hello world'), 100, 'spaced text still uses words');
+});

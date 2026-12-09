@@ -28,7 +28,11 @@ const SAMPLES = new Map();
 try {
   const index = JSON.parse(readFileSync(new URL('../server/web/samples/index.json', import.meta.url)));
   for (const sample of index.samples ?? []) {
-    SAMPLES.set(sample.file, { text: sample.reference, duration: sample.seconds });
+    SAMPLES.set(sample.file, {
+      text: sample.reference,
+      duration: sample.seconds,
+      language: sample.language ?? 'auto',
+    });
   }
 } catch {
   // Samples are optional; the mock still works without them.
@@ -51,7 +55,12 @@ function transcriptFor(body) {
   const filename = /name="file"; filename="([^"]+)"/.exec(body)?.[1];
   const sample = filename && SAMPLES.get(filename);
   return sample
-    ? { words: spread(sample.text, sample.duration), duration: sample.duration, language: 'en', sample: true }
+    ? {
+        words: spread(sample.text, sample.duration),
+        duration: sample.duration,
+        language: sample.language,
+        sample: true,
+      }
     : { words: WORDS, duration: 6.825, language: 'auto', sample: false };
 }
 

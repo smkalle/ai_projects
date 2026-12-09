@@ -18,7 +18,8 @@ A Chrome extension + tiny local proxy that turns **Cohere Transcribe 2** into a 
 </p>
 
 <p align="center">
-  <img src="docs/upload-form.png" width="470" alt="The web upload form served by the proxy: drop zone, model/language, verbatim vs clean, credentials taken from the URL, transcript with seekable words and TXT/SRT/VTT/JSON downloads">
+  <img src="docs/upload-form.png" width="470" alt="The web upload form served by the proxy: drop zone, sample clips, model/language, verbatim vs clean, credentials taken from the URL, transcript with seekable words and TXT/SRT/VTT/JSON downloads">
+  <img src="docs/upload-form-ja.png" width="470" alt="The same form with the Japanese sample selected: language pinned to Japanese, character count, and 100% match against the reference transcript">
 </p>
 
 No extension needed: the proxy also serves an **upload form** at its own address.
@@ -34,7 +35,7 @@ A browser extension has no safe place to keep an API key — anything shipped in
 | **Record a tab** | Captures the audio of the current tab (meetings, videos, calls) and keeps playing it to your speakers while recording. |
 | **Record the mic** | Background capture in an offscreen document, so the popup can close and the recording continues. |
 | **Drop a file** | WAV, MP3, MPEG/MPGA, FLAC, OGG. |
-| **Bundled samples** | Three CC0 speech clips (from the LJ Speech dataset on Kaggle) load with one click, so you can test the whole pipeline without hunting for audio. |
+| **Bundled samples** | Five CC0 clips — three English (LJ Speech) and two Japanese (CSS10) — load with one click, so you can test the whole pipeline without hunting for audio. |
 | **Web upload form** | The proxy serves its own page, so you can transcribe from any device on the tailnet — no extension install. |
 | **Word-level timestamps** | Rendered as clickable words that seek the audio player; exported as SRT/VTT cues. |
 | **Automatic language detection** | `language=auto`, or pin any of the 14 supported languages. |
@@ -100,19 +101,23 @@ Nothing is stored: the page keeps the key in a password field for the session, t
 
 ### Testing it without an audio file
 
-The form ships three clips under **No audio handy? Try a bundled sample** — one click loads the MP3 and starts transcribing (or just loads it, if no key is set yet):
+The form ships five clips under **No audio handy? Try a bundled sample** — one click loads the MP3 and starts transcribing (or just loads it, if no key is set yet):
 
-| Sample | Length | Content |
-| --- | --- | --- |
-| One line | 1.9 s | a single sentence |
-| A paragraph | 8.1 s | one long sentence |
-| A minute | 60.5 s | seven sentences joined with pauses |
+| Sample | Length | Language | Content |
+| --- | --- | --- | --- |
+| One line | 1.9 s | English | a single sentence |
+| A paragraph | 8.1 s | English | one long sentence |
+| A minute | 60.5 s | English | seven sentences joined with pauses |
+| Japanese · one sentence | 9.1 s | 日本語 | 夏目漱石『明暗』 |
+| Japanese · a paragraph | 49.2 s | 日本語 | six sentences joined with pauses |
 
-They come from [The LJ Speech Dataset](https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset) on Kaggle (CC0 public domain, read by Linda Johnson, text from *A History of the Art of Printing*). They were re-encoded to 16 kHz mono MP3 so the whole directory stays under 1 MB; provenance, the clips used and the regeneration steps are in `server/web/samples/ATTRIBUTION.md`.
+English clips come from [The LJ Speech Dataset](https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset) (CC0, read by Linda Johnson, text from *A History of the Art of Printing*); Japanese clips come from [CSS10](https://www.kaggle.com/datasets/bryanpark/japanese-single-speaker-speech-dataset) (CC0, a LibriVox volunteer reading Natsume Sōseki's *Meian*). Both are re-encoded to 16 kHz mono MP3 so the whole directory stays under 1 MB; provenance and the exact clips are in `server/web/samples/ATTRIBUTION.md`.
 
-Because each sample has a reference transcript, the result shows an accuracy chip — the share of reference words that appear in order in the transcript (longest common subsequence, ignoring case and punctuation) — plus a collapsible **Reference transcript** to diff by eye. With `npm run mock` the mock replays those reference transcripts, so the whole loop, accuracy chip included, works with no API key.
+Picking a Japanese sample also sets **Language** to `ja`, so it is not auto-detected as something else.
 
-`#sample=short` in the URL loads one on page open, which is handy for screenshots and for checking a deployment.
+Because each sample has a reference transcript, the result shows an accuracy chip — the share of reference words that appear in order in the transcript (longest common subsequence, ignoring case and punctuation; for Japanese and Chinese, where there are no spaces, it compares characters) — plus a collapsible **Reference transcript** to diff by eye. With `npm run mock` the mock replays those reference transcripts, so the whole loop, accuracy chip included, works with no API key.
+
+`#sample=short` (or `ja-short`, `ja-long`, `tiny`, `long`) in the URL loads one on page open, which is handy for screenshots and for checking a deployment.
 
 ## CLI
 
@@ -198,7 +203,7 @@ Figures from Cohere's launch materials (1 Dec 2026). Nano has ~450M parameters a
 No test framework, no dependencies — Node's built-in runner:
 
 ```bash
-npm test        # 34 tests: subtitle cueing, word accuracy, WAV parsing/splitting, API shape, chunk merge, token auth, served pages, samples
+npm test        # 35 tests: subtitle cueing, word accuracy, WAV parsing/splitting, API shape, chunk merge, token auth, served pages, samples
 npm run icons   # regenerate extension/icons/*.png from code
 ```
 
@@ -239,7 +244,7 @@ transcribe-studio/
 │   ├── wav.js                 # RIFF parse/build/split
 │   ├── cli.js                 # command-line transcription
 │   └── web/                   # the upload form (index.html, uploader.css/js)
-│       └── samples/           # CC0 test clips from LJ Speech + index.json
+│       └── samples/           # CC0 test clips (LJ Speech, CSS10 ja) + index.json
 ├── scripts/
 │   ├── make_icons.js          # dependency-free PNG renderer
 │   └── preview.js             # popup preview with a stubbed chrome.* API

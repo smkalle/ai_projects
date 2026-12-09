@@ -120,13 +120,20 @@ export function textTokens(text) {
  * Share of reference words that appear, in order, in the hypothesis.
  *
  * Longest-common-subsequence over normalised words: insensitive to inserted
- * or substituted words, and to punctuation and case. 100 when the reference
- * is empty, so a missing reference never reads as a total failure.
+ * or substituted words, and to punctuation and case. Languages written without
+ * spaces (Japanese, Chinese) are compared character by character instead, so
+ * the number means something there too. 100 when the reference is empty, so a
+ * missing reference never reads as a total failure.
  */
 export function wordAccuracy(reference, hypothesis) {
-  const ref = textTokens(reference);
-  const hyp = textTokens(hypothesis);
+  let ref = textTokens(reference);
+  let hyp = textTokens(hypothesis);
   if (!ref.length) return 100;
+
+  if (isUnspaced(reference)) {
+    ref = [...ref.join('')];
+    hyp = [...hyp.join('')];
+  }
 
   let prev = new Array(hyp.length + 1).fill(0);
   for (let i = 1; i <= ref.length; i += 1) {
@@ -140,4 +147,11 @@ export function wordAccuracy(reference, hypothesis) {
   }
 
   return Math.round((prev[hyp.length] / ref.length) * 100);
+}
+
+/** CJK text with no spaces — compare characters rather than whitespace tokens. */
+function isUnspaced(text) {
+  const value = String(text ?? '');
+  if (/\s/.test(value.trim())) return false;
+  return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(value);
 }

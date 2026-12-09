@@ -84,7 +84,9 @@ const server = createServer(async (req, res) => {
       }
 
       const type = name.endsWith('.json') ? 'application/json; charset=utf-8' : 'audio/mpeg';
-      return send(res, 200, type, body, { ...cors, 'Cache-Control': 'public, max-age=86400' });
+      // The manifest changes when samples are added or edited; the audio does not.
+      const cache = name.endsWith('.json') ? 'no-cache' : 'public, max-age=86400';
+      return send(res, 200, type, body, { ...cors, 'Cache-Control': cache });
     }
 
     if (url.pathname === '/favicon.ico') {

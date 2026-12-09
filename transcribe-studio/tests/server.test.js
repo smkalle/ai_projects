@@ -92,9 +92,14 @@ test('the bundled samples are listed with their licence and transcripts', async 
 
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /application\/json/);
-  assert.match(body.dataset, /LJ Speech/i);
-  assert.match(body.license, /CC0/);
-  assert.ok(body.samples.length >= 2);
+  assert.ok(body.sources.length >= 2);
+  for (const source of body.sources) {
+    assert.match(source.license, /CC0/);
+    assert.match(source.source, /^https:\/\/www\.kaggle\.com\/datasets\//);
+  }
+  assert.ok(body.samples.length >= 3);
+  assert.ok(body.samples.some((s) => s.language === 'ja'), 'one Japanese sample');
+  assert.ok(body.samples.some((s) => s.language === 'en'), 'one English sample');
 
   for (const sample of body.samples) {
     assert.match(sample.file, /^[a-z0-9-]+\.mp3$/);

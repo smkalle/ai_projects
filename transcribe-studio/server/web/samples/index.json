@@ -1,11 +1,5 @@
 {
-  "dataset": "The LJ Speech Dataset",
-  "source": "https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset",
-  "upstream": "https://keithito.com/LJ-Speech-Dataset/",
-  "license": "CC0 1.0 (public domain dedication)",
-  "readBy": "Linda Johnson",
-  "textSource": "A History of the Art of Printing (public domain)",
-  "processing": "16 kHz mono MP3 at 64 kbps, re-encoded from the dataset's 22.05 kHz WAV",
+  "processing": "16 kHz mono MP3 at 64 kbps, re-encoded from the datasets' 22.05 kHz WAVs",
   "note": "Each sample is one or more dataset clips. Sentence breaks were added where clips were joined, so compare word sequences rather than punctuation.",
   "samples": [
     {
@@ -17,7 +11,9 @@
       "reference": "In being comparatively modern.",
       "clips": [
         "LJ001-0002"
-      ]
+      ],
+      "language": "en",
+      "source": "lj"
     },
     {
       "id": "short",
@@ -28,7 +24,9 @@
       "reference": "The invention of movable metal letters in the middle of the fifteenth century may justly be considered as the invention of the art of printing.",
       "clips": [
         "LJ001-0005"
-      ]
+      ],
+      "language": "en",
+      "source": "lj"
     },
     {
       "id": "long",
@@ -45,7 +43,62 @@
         "LJ001-0007",
         "LJ001-0010",
         "LJ001-0012"
-      ]
+      ],
+      "language": "en",
+      "source": "lj"
+    },
+    {
+      "id": "ja-short",
+      "file": "ja-short.mp3",
+      "label": "Japanese · one sentence",
+      "note": "9.1 s · 夏目漱石, 明暗",
+      "seconds": 9.1,
+      "language": "ja",
+      "reference": "津田の顔には苦笑の裡に淡く盛り上げられた失望の色が見えた。医者は白いだぶだぶした上着の前に",
+      "clips": [
+        "meian_0002"
+      ],
+      "source": "css10"
+    },
+    {
+      "id": "ja-long",
+      "file": "ja-long.mp3",
+      "label": "Japanese · a paragraph",
+      "note": "49.2 s · six sentences, with pauses",
+      "seconds": 49.2,
+      "language": "ja",
+      "reference": "津田は無言のまま帯を締め直して、椅子の背に投げ掛けられた袴を取り上げながらまた医者の方を向いた。 「腸まで続いているとすると、癒りっこないんですか」「そんな事はありません」 医者は活溌にまた無雑作に津田の言葉を否定した。併せて彼の気分をも否定するごとくに。 「ただ今までのように穴の掃除ばかりしていては駄目なんです。それじゃいつまで経っても肉の上りこはないから、 「切開です。切開して穴と腸といっしょにしてしまうんです。すると 天然自然割かれた面の両側が癒着して来ますから、まあ本式に癒るようになるんです」",
+      "clips": [
+        "meian_0004",
+        "meian_0005",
+        "meian_0006",
+        "meian_0007",
+        "meian_0008",
+        "meian_0009"
+      ],
+      "source": "css10"
+    }
+  ],
+  "sources": [
+    {
+      "id": "lj",
+      "dataset": "The LJ Speech Dataset",
+      "source": "https://www.kaggle.com/datasets/mathurinache/the-lj-speech-dataset",
+      "upstream": "https://keithito.com/LJ-Speech-Dataset/",
+      "license": "CC0 1.0",
+      "language": "en",
+      "readBy": "Linda Johnson",
+      "textSource": "A History of the Art of Printing (public domain)"
+    },
+    {
+      "id": "css10",
+      "dataset": "CSS10 Japanese (single speaker)",
+      "source": "https://www.kaggle.com/datasets/bryanpark/japanese-single-speaker-speech-dataset",
+      "upstream": "https://github.com/kyubyong/css10",
+      "license": "CC0 1.0",
+      "language": "ja",
+      "readBy": "a LibriVox volunteer",
+      "textSource": "Natsume Sōseki, Meian (public domain, read for LibriVox)"
     }
   ]
 }
