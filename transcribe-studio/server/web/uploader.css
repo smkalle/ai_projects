@@ -211,6 +211,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .reference summary { cursor: pointer; padding: 8px 12px; min-height: 40px; font-size: 11.5px; color: var(--muted); }
 .reference[open] summary { border-bottom: 1px solid var(--line); color: var(--text); }
 .reference p { margin: 0; padding: 10px 12px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+.reference .diff { line-height: 2.1; padding-bottom: 4px; }
+.diff .hit { color: var(--text); }
+.diff .miss { color: #ff9a9a; text-decoration: line-through; text-decoration-thickness: 1px; }
+.diff-legend { padding-top: 0 !important; font-size: 10.5px !important; opacity: 0.75; }
+.diff-extra { padding-top: 0 !important; font-size: 11.5px !important; color: #ffc46b !important; }
 
 .foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
 .foot a { color: #7fd8ff; }

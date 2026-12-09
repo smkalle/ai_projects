@@ -1,4 +1,4 @@
-import { mmss, toSrt, toVtt, wordAccuracy } from '/assets/subtitles.js';
+import { diffWords, mmss, toSrt, toVtt, wordAccuracy } from '/assets/subtitles.js';
 import { describeError } from '/assets/errors.js';
 
 const $ = (id) => document.getElementById(id);
@@ -353,7 +353,32 @@ function renderReference() {
     block.hidden = true;
     return;
   }
-  $('referenceText').textContent = state.reference;
+
+  const diff = diffWords(state.reference, state.result?.text ?? '');
+  const container = $('referenceDiff');
+  container.replaceChildren();
+
+  diff.reference.forEach((word, i) => {
+    if (i && diff.spaced) container.append(' ');
+    const span = document.createElement('span');
+    span.className = word.matched ? 'hit' : 'miss';
+    span.textContent = word.text;
+    span.title = word.matched ? 'matched' : 'missing from the transcript';
+    container.append(span);
+  });
+
+  $('referenceScore').textContent = `${diff.accuracy}% matched`;
+
+  const extra = $('referenceExtra');
+  if (diff.extra.length) {
+    const shown = diff.extra.slice(0, 12).join(diff.spaced ? ', ' : '');
+    extra.textContent = `Heard but not in the reference: ${shown}${diff.extra.length > 12 ? ` +${diff.extra.length - 12} more` : ''}`;
+    extra.hidden = false;
+  } else {
+    extra.hidden = true;
+    extra.textContent = '';
+  }
+
   block.hidden = false;
 }
 

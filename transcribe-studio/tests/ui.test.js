@@ -75,3 +75,17 @@ test('primary controls meet the touch-target floor and phones get their own layo
   assert.match(css, /overflow-wrap: anywhere/, 'long file names cannot push the layout');
   assert.match(audit, /scrollWidth > report\.viewport/, 'the audit checks horizontal overflow');
 });
+
+test('the reference block shows which words differ, not just a percentage', async () => {
+  const html = await read('server/web/index.html');
+  const js = await read('server/web/uploader.js');
+  const css = await read('server/web/uploader.css');
+
+  assert.match(html, /id="referenceDiff"/);
+  assert.match(html, /id="referenceScore"/);
+  assert.match(html, /id="referenceExtra"/);
+  assert.match(js, /import \{ diffWords,/, 'the shared differ is imported');
+  assert.match(js, /word\.matched \? 'hit' : 'miss'/, 'matched and missing words are distinguished');
+  assert.match(js, /Heard but not in the reference/, 'insertions are listed');
+  assert.match(css, /\.diff \.miss/, 'missing words are styled');
+});

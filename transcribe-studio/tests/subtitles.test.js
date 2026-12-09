@@ -125,3 +125,51 @@ test('wordAccuracy compares characters for unspaced languages', () => {
   assert.equal(wordAccuracy(ref, 'まったく違う'), 0, 'nothing in common');
   assert.equal(wordAccuracy('hello world', 'hello world'), 100, 'spaced text still uses words');
 });
+
+import { diffWords } from '../extension/lib/subtitles.js';
+
+test('diffWords marks every token when the transcript is exact', () => {
+  const diff = diffWords('Hello, world!', 'hello world');
+  assert.equal(diff.accuracy, 100);
+  assert.equal(diff.spaced, true);
+  assert.deepEqual(diff.reference, [
+    { text: 'Hello,', matched: true },
+    { text: 'world!', matched: true },
+  ]);
+  assert.deepEqual(diff.extra, []);
+});
+
+test('diffWords names the substituted word on both sides', () => {
+  const diff = diffWords('the cat sat', 'the bat sat');
+  assert.equal(diff.accuracy, 67);
+  assert.deepEqual(diff.reference.map((w) => w.matched), [true, false, true]);
+  assert.deepEqual(diff.extra, ['bat']);
+});
+
+test('insertions do not lower recall but are reported as extra', () => {
+  const diff = diffWords('the cat', 'the big cat');
+  assert.equal(diff.accuracy, 100);
+  assert.deepEqual(diff.extra, ['big']);
+});
+
+test('deletions are marked and lower the score', () => {
+  const diff = diffWords('the cat sat', 'the sat');
+  assert.equal(diff.accuracy, 67);
+  assert.deepEqual(diff.reference.map((w) => w.matched), [true, false, true]);
+  assert.deepEqual(diff.extra, []);
+});
+
+test('diffWords compares CJK by character and agrees with wordAccuracy', () => {
+  const diff = diffWords('今日は晴れです', '今日は雨です');
+  assert.equal(diff.spaced, false);
+  assert.equal(diff.accuracy, 71);
+  assert.equal(diff.accuracy, wordAccuracy('今日は晴れです', '今日は雨です'));
+  assert.deepEqual(diff.reference.map((w) => w.text).join(''), '今日は晴れです');
+  assert.deepEqual(diff.extra, ['雨']);
+});
+
+test('an empty reference is a full match with no reference tokens', () => {
+  const diff = diffWords('', 'anything at all');
+  assert.equal(diff.accuracy, 100);
+  assert.deepEqual(diff.reference, []);
+});

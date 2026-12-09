@@ -155,3 +155,68 @@ function isUnspaced(text) {
   if (/\s/.test(value.trim())) return false;
   return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(value);
 }
+
+/**
+ * Align a reference transcript against what the model heard.
+ *
+ * Returns the reference token by token with `matched` flags, the extra words
+ * the hypothesis inserted, and the share matched. Tokens keep their original
+ * spelling and punctuation; comparison uses `textTokens`, with character-level
+ * units for unspaced CJK, exactly like `wordAccuracy`.
+ *
+ * @returns {{ spaced: boolean, accuracy: number, reference: Array<{text: string, matched: boolean}>, extra: string[] }}
+ */
+export function diffWords(reference, hypothesis) {
+  const spaced = !isUnspaced(reference);
+  const ref = units(reference, spaced);
+  const hyp = units(hypothesis, spaced);
+
+  const table = Array.from({ length: ref.length + 1 }, () => new Array(hyp.length + 1).fill(0));
+  for (let i = 1; i <= ref.length; i += 1) {
+    for (let j = 1; j <= hyp.length; j += 1) {
+      table[i][j] = ref[i - 1].norm === hyp[j - 1].norm
+        ? table[i - 1][j - 1] + 1
+        : Math.max(table[i - 1][j], table[i][j - 1]);
+    }
+  }
+
+  const matchedRef = new Set();
+  const matchedHyp = new Set();
+  for (let i = ref.length, j = hyp.length; i > 0 && j > 0;) {
+    if (ref[i - 1].norm === hyp[j - 1].norm) {
+      matchedRef.add(i - 1);
+      matchedHyp.add(j - 1);
+      i -= 1;
+      j -= 1;
+    } else if (table[i - 1][j] >= table[i][j - 1]) {
+      i -= 1;
+    } else {
+      j -= 1;
+    }
+  }
+
+  const referenceOut = ref.map((unit, i) => ({ text: unit.text, matched: matchedRef.has(i) }));
+  const extra = hyp.filter((_, i) => !matchedHyp.has(i)).map((unit) => unit.text);
+
+  return {
+    spaced,
+    accuracy: ref.length ? Math.round((matchedRef.size / ref.length) * 100) : 100,
+    reference: referenceOut,
+    extra,
+  };
+}
+
+/** Surface tokens with a normalised key: whitespace words, or CJK characters. */
+function units(text, spaced) {
+  const value = String(text ?? '');
+  if (spaced) {
+    return value.split(/\s+/).filter(Boolean).map((token) => ({
+      text: token,
+      norm: textTokens(token)[0] ?? '',
+    }));
+  }
+  return [...value.replace(/\s+/g, '')].map((char) => ({
+    text: char,
+    norm: textTokens(char)[0] ?? char.toLowerCase(),
+  }));
+}
