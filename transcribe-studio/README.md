@@ -77,8 +77,9 @@ Options: `--model`, `--language`, `--mode verbatim|clean`, `--timestamps`, `--sr
 ## HTTP API
 
 ```http
+GET /            → small status page (what this service is, key/token state)
 GET /health
-→ {"ok":true,"service":"transcribe-studio-proxy","keyConfigured":true,"models":[...],"maxUploadMB":25}
+→ {"ok":true,"service":"transcribe-studio-proxy","keyConfigured":true,"authRequired":false,"models":[...],"maxUploadMB":25}
 
 POST /api/transcribe?model=cohere-transcribe-2.0&language=auto&transcript_mode=clean&timestamps=1
 Content-Type: audio/wav
