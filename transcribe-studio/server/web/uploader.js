@@ -1,9 +1,15 @@
 import { mmss, toSrt, toVtt, wordAccuracy } from '/assets/subtitles.js';
+import { describeError } from '/assets/errors.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_BYTES = 25 * 1024 * 1024;
+const REQUEST_LIMIT_MS = 20 * 60 * 1000;
+const DOCS_URL = '/docs';
 
-const state = { file: null, result: null, audioUrl: null, startedAt: 0, timer: null, activeWord: -1, reference: null };
+const state = {
+  file: null, result: null, audioUrl: null, startedAt: 0, timer: null,
+  activeWord: -1, reference: null, controller: null, cancelReason: '',
+};
 
 /* ---------- credentials from the URL ---------- */
 
@@ -109,6 +115,8 @@ function pick(file, { reference = null, sample = null } = {}) {
   $('dropSub').textContent = `${mb(file.size)} · ${file.type || 'audio'}${sample ? ` · ${sample.note}` : ''} · click to replace`;
   $('submit').disabled = false;
   $('reference').hidden = true;
+  $('retry').hidden = true;
+  clearNotice();
   setStatus('Ready to transcribe.', '');
 }
 
@@ -193,14 +201,27 @@ $('form').addEventListener('submit', (e) => {
   start();
 });
 
+$('cancel').addEventListener('click', () => {
+  if (!state.controller) return;
+  state.cancelReason = 'user';
+  state.controller.abort();
+  setStatus('Cancelling…', 'busy');
+});
+
+$('retry').addEventListener('click', () => start());
+
 async function start() {
-  if (!state.file) return;
+  if (!state.file || state.controller) return;
 
   const key = $('key').value.trim();
   if (!key && !health.keyConfigured) {
     $('creds').open = true;
     $('key').focus();
-    return setStatus('Add a Cohere API key (or configure one on the proxy).', 'error');
+    return showError({
+      message: 'Add a Cohere API key.',
+      hint: 'Paste a key in Credentials, or configure one on the proxy.',
+      retryable: false,
+    });
   }
 
   const token = $('token').value.trim();
@@ -216,40 +237,73 @@ async function start() {
   if (key) headers['X-Cohere-Key'] = key;
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const controller = new AbortController();
+  state.controller = controller;
+  state.cancelReason = '';
+
   $('form').setAttribute('aria-busy', 'true');
   $('submit').disabled = true;
   $('reset').hidden = true;
+  $('retry').hidden = true;
+  $('cancel').hidden = false;
+  clearNotice();
   state.startedAt = Date.now();
   setStatus('Uploading…', 'busy');
   state.timer = setInterval(() => {
     setStatus(`Transcribing · ${mmss((Date.now() - state.startedAt) / 1000)}`, 'busy');
   }, 500);
 
+  // A wedged connection should not spin forever; 20 minutes covers several
+  // server-side chunks. Cancel is available for everything shorter.
+  const limit = setTimeout(() => {
+    state.cancelReason = 'timeout';
+    controller.abort();
+  }, REQUEST_LIMIT_MS);
+
   try {
     const res = await fetch(`/api/transcribe?${query}`, {
       method: 'POST',
       headers,
       body: state.file,
+      signal: controller.signal,
     });
     const body = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      throw new Error([body.error || `Proxy returned HTTP ${res.status}`, body.hint].filter(Boolean).join(' — '));
+      const err = new Error([body.error || `Proxy returned HTTP ${res.status}`, body.hint].filter(Boolean).join(' — '));
+      err.status = res.status;
+      err.hint = body.hint || '';
+      throw err;
     }
 
     render(body);
     const units = countUnits(body.text);
     setStatus(`Done · ${units.n.toLocaleString()} ${units.unit} · ${secs(body.elapsedMs)}`, 'ok');
+    clearNotice();
     $('reset').hidden = false;
     $('result').focus({ preventScroll: true });
     $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (err) {
-    setStatus(err.message, 'error');
-    if (/token/i.test(err.message)) { $('creds').open = true; $('token').focus(); }
+    if (state.cancelReason === 'user') {
+      setStatus('Cancelled. The file is still loaded.', '');
+      clearNotice();
+    } else if (state.cancelReason === 'timeout') {
+      showError({
+        message: `Gave up after ${REQUEST_LIMIT_MS / 60000} minutes.`,
+        hint: 'Split very long audio, or try again when the connection is stable.',
+        retryable: true,
+      });
+    } else {
+      showError(describeError(err));
+    }
   } finally {
+    clearTimeout(limit);
     clearInterval(state.timer);
+    state.controller = null;
     $('form').removeAttribute('aria-busy');
     $('submit').disabled = false;
+    if (document.activeElement === $('cancel')) $('submit').focus();
+    $('cancel').hidden = true;
   }
 }
 
@@ -409,6 +463,8 @@ $('reset').addEventListener('click', () => {
   $('player').removeAttribute('src');
   $('submit').disabled = true;
   $('reset').hidden = true;
+  $('retry').hidden = true;
+  clearNotice();
   drop.classList.remove('has-file');
   $('dropTitle').textContent = 'Drop an audio file, or click to browse';
   $('dropSub').textContent = 'WAV · MP3 · FLAC · OGG · up to 25 MB (longer WAVs are split automatically)';
@@ -421,6 +477,30 @@ function setStatus(message, tone) {
   const el = $('status');
   el.textContent = message;
   el.className = `status${tone ? ` ${tone}` : ''}`;
+}
+
+function clearNotice() {
+  const hint = $('statusHint');
+  hint.replaceChildren();
+  hint.hidden = true;
+}
+
+/** Show an actionable failure: what happened, what to do, where to read. */
+function showError({ message, hint, retryable }) {
+  setStatus(message, 'error');
+
+  const el = $('statusHint');
+  const link = document.createElement('a');
+  link.href = DOCS_URL;
+  link.textContent = 'docs';
+  el.replaceChildren(document.createTextNode(`${hint} `), link, document.createTextNode(' →'));
+  el.hidden = false;
+
+  $('retry').hidden = !retryable;
+  if (/token/i.test(`${message} ${hint}`)) {
+    $('creds').open = true;
+    ($('token').value ? $('submit') : $('token')).focus();
+  }
 }
 
 function mb(bytes) {

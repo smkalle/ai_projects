@@ -71,6 +71,8 @@ try {
     assert(page.body.includes('id="form"'), 'form markup');
     assert(page.body.includes('href="/docs"'), 'docs link');
     assert(page.body.includes('class="skip" href="#main"'), 'skip link');
+    assert(page.body.includes('id="cancel" hidden'), 'cancel affordance');
+    assert(page.body.includes('id="retry" hidden'), 'retry affordance');
     assert(!/<script(?![^>]*\bsrc=)[^>]*>/.test(page.body), 'no inline script');
     return '200, CSP, docs link, no inline JS';
   }));
@@ -89,6 +91,7 @@ try {
       ['/assets/uploader.css', 'text/css'],
       ['/assets/uploader.js', 'text/javascript'],
       ['/assets/subtitles.js', 'text/javascript'],
+      ['/assets/errors.js', 'text/javascript'],
       ['/assets/docs.css', 'text/css'],
     ];
     for (const [path, type] of want) {

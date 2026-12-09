@@ -30,6 +30,7 @@ const ASSETS = {
   '/assets/uploader.css': ['./web/uploader.css', 'text/css; charset=utf-8'],
   '/assets/uploader.js': ['./web/uploader.js', 'text/javascript; charset=utf-8'],
   '/assets/subtitles.js': ['../extension/lib/subtitles.js', 'text/javascript; charset=utf-8'],
+  '/assets/errors.js': ['../extension/lib/errors.js', 'text/javascript; charset=utf-8'],
   '/assets/docs.css': ['./web/docs.css', 'text/css; charset=utf-8'],
 };
 

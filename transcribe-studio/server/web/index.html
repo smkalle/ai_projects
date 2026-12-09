@@ -95,9 +95,12 @@
 
     <div class="actions">
       <button type="submit" class="primary" id="submit" disabled>Transcribe</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+      <button type="button" id="retry" hidden>Try again</button>
       <button type="button" id="reset" hidden>Clear</button>
       <span class="status" id="status" role="status" aria-live="polite" aria-atomic="true">Ready.</span>
     </div>
+    <p class="hint status-hint" id="statusHint" hidden></p>
   </form>
 
   <section id="result" hidden tabindex="-1" aria-label="Transcription result">

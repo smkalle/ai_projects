@@ -45,3 +45,20 @@ test('the form is reachable and understandable with a keyboard and a screen read
   assert.match(css, /\.segmented input:focus-visible \+ span\s*\{/, 'the segmented control shows keyboard focus');
   assert.match(css, /prefers-reduced-motion: reduce/, 'motion can be reduced');
 });
+
+test('a long request can be cancelled and a failed one retried', async () => {
+  const html = await read('server/web/index.html');
+  const js = await read('server/web/uploader.js');
+
+  assert.match(html, /id="cancel" hidden>Cancel</, 'cancel starts hidden');
+  assert.match(html, /id="retry" hidden>Try again</, 'retry starts hidden');
+  assert.match(html, /id="statusHint" hidden/, 'hint line starts hidden');
+
+  assert.match(js, /new AbortController\(\)/, 'requests are abortable');
+  assert.match(js, /signal: controller\.signal/, 'the signal reaches fetch');
+  assert.match(js, /state\.cancelReason = 'user'/, 'user cancel is distinguished');
+  assert.match(js, /state\.cancelReason = 'timeout'/, 'timeouts are distinguished');
+  assert.match(js, /REQUEST_LIMIT_MS/, 'there is an upper bound');
+  assert.match(js, /describeError\(err\)/, 'errors go through the shared mapper');
+  assert.match(js, /link\.href = DOCS_URL/, 'the hint links to the docs');
+});

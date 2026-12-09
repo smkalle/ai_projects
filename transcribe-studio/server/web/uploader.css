@@ -225,3 +225,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+.status-hint { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); max-width: 62ch; }
+.status-hint a { color: #7fd8ff; }
