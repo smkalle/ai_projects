@@ -30,6 +30,7 @@ const ASSETS = {
   '/assets/uploader.css': ['./web/uploader.css', 'text/css; charset=utf-8'],
   '/assets/uploader.js': ['./web/uploader.js', 'text/javascript; charset=utf-8'],
   '/assets/subtitles.js': ['../extension/lib/subtitles.js', 'text/javascript; charset=utf-8'],
+  '/assets/docs.css': ['./web/docs.css', 'text/css; charset=utf-8'],
 };
 
 /** Bundled CC0 test clips (see web/samples/ATTRIBUTION.md). */
@@ -60,6 +61,16 @@ const server = createServer(async (req, res) => {
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy':
           "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'",
+      });
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/docs' || url.pathname === '/docs.html')) {
+      const page = await readFile(new URL('./web/docs.html', import.meta.url));
+      return html(res, 200, page, {
+        ...cors,
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'",
       });
     }
 

@@ -37,6 +37,7 @@ A browser extension has no safe place to keep an API key — anything shipped in
 | **Drop a file** | WAV, MP3, MPEG/MPGA, FLAC, OGG. |
 | **Bundled samples** | Five CC0 clips — three English (LJ Speech) and two Japanese (CSS10) — load with one click, so you can test the whole pipeline without hunting for audio. |
 | **Web upload form** | The proxy serves its own page, so you can transcribe from any device on the tailnet — no extension install. |
+| **Docs for learners** | `/docs` explains the output, WER, chunking and privacy, with a glossary, a six-step learning path and a reference list. |
 | **Word-level timestamps** | Rendered as clickable words that seek the audio player; exported as SRT/VTT cues. |
 | **Automatic language detection** | `language=auto`, or pin any of the 14 supported languages. |
 | **Verbatim vs clean** | Keep disfluencies for legal/research work, or strip them for notes and captions. |
@@ -119,6 +120,23 @@ Because each sample has a reference transcript, the result shows an accuracy chi
 
 `#sample=short` (or `ja-short`, `ja-long`, `tiny`, `long`) in the URL loads one on page open, which is handy for screenshots and for checking a deployment.
 
+### Docs for learners
+
+`/docs` is a written guide shipped with the app, linked from the form footer and from the sample row. It is aimed at someone who has never used an ASR model and covers:
+
+- **what this is** — and the honest framing that speech recognition is a measurement, not truth
+- **reading a transcript** — clickable timestamps, verbatim vs clean, what the accuracy chip does and does not mean
+- **choosing a model** — 2B vs Nano, with a rule of thumb rather than a benchmark chart
+- **how the audio gets there** — WebM/Opus → 16 kHz mono WAV, 25 MB multipart limit, 10-minute chunking and offset correction
+- **keys and privacy** — per-request keys, `#key=` vs `?key=`, `PROXY_TOKEN`, what the proxy does and does not store
+- **glossary** — ASR, WER (with the formula), word timestamps, language ID, diarization, VAD, chunking, WAV vs WebM/Opus vs FLAC
+- **a six-step learning path** — transcribe a sample, diff verbatim vs clean, open the SRT, compare models, capture a tab, compute WER by hand
+- **references** — Cohere's transcribe docs and API-key page, WER, jiwer, Conformer, Whisper, LJ Speech, CSS10, Common Voice, Chrome `tabCapture`, MDN `MediaRecorder`
+
+<p align="center">
+  <img src="docs/learn.png" width="620" alt="The /docs page: table of contents, what this is, reading a transcript, choosing a model">
+</p>
+
 ## CLI
 
 The same pipeline, for scripts and testing:
@@ -137,6 +155,7 @@ GET /            → upload form (static HTML/CSS/JS, key via ?key= or #key=)
 GET /assets/*    → the form's CSS/JS
 GET /assets/samples/index.json → bundled CC0 test clips + reference transcripts
 GET /assets/samples/<id>.mp3   → the clip itself
+GET /docs        → guide for learners (concepts, glossary, references)
 GET /health
 → {"ok":true,"service":"transcribe-studio-proxy","keyConfigured":true,"authRequired":false,"models":[...],"maxUploadMB":25}
 
@@ -203,7 +222,7 @@ Figures from Cohere's launch materials (1 Dec 2026). Nano has ~450M parameters a
 No test framework, no dependencies — Node's built-in runner:
 
 ```bash
-npm test        # 35 tests: subtitle cueing, word accuracy, WAV parsing/splitting, API shape, chunk merge, token auth, served pages, samples
+npm test        # 37 tests: subtitle cueing, word accuracy, WAV parsing/splitting, API shape, chunk merge, token auth, served pages, samples
 npm run icons   # regenerate extension/icons/*.png from code
 ```
 
@@ -244,6 +263,7 @@ transcribe-studio/
 │   ├── wav.js                 # RIFF parse/build/split
 │   ├── cli.js                 # command-line transcription
 │   └── web/                   # the upload form (index.html, uploader.css/js)
+│       ├── docs.html/docs.css # the learner guide served at /docs
 │       └── samples/           # CC0 test clips (LJ Speech, CSS10 ja) + index.json
 ├── scripts/
 │   ├── make_icons.js          # dependency-free PNG renderer

@@ -124,6 +124,30 @@ test('sample audio is served as MP3 and nothing else is', async () => {
   }
 });
 
+test('GET /docs serves the learner guide with references', async () => {
+  const res = await fetch(`${base}/docs`);
+  const body = await res.text();
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.match(res.headers.get('content-security-policy'), /style-src 'self'/);
+  assert.match(body, /docs for learners/i);
+  assert.match(body, /Word error rate/i);
+  assert.match(body, /docs\.cohere\.com\/docs\/transcribe/);
+  assert.match(body, /arxiv\.org\/abs\/2212\.04356/);
+  assert.match(body, /id="glossary"/);
+
+  const css = await fetch(`${base}/assets/docs.css`);
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+});
+
+test('the form links to the docs and lists the samples', async () => {
+  const body = await (await fetch(`${base}/`)).text();
+  assert.match(body, /href="\/docs"/);
+  assert.match(body, /id="sampleList"/);
+});
+
 test('POST /api/transcribe still requires the proxy token', async () => {
   const res = await fetch(`${base}/api/transcribe`, { method: 'POST', body: 'x' });
   assert.equal(res.status, 401);
