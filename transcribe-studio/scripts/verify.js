@@ -70,6 +70,7 @@ try {
     assert(/script-src 'self'/.test(page.headers.get('content-security-policy') ?? ''), 'CSP');
     assert(page.body.includes('id="form"'), 'form markup');
     assert(page.body.includes('href="/docs"'), 'docs link');
+    assert(page.body.includes('class="skip" href="#main"'), 'skip link');
     assert(!/<script(?![^>]*\bsrc=)[^>]*>/.test(page.body), 'no inline script');
     return '200, CSP, docs link, no inline JS';
   }));
@@ -94,6 +95,7 @@ try {
       const res = await get(`${base}${path}`);
       assert(res.status === 200, `${path} status ${res.status}`);
       assert((res.headers.get('content-type') ?? '').includes(type), `${path} type`);
+      if (path.endsWith('uploader.js')) assert(res.body.includes("aria-busy"), 'busy state is scripted');
     }
     return `${want.length} assets`;
   }));

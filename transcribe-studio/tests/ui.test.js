@@ -23,3 +23,25 @@ test('both surfaces style the help affordance instead of leaving it unstyled', a
   assert.match(await read('server/web/uploader.css'), /\.help\s*\{/);
   assert.match(await read('extension/popup.css'), /\.foot-links\s*\{/);
 });
+
+test('the form is reachable and understandable with a keyboard and a screen reader', async () => {
+  const html = await read('server/web/index.html');
+  const css = await read('server/web/uploader.css');
+  const js = await read('server/web/uploader.js');
+
+  assert.match(html, /<a class="skip" href="#main">Skip to content<\/a>/, 'first stop is a skip link');
+  assert.match(html, /<main class="card" id="main" tabindex="-1">/, 'skip target is focusable');
+  assert.match(html, /id="file"[^>]*aria-describedby="dropSub"/, 'the file input explains itself');
+  assert.match(html, /role="group" aria-labelledby="modeLabel"/, 'the segmented control is a group');
+  assert.match(html, /id="result" hidden tabindex="-1"/, 'results can take focus');
+  assert.match(html, /aria-live="polite" aria-atomic="true"/, 'status is announced as a whole');
+
+  assert.match(js, /setAttribute\('aria-busy', 'true'\)/, 'the form reports work in progress');
+  assert.match(js, /removeAttribute\('aria-busy'\)/, 'and clears it afterwards');
+  assert.match(js, /\$\('result'\)\.focus\(/, 'focus moves to the result');
+
+  assert.match(css, /\.visually-hidden\s*\{/, 'screen-reader-only utility exists');
+  assert.match(css, /\.drop:focus-within\s*\{/, 'the drop zone shows keyboard focus');
+  assert.match(css, /\.segmented input:focus-visible \+ span\s*\{/, 'the segmented control shows keyboard focus');
+  assert.match(css, /prefers-reduced-motion: reduce/, 'motion can be reduced');
+});

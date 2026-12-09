@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="/assets/uploader.css" />
 </head>
 <body>
-<main class="card">
+<a class="skip" href="#main">Skip to content</a>
+<main class="card" id="main" tabindex="-1">
   <header class="head">
     <div class="brand">
       <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -26,7 +27,7 @@
 
   <form id="form" novalidate>
     <label class="drop" id="drop">
-      <input id="file" type="file" accept=".wav,.mp3,.mpeg,.mpga,.flac,.ogg,audio/*" />
+      <input id="file" type="file" accept=".wav,.mp3,.mpeg,.mpga,.flac,.ogg,audio/*" aria-describedby="dropSub" />
       <strong id="dropTitle">Drop an audio file, or click to browse</strong>
       <span id="dropSub">WAV · MP3 · FLAC · OGG · up to 25 MB (longer WAVs are split automatically)</span>
     </label>
@@ -68,8 +69,8 @@
       </label>
     </div>
 
-    <div class="row">
-      <span class="label">Transcript</span>
+    <div class="row" role="group" aria-labelledby="modeLabel">
+      <span class="label" id="modeLabel">Transcript</span>
       <div class="segmented" id="mode">
         <label><input type="radio" name="mode" value="verbatim" checked /><span>Verbatim</span></label>
         <label><input type="radio" name="mode" value="clean" /><span>Clean</span></label>
@@ -95,11 +96,12 @@
     <div class="actions">
       <button type="submit" class="primary" id="submit" disabled>Transcribe</button>
       <button type="button" id="reset" hidden>Clear</button>
-      <span class="status" id="status" role="status" aria-live="polite">Ready.</span>
+      <span class="status" id="status" role="status" aria-live="polite" aria-atomic="true">Ready.</span>
     </div>
   </form>
 
-  <section id="result" hidden>
+  <section id="result" hidden tabindex="-1" aria-label="Transcription result">
+    <h2 class="visually-hidden">Transcript</h2>
     <div class="meta" id="meta"></div>
     <audio id="player" controls preload="metadata"></audio>
     <div class="resrow">

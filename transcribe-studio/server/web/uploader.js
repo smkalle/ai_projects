@@ -216,6 +216,7 @@ async function start() {
   if (key) headers['X-Cohere-Key'] = key;
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  $('form').setAttribute('aria-busy', 'true');
   $('submit').disabled = true;
   $('reset').hidden = true;
   state.startedAt = Date.now();
@@ -240,12 +241,14 @@ async function start() {
     const units = countUnits(body.text);
     setStatus(`Done · ${units.n.toLocaleString()} ${units.unit} · ${secs(body.elapsedMs)}`, 'ok');
     $('reset').hidden = false;
+    $('result').focus({ preventScroll: true });
     $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (err) {
     setStatus(err.message, 'error');
     if (/token/i.test(err.message)) { $('creds').open = true; $('token').focus(); }
   } finally {
     clearInterval(state.timer);
+    $('form').removeAttribute('aria-busy');
     $('submit').disabled = false;
   }
 }
