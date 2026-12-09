@@ -94,11 +94,16 @@ function previewHtml(view, source, full) {
         session: { get: async () => ({ state }), set: async () => {} },
         onChanged: { addListener() {} },
       },
-      runtime: { sendMessage: async () => ({ ok: true, startedAt: Date.now() }) },
+
       tabs: {
         query: async () => [{ id: 1 }],
         create: async ({ url }) => { console.log('[preview] would open', url); },
       },
+      runtime: { sendMessage: async (msg) => {
+        if (msg?.type === 'rec' && msg?.action === 'start') return { ok: true };
+        if (msg?.type === 'rec' && msg?.action === 'stop') return { ok: true };
+        return { ok: true };
+      } },
       tabCapture: { getMediaStreamId: async () => 'preview' },
     };
     window.__PREVIEW__ = true;

@@ -95,6 +95,7 @@ try {
       ['/assets/uploader.js', 'text/javascript'],
       ['/assets/subtitles.js', 'text/javascript'],
       ['/assets/errors.js', 'text/javascript'],
+      ['/assets/subtitles.js', 'text/javascript'],
       ['/assets/docs.css', 'text/css'],
     ];
     for (const [path, type] of want) {

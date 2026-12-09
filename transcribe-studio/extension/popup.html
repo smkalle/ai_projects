@@ -108,7 +108,8 @@
 
       <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
 
-      <section id="result" class="result" hidden>
+      <section id="result" class="result" hidden tabindex="-1" aria-label="Transcription result">
+        <h2 class="visually-hidden">Transcript</h2>
         <div id="meta" class="meta"></div>
         <audio id="player" controls preload="metadata"></audio>
         <div class="transcript-head">
@@ -127,13 +128,20 @@
           <button data-dl="vtt">VTT</button>
           <button data-dl="json">JSON</button>
         </div>
+
+        <details class="reference" id="reference" hidden>
+          <summary>Reference transcript · <span id="referenceScore">—</span></summary>
+          <p class="diff" id="referenceDiff"></p>
+          <p class="diff-legend">Struck-through words are in the reference but missing from the transcript. Extra words the model heard are listed below.</p>
+          <p class="diff-extra" id="referenceExtra" hidden></p>
+        </details>
       </section>
     </main>
 
     <footer class="foot">
       <span id="footNote">Proxy: checking…</span>
       <span class="foot-links">
-        <a id="docsLink" href="#" title="Docs for learners: reading a transcript, glossary, references">Help</a>
+        <a id="docsLink" href="#" title="Docs for learners: reading a transcript, glossary, references, troubleshooting">Help</a>
         <span class="badge">Apache 2.0 weights</span>
       </span>
     </footer>

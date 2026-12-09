@@ -89,3 +89,21 @@ test('the reference block shows which words differ, not just a percentage', asyn
   assert.match(js, /Heard but not in the reference/, 'insertions are listed');
   assert.match(css, /\.diff \.miss/, 'missing words are styled');
 });
+
+test('the popup uses shared errors, diffWords, and has cancel/retry', async () => {
+  const js = await read('extension/popup.js');
+  const html = await read('extension/popup.html');
+
+  assert.match(js, /import \{ describeError \} from '\.\/lib\/errors\.js'/, 'shared error mapper imported');
+  assert.match(js, /import \{ diffWords,/, 'diffWords imported');
+  assert.match(js, /uploadController/, 'abort controller state exists');
+  assert.match(js, /new AbortController\(\)/, 'requests are abortable');
+  assert.match(js, /signal/, 'signal passed to fetch');
+  assert.match(js, /describeError\(err\)/, 'errors go through the shared mapper');
+  assert.match(js, /docs#troubleshooting/, 'errors deep-link to troubleshooting');
+  assert.match(js, /renderReferenceDiff/, 'reference diff is rendered');
+  assert.match(html, /id="referenceDiff"/, 'diff container in HTML');
+  assert.match(html, /id="referenceScore"/, 'score element in HTML');
+  assert.match(html, /id="referenceExtra"/, 'extra words container in HTML');
+  assert.match(js, /cancelUpload/, 'cancel button created in JS');
+});

@@ -1,4 +1,5 @@
-import { mmss, toSrt, toVtt } from './lib/subtitles.js';
+import { diffWords, mmss, toSrt, toVtt, wordAccuracy } from './lib/subtitles.js';
+import { describeError } from './lib/errors.js';
 
 const DEFAULTS = {
   proxyUrl: 'http://127.0.0.1:8787',
@@ -17,6 +18,7 @@ let tabId = null;
 let current = null;        // last transcription result
 let exportBase = 'transcript';
 let activeWordIndex = -1;
+let uploadController = null;   // for cancelling file uploads
 
 init();
 
@@ -105,6 +107,17 @@ function bind() {
   document.querySelectorAll('[data-dl]').forEach((btn) => {
     btn.addEventListener('click', () => download(btn.dataset.dl));
   });
+
+  // Cancel button for in-flight uploads
+  const cancelBtn = document.createElement('button');
+  cancelBtn.id = 'cancelUpload';
+  cancelBtn.textContent = 'Cancel';
+  cancelBtn.hidden = true;
+  cancelBtn.className = 'secondary';
+  cancelBtn.addEventListener('click', () => {
+    if (uploadController) uploadController.abort();
+  });
+  $('actions').appendChild(cancelBtn);
 
   $('player').addEventListener('timeupdate', highlightWord);
   $('player').addEventListener('seeking', highlightWord);
@@ -216,26 +229,41 @@ async function onRecordClick() {
 
 /* ---------------- uploads ---------------- */
 
-async function handleFile(file) {
+async function handleFile(file, { reference = null } = {}) {
   if (!file) return;
+  if (uploadController) return;
 
   const isWav = /\.wav$/i.test(file.name) || file.type === 'audio/wav';
   if (file.size > 25 * 1024 * 1024 && !isWav) {
     return setStatus('Over 25 MB. Use a WAV (split automatically) or compress to FLAC/MP3.', 'error');
   }
 
+  const controller = new AbortController();
+  uploadController = controller;
+
+  const cancelBtn = $('cancelUpload');
+  cancelBtn.hidden = false;
+
   setStatus(`Transcribing ${file.name} · ${megabytes(file.size)}…`, 'busy');
   try {
-    const res = await postAudio(file, file.name);
+    const res = await postAudio(file, file.name, controller.signal);
     exportBase = file.name.replace(/\.[^.]+$/, '') || 'transcript';
-    applyResult(res, null);
+    applyResult(res, null, reference);
     setStatus(`Done · ${res.text.split(/\s+/).filter(Boolean).length} words · ${seconds(res.elapsedMs)}`, 'ok');
   } catch (err) {
-    setStatus(err.message, 'error');
+    if (err.name === 'AbortError') {
+      setStatus('Cancelled. The file is still loaded.', '');
+    } else {
+      showError(describeError(err));
+    }
+  } finally {
+    uploadController = null;
+    const cancelBtn = $('cancelUpload');
+    if (cancelBtn) cancelBtn.hidden = true;
   }
 }
 
-async function postAudio(blob, filename) {
+async function postAudio(blob, filename, signal) {
   const params = new URLSearchParams({
     model: settings.model,
     language: settings.language,
@@ -255,14 +283,19 @@ async function postAudio(blob, filename) {
         ...(settings.proxyToken ? { Authorization: `Bearer ${settings.proxyToken}` } : {}),
       },
       body: blob,
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
     throw new Error(`Cannot reach the proxy at ${base}. Start it with: npm start`);
   }
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error([body.error || `Proxy returned HTTP ${res.status}`, body.hint].filter(Boolean).join(' — '));
+    const err = new Error([body.error || `Proxy returned HTTP ${res.status}`, body.hint].filter(Boolean).join(' — '));
+    err.status = res.status;
+    err.hint = body.hint || '';
+    throw err;
   }
   return body;
 }
@@ -310,8 +343,38 @@ function renderState(next) {
   }
 }
 
-function applyResult(result, audioUrl) {
+function showError({ message, hint, retryable }) {
+  setStatus(message, 'error');
+
+  const docsUrl = `${settings.proxyUrl.replace(/\/+$/, '')}/docs#troubleshooting`;
+  const existing = document.getElementById('errorHint');
+  if (existing) existing.remove();
+
+  const hintEl = document.createElement('p');
+  hintEl.id = 'errorHint';
+  hintEl.className = 'hint';
+  hintEl.style.marginTop = '6px';
+  hintEl.innerHTML = `${hint} <a href="#" id="errorDocsLink">troubleshooting</a>`;
+  $('result').insertAdjacentElement('afterend', hintEl);
+
+  document.getElementById('errorDocsLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    chrome.tabs.create({ url: docsUrl });
+    window.close();
+  });
+
+  if (/token/i.test(`${message} ${hint}`)) {
+    $('settingsBtn').click();
+  }
+}
+
+function applyResult(result, audioUrl, reference = null) {
   current = result;
+  if (reference) current.reference = reference;
+
+  const existing = document.getElementById('errorHint');
+  if (existing) existing.remove();
+
   $('result').hidden = false;
 
   const player = $('player');
@@ -373,6 +436,44 @@ function renderTranscript() {
 
   const chars = (current.text ?? '').length;
   $('charCount').textContent = `${chars.toLocaleString()} chars`;
+
+  renderReferenceDiff();
+}
+
+function renderReferenceDiff() {
+  const block = $('reference');
+  const refText = current?.reference;  // attached by handleFile when a sample is used
+  if (!refText || !current) {
+    block.hidden = true;
+    return;
+  }
+
+  const diff = diffWords(refText, current.text ?? '');
+  const container = $('referenceDiff');
+  container.replaceChildren();
+
+  diff.reference.forEach((word, i) => {
+    if (i && diff.spaced) container.append(' ');
+    const span = document.createElement('span');
+    span.className = word.matched ? 'hit' : 'miss';
+    span.textContent = word.text;
+    span.title = word.matched ? 'matched' : 'missing from the transcript';
+    container.append(span);
+  });
+
+  $('referenceScore').textContent = `${diff.accuracy}% matched`;
+
+  const extra = $('referenceExtra');
+  if (diff.extra.length) {
+    const shown = diff.extra.slice(0, 12).join(diff.spaced ? ', ' : '');
+    extra.textContent = `Heard but not in the reference: ${shown}${diff.extra.length > 12 ? ` +${diff.extra.length - 12} more` : ''}`;
+    extra.hidden = false;
+  } else {
+    extra.hidden = true;
+    extra.textContent = '';
+  }
+
+  block.hidden = false;
 }
 
 function seekToWord(index) {
