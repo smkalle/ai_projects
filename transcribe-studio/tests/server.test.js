@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TOKEN = 'test-token';
+
+let proxy;
+let mock;
+let base;
+let logs = '';
+
+test.before(async () => {
+  const mockPort = await freePort();
+  const proxyPort = await freePort();
+
+  mock = spawn(process.execPath, ['tests/mock-cohere.js'], {
+    cwd: ROOT,
+    env: { ...process.env, MOCK_PORT: String(mockPort) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  proxy = spawn(process.execPath, ['server/server.js'], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      PORT: String(proxyPort),
+      HOST: '127.0.0.1',
+      PROXY_TOKEN: TOKEN,
+      COHERE_API_KEY: '',
+      COHERE_TRANSCRIPTIONS_URL: `http://127.0.0.1:${mockPort}/v2/audio/transcriptions`,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  proxy.stdout.on('data', (d) => { logs += d; });
+  proxy.stderr.on('data', (d) => { logs += d; });
+
+  base = `http://127.0.0.1:${proxyPort}`;
+  await waitFor(() => logs.includes('Transcribe Studio proxy'), 'proxy did not start');
+});
+
+test.after(() => {
+  proxy?.kill();
+  mock?.kill();
+});
+
+test('GET / serves the upload form with a locked-down CSP', async () => {
+  const res = await fetch(`${base}/`);
+  const body = await res.text();
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.match(res.headers.get('content-security-policy'), /connect-src 'self'/);
+  assert.match(body, /<form id="form"/);
+  assert.match(body, /id="key"[^>]*type="password"/);
+  assert.match(body, /src="\/assets\/uploader\.js"/);
+});
+
+test('the uploader assets are served from the same origin', async () => {
+  const css = await fetch(`${base}/assets/uploader.css`);
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+  assert.match(await css.text(), /\.drop\s*\{/);
+
+  const js = await fetch(`${base}/assets/uploader.js`);
+  assert.equal(js.status, 200);
+  assert.match(js.headers.get('content-type'), /javascript/);
+  const source = await js.text();
+  assert.match(source, /X-Cohere-Key/);
+  assert.match(source, /location\.hash/);
+
+  const subtitles = await fetch(`${base}/assets/subtitles.js`);
+  assert.equal(subtitles.status, 200);
+  assert.match(await subtitles.text(), /export function toSrt/);
+});
+
+test('unknown paths get a JSON 404 that points at the form', async () => {
+  const res = await fetch(`${base}/nope`);
+  assert.equal(res.status, 404);
+  const body = await res.json();
+  assert.match(body.hint, /GET \//);
+});
+
+test('POST /api/transcribe still requires the proxy token', async () => {
+  const res = await fetch(`${base}/api/transcribe`, { method: 'POST', body: 'x' });
+  assert.equal(res.status, 401);
+  assert.match((await res.json()).error, /token/i);
+});
+
+test('a key from the page header reaches Cohere and returns a transcript', async () => {
+  const res = await fetch(`${base}/api/transcribe?model=cohere-transcribe-2.0&language=en&timestamps=1&filename=clip.wav`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      'X-Cohere-Key': 'key-from-the-url',
+      'Content-Type': 'audio/wav',
+    },
+    body: Buffer.alloc(2048),
+  });
+  const body = await res.json();
+
+  assert.equal(res.status, 200, JSON.stringify(body));
+  assert.match(body.text, /I speak only one language/);
+  assert.ok(body.words.length > 0);
+  assert.equal(body.model, 'cohere-transcribe-2.0');
+
+  // The key must never be echoed back, and never written to the proxy's log.
+  assert.doesNotMatch(JSON.stringify(body), /key-from-the-url/);
+  assert.doesNotMatch(logs, /key-from-the-url/);
+});
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = createServer();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+function waitFor(predicate, message, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const tick = () => {
+      if (predicate()) return resolve();
+      if (Date.now() - started > timeoutMs) return reject(new Error(message));
+      setTimeout(tick, 50);
+    };
+    tick();
+  });
+}

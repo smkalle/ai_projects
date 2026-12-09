@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Transcribe Studio</title>
+<link rel="stylesheet" href="/assets/uploader.css" />
+</head>
+<body>
+<main class="card">
+  <header class="head">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div>
+        <h1>Transcribe Studio</h1>
+        <p>Cohere Transcribe 2 · audio upload</p>
+      </div>
+    </div>
+    <div class="pills" id="pills"><span class="pill">checking…</span></div>
+  </header>
+
+  <form id="form" novalidate>
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept=".wav,.mp3,.mpeg,.mpga,.flac,.ogg,audio/*" />
+      <strong id="dropTitle">Drop an audio file, or click to browse</strong>
+      <span id="dropSub">WAV · MP3 · FLAC · OGG · up to 25 MB (longer WAVs are split automatically)</span>
+    </label>
+
+    <div class="grid">
+      <label class="field">
+        <span>Model</span>
+        <select id="model">
+          <option value="cohere-transcribe-2.0">Transcribe 2 · 2B</option>
+          <option value="cohere-transcribe-2.0-nano">Transcribe 2 Nano · 450M</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Language</span>
+        <select id="language">
+          <option value="auto">Auto-detect</option>
+          <option value="en">English</option>
+          <option value="ar">Arabic</option>
+          <option value="zh">Chinese (Mandarin)</option>
+          <option value="nl">Dutch</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="el">Greek</option>
+          <option value="it">Italian</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="pl">Polish</option>
+          <option value="pt">Portuguese</option>
+          <option value="es">Spanish</option>
+          <option value="vi">Vietnamese</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <span class="label">Transcript</span>
+      <div class="segmented" id="mode">
+        <label><input type="radio" name="mode" value="verbatim" checked /><span>Verbatim</span></label>
+        <label><input type="radio" name="mode" value="clean" /><span>Clean</span></label>
+      </div>
+      <label class="check"><input type="checkbox" id="timestamps" checked /> Word timestamps</label>
+    </div>
+
+    <details class="creds" id="creds">
+      <summary>Credentials</summary>
+      <div class="grid">
+        <label class="field">
+          <span>Cohere API key</span>
+          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key" />
+        </label>
+        <label class="field">
+          <span>Proxy token <em>(only for a shared proxy)</em></span>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="optional" />
+        </label>
+      </div>
+      <p class="hint">Used only for this request — the proxy forwards the key to Cohere and stores nothing. Prefer <code>#key=…</code> over <code>?key=…</code>: the fragment never reaches the server.</p>
+    </details>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="submit" disabled>Transcribe</button>
+      <button type="button" id="reset" hidden>Clear</button>
+      <span class="status" id="status" role="status" aria-live="polite">Ready.</span>
+    </div>
+  </form>
+
+  <section id="result" hidden>
+    <div class="meta" id="meta"></div>
+    <audio id="player" controls preload="metadata"></audio>
+    <div class="resrow">
+      <span class="label">Transcript</span>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="words" class="words"></div>
+    <div class="dl">
+      <button type="button" id="copy">Copy</button>
+      <button type="button" data-dl="txt">TXT</button>
+      <button type="button" data-dl="srt">SRT</button>
+      <button type="button" data-dl="vtt">VTT</button>
+      <button type="button" data-dl="json">JSON</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>API: <code>POST /api/transcribe</code> · <a href="/health">health</a></span>
+    <span>Apache 2.0 weights</span>
+  </footer>
+</main>
+
+<script type="module" src="/assets/uploader.js"></script>
+</body>
+</html>

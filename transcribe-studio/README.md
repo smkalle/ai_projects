@@ -17,9 +17,15 @@ A Chrome extension + tiny local proxy that turns **Cohere Transcribe 2** into a 
   <img src="docs/popup-recording.png" width="350" alt="Recording the current tab, with the red recording indicator and live timer">
 </p>
 
+<p align="center">
+  <img src="docs/upload-form.png" width="470" alt="The web upload form served by the proxy: drop zone, model/language, verbatim vs clean, credentials taken from the URL, transcript with seekable words and TXT/SRT/VTT/JSON downloads">
+</p>
+
+No extension needed: the proxy also serves an **upload form** at its own address.
+
 ## Why a proxy?
 
-A browser extension has no safe place to keep an API key — anything shipped in the package is readable. The proxy holds the key in an environment variable, adds CORS, validates parameters, and splits oversized recordings. It is ~200 lines of Node with **zero npm dependencies**.
+A browser extension has no safe place to keep an API key — anything shipped in the package is readable. The proxy holds the key in an environment variable (or accepts one per request), adds CORS, validates parameters, serves the upload form, and splits oversized recordings. It is ~250 lines of Node with **zero npm dependencies**.
 
 ## Features
 
@@ -28,6 +34,7 @@ A browser extension has no safe place to keep an API key — anything shipped in
 | **Record a tab** | Captures the audio of the current tab (meetings, videos, calls) and keeps playing it to your speakers while recording. |
 | **Record the mic** | Background capture in an offscreen document, so the popup can close and the recording continues. |
 | **Drop a file** | WAV, MP3, MPEG/MPGA, FLAC, OGG. |
+| **Web upload form** | The proxy serves its own page, so you can transcribe from any device on the tailnet — no extension install. |
 | **Word-level timestamps** | Rendered as clickable words that seek the audio player; exported as SRT/VTT cues. |
 | **Automatic language detection** | `language=auto`, or pin any of the 14 supported languages. |
 | **Verbatim vs clean** | Keep disfluencies for legal/research work, or strip them for notes and captions. |
@@ -63,6 +70,32 @@ Click the toolbar icon, paste your key into **⚙ Settings** if the proxy does n
 
 Recordings are converted in-browser to **16 kHz mono 16-bit WAV** before upload, because `MediaRecorder` produces WebM and Cohere's endpoint accepts only FLAC, MP3, MPEG, MPGA, OGG and WAV. Conversion also yields exact duration and keeps uploads small (~1.9 MB/minute).
 
+## The web upload form
+
+Open the proxy's own address in any browser and you get a drop zone, the same controls as the popup, and the same transcript view (clickable words, TXT/SRT/VTT/JSON):
+
+```
+http://127.0.0.1:8787/
+```
+
+Credentials can ride along in the link, which makes a one-click bookmark:
+
+```
+https://<machine>.<tailnet>.ts.net/#key=<COHERE_KEY>&token=<PROXY_TOKEN>
+```
+
+| Parameter | Effect |
+| --- | --- |
+| `key` | Cohere API key, pre-filled and sent per request as `X-Cohere-Key` |
+| `token` | `PROXY_TOKEN`, sent as `Authorization: Bearer …` |
+| `model` | `cohere-transcribe-2.0` (default) or `cohere-transcribe-2.0-nano` |
+| `language` | `auto` (default) or any supported code |
+| `mode` | `verbatim` (default) or `clean` |
+
+**Use `#` (fragment), not `?`.** The fragment is read by the page and then deleted from the address bar with `history.replaceState`; it never reaches the server and never lands in a proxy or Tailscale access log. `?key=…` also works, and the page warns you when it sees one, because that form does end up in server logs and browser history. Either way, a link with a key in it is a secret: treat it like the key itself, don't paste it into chat, and don't put it behind a public tunnel.
+
+Nothing is stored: the page keeps the key in a password field for the session, the proxy forwards it to Cohere and drops it.
+
 ## CLI
 
 The same pipeline, for scripts and testing:
@@ -77,7 +110,8 @@ Options: `--model`, `--language`, `--mode verbatim|clean`, `--timestamps`, `--sr
 ## HTTP API
 
 ```http
-GET /            → small status page (what this service is, key/token state)
+GET /            → upload form (static HTML/CSS/JS, key via ?key= or #key=)
+GET /assets/*    → the form's CSS/JS
 GET /health
 → {"ok":true,"service":"transcribe-studio-proxy","keyConfigured":true,"authRequired":false,"models":[...],"maxUploadMB":25}
 
@@ -107,6 +141,8 @@ tailscale serve --bg --https=443 http://127.0.0.1:8787
 ```
 
 Set the extension's **Proxy URL** to that `https://…ts.net` address on each device. This is **tailnet-only** (not Funnel), so devices outside your tailnet cannot reach it, and it is still subject to your tailnet ACLs.
+
+That same URL in a phone or laptop browser is the upload form — handy when you can't install the extension:
 
 Because the URL is reachable by every device in the tailnet, set a shared secret as well:
 
@@ -142,11 +178,11 @@ Figures from Cohere's launch materials (1 Dec 2026). Nano has ~450M parameters a
 No test framework, no dependencies — Node's built-in runner:
 
 ```bash
-npm test        # 25 tests: subtitle cueing, WAV parsing/splitting, API request shape, chunk merge, token auth, errors
+npm test        # 30 tests: subtitle cueing, WAV parsing/splitting, API request shape, chunk merge, token auth, errors, served pages
 npm run icons   # regenerate extension/icons/*.png from code
 ```
 
-The server is exercised against a mocked `fetch`, so the suite runs offline; the multipart request shape, the 600-second split offsets and Cohere's error mapping are all asserted.
+The server is exercised against a mocked `fetch`, so the suite runs offline; the multipart request shape, the 600-second split offsets and Cohere's error mapping are all asserted. `tests/server.test.js` additionally boots the real proxy next to `tests/mock-cohere.js` and checks the form, its assets, the CSP header and a full upload round-trip (including that the key is never echoed back or logged).
 
 ## Working on the UI offline
 
@@ -177,19 +213,21 @@ transcribe-studio/
 │   ├── lib/wav-encode.js      # Float32 → 16-bit PCM WAV
 │   └── icons/                 # generated by scripts/make_icons.js
 ├── server/
-│   ├── server.js              # HTTP + CORS + validation
+│   ├── server.js              # HTTP + CORS + validation + static upload form
 │   ├── cohere.js              # Cohere client, chunking, merge, error mapping
 │   ├── wav.js                 # RIFF parse/build/split
-│   └── cli.js                 # command-line transcription
+│   ├── cli.js                 # command-line transcription
+│   └── web/                   # the upload form (index.html, uploader.css/js)
 ├── scripts/
 │   ├── make_icons.js          # dependency-free PNG renderer
 │   └── preview.js             # popup preview with a stubbed chrome.* API
 ├── tests/
 │   ├── cohere.test.js         # request shape, chunk merge offsets, errors
+│   ├── server.test.js         # form, assets, CSP, auth, upload round-trip
 │   ├── subtitles.test.js      # cue building, SRT/VTT/time formats
 │   ├── wav.test.js            # RIFF parse, split round-trip
 │   └── mock-cohere.js         # offline stand-in for the Cohere endpoint
-└── docs/                      # popup screenshots
+└── docs/                      # popup + upload-form screenshots
 ```
 
 ## License

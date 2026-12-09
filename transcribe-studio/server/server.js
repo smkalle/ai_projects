@@ -9,11 +9,13 @@
  *   COHERE_API_KEY=... npm start
  *
  * Endpoints
+ *   GET  /                 upload form (key accepted via ?key= or #key=)
  *   GET  /health
  *   POST /api/transcribe?model=&language=&transcript_mode=&timestamps=1
  *        body: raw audio bytes (Content-Type: audio/wav | audio/mpeg | ...)
  */
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { extractToken, tokenMatches } from './auth.js';
 import { ApiError, LANGUAGES, MODELS, transcribe } from './cohere.js';
 
@@ -22,6 +24,13 @@ const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY_BYTES = 96 * 1024 * 1024; // long WAVs are split server-side
 const KEY = process.env.COHERE_API_KEY || process.env.TRIAL_KEY || '';
 const TOKEN = process.env.PROXY_TOKEN || '';
+
+/** Static files served next to the upload form. */
+const ASSETS = {
+  '/assets/uploader.css': ['./web/uploader.css', 'text/css; charset=utf-8'],
+  '/assets/uploader.js': ['./web/uploader.js', 'text/javascript; charset=utf-8'],
+  '/assets/subtitles.js': ['../extension/lib/subtitles.js', 'text/javascript; charset=utf-8'],
+};
 
 const server = createServer(async (req, res) => {
   const cors = {
@@ -42,7 +51,19 @@ const server = createServer(async (req, res) => {
 
   try {
     if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/' || url.pathname === '/index.html')) {
-      return html(res, 200, landing({ keyConfigured: Boolean(KEY), authRequired: Boolean(TOKEN) }), cors);
+      const page = await readFile(new URL('./web/index.html', import.meta.url));
+      return html(res, 200, page, {
+        ...cors,
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'",
+      });
+    }
+
+    const asset = ASSETS[url.pathname];
+    if ((req.method === 'GET' || req.method === 'HEAD') && asset) {
+      const body = await readFile(new URL(asset[0], import.meta.url));
+      return send(res, 200, asset[1], body, { ...cors, 'Cache-Control': 'no-cache' });
     }
 
     if (url.pathname === '/favicon.ico') {
@@ -110,7 +131,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { ...result, model, elapsedMs: Date.now() - started }, cors);
     }
 
-    json(res, 404, { error: 'Not found', hint: 'GET /health or POST /api/transcribe' }, cors);
+    json(res, 404, { error: 'Not found', hint: 'GET / for the upload form, GET /health for status, POST /api/transcribe for audio.' }, cors);
   } catch (err) {
     const status = err instanceof ApiError ? err.status : 500;
     if (status >= 500) console.error('[error]', err);
@@ -165,52 +186,11 @@ function html(res, status, body, headers = {}) {
   res.end(body);
 }
 
-function landing({ keyConfigured, authRequired }) {
-  const pill = (ok, text) => `<span class="pill ${ok ? 'ok' : 'warn'}">${text}</span>`;
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Transcribe Studio proxy</title>
-<style>
-  :root { color-scheme: dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-         background: radial-gradient(700px 300px at 80% -10%, rgba(79,240,192,.14), transparent 60%), #0c1118;
-         color: #e8eef6; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .card { width: min(560px, 100%); background: #121a24; border: 1px solid #24313f; border-radius: 16px; padding: 26px 26px 22px; }
-  h1 { margin: 0 0 4px; font-size: 19px; letter-spacing: .2px; }
-  .sub { margin: 0 0 16px; color: #8fa3b8; font-size: 12.5px; }
-  .pill { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 999px; margin: 0 6px 6px 0; border: 1px solid #24313f; }
-  .pill.ok { color: #4ff0c0; border-color: rgba(79,240,192,.35); background: rgba(79,240,192,.07); }
-  .pill.warn { color: #ffc46b; border-color: rgba(255,196,107,.3); background: rgba(255,196,107,.07); }
-  code { background: #0e151d; border: 1px solid #24313f; border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
-  .row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #1c2733; font-size: 12.5px; }
-  .row:first-of-type { border-top: 0; }
-  .m { color: #4ff0c0; width: 46px; flex: none; font-variant: small-caps; }
-  .note { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid #1c2733; color: #8fa3b8; font-size: 12px; }
-  a { color: #7fd8ff; }
-</style>
-</head>
-<body>
-  <main class="card">
-    <h1>Transcribe Studio proxy</h1>
-    <p class="sub">Cohere Transcribe 2 · local bridge for the browser extension</p>
-
-    ${pill(true, 'online')}
-    ${pill(keyConfigured, keyConfigured ? 'Cohere key on server' : 'Cohere key from extension')}
-    ${pill(!authRequired, authRequired ? 'shared token required' : 'open (no token)')}
-
-    <div class="row"><span class="m">GET</span><code>/health</code><span>status JSON</span></div>
-    <div class="row"><span class="m">POST</span><code>/api/transcribe</code><span>raw audio body</span></div>
-
-    <p class="note">
-      This URL is an API, not a web app — open the extension popup to record or upload.
-      Health check: <a href="/health">/health</a>.
-      ${authRequired ? 'Requests need <code>Authorization: Bearer &lt;token&gt;</code>.' : ''}
-    </p>
-  </main>
-</body>
-</html>`;
+function send(res, status, type, body, headers = {}) {
+  res.writeHead(status, {
+    ...headers,
+    'Content-Type': type,
+    'Content-Length': body.length,
+  });
+  res.end(body);
 }
