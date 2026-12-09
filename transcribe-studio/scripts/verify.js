@@ -131,7 +131,9 @@ try {
     assert(body.authRequired === true, 'authRequired');
     assert(body.models.length === 2, 'two models');
     assert(body.maxUploadMB === 25, 'upload cap');
-    return 'ok, auth on, 2 models';
+    assert(body.samples?.ok === true, 'samples ok');
+    assert(body.samples?.detail?.includes('samples'), 'samples detail');
+    return 'ok, auth on, 2 models, samples ok';
   }));
 
 

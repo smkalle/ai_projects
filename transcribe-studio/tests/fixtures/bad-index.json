@@ -1,0 +1,6 @@
+{
+  "samples": [
+    { "id": "missing", "file": "does-not-exist.mp3", "label": "Test", "note": "note", "reference": "some text here", "language": "en", "seconds": 1.0 }
+  ],
+  "sources": []
+}

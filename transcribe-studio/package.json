@@ -16,6 +16,7 @@
     "mock": "node tests/mock-cohere.js",
     "icons": "node scripts/make_icons.js",
     "verify": "node scripts/verify.js",
-    "audit:viewport": "node scripts/audit-viewport.js"
+    "audit:viewport": "node scripts/audit-viewport.js",
+    "check:samples": "node scripts/check-samples.js"
   }
 }

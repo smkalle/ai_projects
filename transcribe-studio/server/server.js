@@ -16,7 +16,7 @@
  */
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extractToken, tokenMatches } from './auth.js';
 import { ApiError, LANGUAGES, MODELS, transcribe } from './cohere.js';
 import { createLimiter } from './ratelimit.js';
@@ -43,6 +43,26 @@ const ASSETS = {
 
 /** Bundled CC0 test clips (see web/samples/ATTRIBUTION.md). */
 const SAMPLES_DIR = new URL('./web/samples/', import.meta.url);
+
+let samplesHealth = { ok: true, checkedAt: 0, detail: '' };
+
+async function refreshSamplesHealth() {
+  try {
+    const index = JSON.parse(await readFile(new URL('./web/samples/index.json', import.meta.url)));
+    const dir = new URL('./web/samples/', import.meta.url);
+    for (const sample of index.samples ?? []) {
+      const st = await stat(new URL(sample.file, dir));
+      if (st.size >= 1024 * 1024) throw new Error(`${sample.file} >= 1 MB`);
+      if (!sample.reference?.trim().length) throw new Error(`${sample.id} empty reference`);
+    }
+    samplesHealth = { ok: true, checkedAt: Date.now(), detail: `${index.samples?.length ?? 0} samples` };
+  } catch (err) {
+    samplesHealth = { ok: false, checkedAt: Date.now(), detail: err.message };
+  }
+}
+
+refreshSamplesHealth();
+setInterval(refreshSamplesHealth, 5 * 60 * 1000);
 
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -136,6 +156,7 @@ const server = createServer(async (req, res) => {
         maxUploadMB: 25,
         maxBodyMB: Math.round(MAX_BODY_BYTES / 1024 / 1024),
         rateLimitPerMinute: RATE_LIMIT,
+        samples: samplesHealth,
       }, cors);
     }
 
