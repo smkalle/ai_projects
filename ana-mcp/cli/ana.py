@@ -262,6 +262,21 @@ def make_resultset(origin: str, destination: str, date: str,
     rid = created.get("id")
     if not rid:
         raise RuntimeError(f"no resultSet: {created}")
+
+    # ANA does not store empty result sets, so GETting one returns
+    # OJ-04-0036 "Result set ID does not exist or has expired". That is not an
+    # expiry — it means no flights were sold for this date. Report it as such.
+    if not created.get("totalResults"):
+        return rid, {
+            "id": rid,
+            "totalResults": 0,
+            "supplierErrors": created.get("supplierErrors") or [],
+            "flightSegments": [],
+            "boundSummaries": [],
+            "boundFlightOptions": [],
+            "boundFlightPriceOptions": [],
+            "fareGroups": [],
+        }
     return rid, call("GET", f"{TRETAIL}/flightFareShopping/perBound/resultSets/{rid}")
 
 
@@ -422,12 +437,22 @@ def search(origin, destination, date, return_date=None, cabin="ECONOMY",
            adults=1, children=0, infants=0) -> dict:
     rid, full = make_resultset(origin, destination, date, return_date, cabin,
                                adults, children, infants)
+    total = full.get("totalResults")
+    base = {"result_set_id": rid, "total_results": total}
+    if not total:
+        errors = full.get("supplierErrors") or []
+        return {
+            **base,
+            "trip": "round_trip" if return_date else "one_way",
+            "itineraries": [] if not return_date else None,
+            "combined": {"itineraries": [], "options": []} if return_date else None,
+            "note": "ANA sold no flights for this date/cabin"
+                    + (f" ({errors[0].get('errorCode')})" if errors else ""),
+        }
     if return_date:
         c = combined(full)
-        return {"result_set_id": rid, "total_results": full.get("totalResults"),
-                "trip": "round_trip", "combined": c}
-    return {"result_set_id": rid, "total_results": full.get("totalResults"),
-            "trip": "one_way", "itineraries": one_way(full)}
+        return {**base, "trip": "round_trip", "combined": c}
+    return {**base, "trip": "one_way", "itineraries": one_way(full)}
 
 
 # --------------------------------------------------------------------------
@@ -507,6 +532,8 @@ def build_packet(query: dict, itineraries: list[dict], fare: dict,
     amount = _amount((fare or {}).get("total"))
     if amount is None:
         raise ValueError("fare has no total amount")
+    total_node = fare.get("total")
+    currency = (total_node.get("currency") if isinstance(total_node, dict) else None) or "JPY"
     now = dt.datetime.now(dt.timezone.utc)
     facts = {
         "query": {k: query.get(k) for k in
@@ -514,7 +541,7 @@ def build_packet(query: dict, itineraries: list[dict], fare: dict,
         "flights": [_seq(i) for i in itineraries],
         "fare_code": fare.get("fare_code"),
         "total": amount,
-        "currency": (fare.get("total") or {}).get("currency") or "JPY",
+        "currency": currency,
     }
     fp = _fingerprint(facts)
     return {
@@ -522,7 +549,7 @@ def build_packet(query: dict, itineraries: list[dict], fare: dict,
         "created": now.isoformat(timespec="seconds"),
         "expires": (now + dt.timedelta(minutes=ttl_minutes)).isoformat(timespec="seconds"),
         "ttl_minutes": ttl_minutes,
-        "currency": facts["currency"],
+        "currency": currency,
         "basis": basis,
         "quote": {
             "total": amount,
@@ -606,6 +633,11 @@ def record_booking(pnr: str, quoted_total: int, paid_total: int | None = None,
 
 def render_search(res: dict) -> str:
     lines = [f"trip={res['trip']}  results={res['total_results']}  currency=JPY"]
+    empty = (not res.get("itineraries")
+             and not ((res.get("combined") or {}).get("options")))
+    if empty and res.get("note"):
+        lines.append(f"\n{res['note']}")
+        return "\n".join(lines)
     if res["trip"] == "one_way":
         for i, row in enumerate(res["itineraries"], 1):
             it = row["itinerary"]
@@ -738,9 +770,14 @@ def render_handoff(packet: dict) -> str:
         target = step.get("target") or ""
         value = step.get("value")
         match = step.get("match")
-        detail = (f" = {value}" if value is not None else
-                  (f" match {match}" if match else ""))
-        out.append(f"    {i}. {step['action']:<12} {target}{detail}")
+        if step["action"] == "open":
+            detail = f" {step.get('url')}"
+        elif step["action"] == "stop":
+            detail = f" before {step.get('before')}"
+        else:
+            detail = (f" = {value}" if value is not None else
+                      (f" match {match}" if match else ""))
+        out.append(f"    {i}. {step['action']:<12} {target}{detail}".rstrip())
     if packet["browser"]["assert_text_any_of"]:
         out.append(f"  ASSERT the total reads one of "
                    f"{packet['browser']['assert_text_any_of']} before continuing.")
@@ -752,6 +789,11 @@ def cmd_handoff(args) -> int:
     cabin = args.cabin.upper().replace(" ", "_")
     if cabin not in CABINS:
         print(f"error: cabin must be one of {', '.join(CABINS)}", file=sys.stderr)
+        return 2
+    if args.return_date and args.fare:
+        print("error: --fare cannot be used with --return — ANA's combined "
+              "round-trip fare is a single unlabelled construction, not a fare "
+              "code. Omit --fare for round trips.", file=sys.stderr)
         return 2
     o, d = resolve(args.origin), resolve(args.destination)
     res = search(args.origin, args.destination, args.departure, args.return_date,
@@ -773,8 +815,12 @@ def cmd_handoff(args) -> int:
         if not options:
             print("error: ANA returned no combined round-trip fare", file=sys.stderr)
             return 1
-        packet = build_packet(query, combined["itineraries"], options[0],
-                              args.ttl, basis="combined")
+        if args.option < 0 or args.option >= len(options):
+            print(f"error: --option {args.option} out of range (0-{len(options) - 1})",
+                  file=sys.stderr)
+            return 2
+        packet = build_packet(query, combined["itineraries"],
+                              options[args.option], args.ttl, basis="combined")
     else:
         rows = res.get("itineraries") or []
         if not rows:
@@ -897,29 +943,51 @@ def cmd_selftest(args) -> int:
               and n.get("iataCode") == "NRT" and n.get("type") == "AIRPORT")
         return ok, f"DEL -> {d.get('code')} ({d.get('type')}), NRT -> {n.get('code')} ({n.get('type')})"
 
+    def _first_sellable(start_days=45, tries=6, step=7):
+        """Find a date that still has inventory.
+
+        Hard-coded dates rot: ANA stops selling a flight and a conformance test
+        that asserts a specific day starts failing for the wrong reason. This
+        walks forward from ~45 days out until it finds a date that returns
+        flights, then the checks assert behaviour rather than one day's price.
+        """
+        base = dt.date.today()
+        for i in range(tries):
+            day = (base + dt.timedelta(days=start_days + i * step)).isoformat()
+            res = search("DEL", "NRT", day)
+            if res["itineraries"]:
+                return day, res
+        return None, None
+
     def oneway():
-        res = search("DEL", "NRT", "2026-12-25")
+        day, res = _first_sellable()
+        if not day:
+            return False, "no sellable DEL->NRT date found in the next ~3 months"
         rows = res["itineraries"]
-        if not rows:
-            return False, "no itineraries"
         f = rows[0]["fares"][0]
         ok = (f["total"] and f["base"] is not None and f["taxes"] is not None
               and f["base"] + f["taxes"] == f["total"])
-        return ok, (f"{rows[0]['itinerary']['stops']} stop(s) {rows[0]['itinerary']['duration']} "
+        return ok, (f"{day}: {rows[0]['itinerary']['stops']} stop(s) "
+                    f"{rows[0]['itinerary']['duration']} "
                     f"{f['fare_code']}={f['total']} (base {f['base']}+tax {f['taxes']})")
 
     def roundtrip():
-        out = search("DEL", "NRT", "2026-12-25")
-        back = search("NRT", "DEL", "2027-01-06")
-        rt = search("DEL", "NRT", "2026-12-25", "2027-01-06")
+        day, out = _first_sellable()
+        if not day:
+            return False, "no sellable outbound date"
+        back_day = (dt.date.fromisoformat(day) + dt.timedelta(days=7)).isoformat()
+        back = search("NRT", "DEL", back_day)
+        if not back["itineraries"]:
+            return False, f"no NRT->DEL inventory on {back_day}"
+        rt = search("DEL", "NRT", day, back_day)
         opts = rt["combined"]["options"]
         if not opts:
-            return False, "no combined options"
+            return False, f"no combined fare for {day}/{back_day}"
         sep = (out["itineraries"][0]["fares"][0]["total"]
                + back["itineraries"][0]["fares"][0]["total"])
         comb = opts[0]["total"]
-        return comb < sep, (f"combined {comb} vs two one-ways {sep} "
-                            f"(saving {sep - comb})")
+        return comb < sep, (f"{day}/{back_day}: combined {comb} vs two one-ways "
+                            f"{sep} (saving {sep - comb})")
 
     def fxcheck():
         r = fx(["INR"])

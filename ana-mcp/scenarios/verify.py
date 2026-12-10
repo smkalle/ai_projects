@@ -11,11 +11,14 @@ two one-ways. This script keeps those promises honest.
     python3 scenarios/verify.py --offline  # no network, fixtures only
     python3 scenarios/verify.py --strict   # price drift is a failure, not a warning
 
-Exit codes: 0 all good · 1 a structural claim broke (or --strict drift) · 2 error.
+Exit codes: 0 all good · 1 a structural claim broke (or --strict drift) ·
+2 error · 3 a pinned date is no longer sold, so nothing could be checked.
 
 Structural claims fail hard: wrong flights, wrong stop count, a combined fare
 that is no longer cheaper than two one-ways. Prices drift by nature, so they are
-reported with a delta and only fail under --strict.
+reported with a delta and only fail under --strict. A date that ANA has stopped
+selling is reported as STALE, not FAIL: the claim was true when captured, and the
+fix is to re-capture (`scenarios/capture.py`), not to edit the docs.
 """
 
 from __future__ import annotations
@@ -32,7 +35,7 @@ import ana  # noqa: E402
 
 EXPECTED = json.loads((ROOT / "scenarios" / "expected.json").read_text())
 
-PASS, FAIL, WARN, SKIP = "PASS", "FAIL", "WARN", "SKIP"
+PASS, FAIL, WARN, SKIP, STALE = "PASS", "FAIL", "WARN", "SKIP", "STALE"
 results: list[tuple[str, str, str]] = []
 
 
@@ -67,6 +70,20 @@ def cheapest_of(row: dict | None) -> dict | None:
     return row["fares"][0]
 
 
+def sold_out(name: str, res: dict, date: str) -> bool:
+    """ANA is not selling this date any more.
+
+    The claim was true when it was captured; the date is simply gone. That is a
+    snapshot doing what snapshots do, not a broken promise, so it is reported as
+    STALE rather than FAIL — and the remedy is to re-capture, never to edit the
+    numbers by hand.
+    """
+    record(STALE, name,
+           f"{date}: {res.get('note') or 'no itineraries'} "
+           f"— re-capture with scenarios/capture.py")
+    return True
+
+
 # --------------------------------------------------------------------------
 # checks
 # --------------------------------------------------------------------------
@@ -91,7 +108,7 @@ def check_one_way(strict: bool) -> bool:
                      None, spec["cabin"])
     rows = res.get("itineraries") or []
     if not rows:
-        return check("one-way returns itineraries", False, "no itineraries")
+        return sold_out("one-way returns itineraries", res, spec["date"])
 
     row = rows[0]
     it = row["itinerary"]
@@ -117,10 +134,9 @@ def check_one_way(strict: bool) -> bool:
                         f["base"] + f["taxes"] == f["total"],
                         f"{f['base']} + {f['taxes']} = {f['total']}")
 
-    if "ECOSTD" in by_code and "fare_names" in spec:
-        want = spec["fare_names"].get("ECOSTD")
-        ok &= check("ECOSTD fare name", by_code["ECOSTD"]["fare_name"] == want,
-                    f"{by_code['ECOSTD']['fare_name']!r}")
+    for code, want in (spec.get("fare_names") or {}).items():
+        got = (by_code.get(code) or {}).get("fare_name")
+        ok &= check(f"{code} fare name", got == want, f"{got!r}")
     return ok
 
 
@@ -133,7 +149,8 @@ def check_round_trip(strict: bool) -> bool:
 
     options = (rt.get("combined") or {}).get("options") or []
     if not options:
-        return check("round-trip returns a combined fare", False, "no options")
+        return sold_out("round-trip returns a combined fare", rt,
+                        f"{spec['departure_date']}/{spec['return_date']}")
 
     combined = options[0]
     ok = True
@@ -163,7 +180,7 @@ def check_date_scan(strict: bool) -> bool:
     res = ana.search(spec["origin"], spec["destination"], spec["date"])
     rows = res.get("itineraries") or []
     if not rows:
-        return check("date scan returns itineraries", False, "no itineraries")
+        return sold_out("date scan returns itineraries", res, spec["date"])
     row = rows[0]
     flights = [leg["flight"] for leg in row["itinerary"]["legs"]]
     ok = check("date scan same itinerary", flights == spec["flights"],
@@ -179,6 +196,8 @@ def check_business(strict: bool) -> bool:
                      "BUSINESS")
     rows = res.get("itineraries") or []
     codes = {f["fare_code"] for row in rows for f in row["fares"]}
+    if not rows:
+        return sold_out("business fares present", res, spec["date"])
     missing = [c for c in spec["fares_present"] if c not in codes]
     ok = check("business fares present", not missing,
                f"found {sorted(codes & set(spec['fares_present'])) or 'none'}"
@@ -194,6 +213,8 @@ def check_haneda(strict: bool) -> bool:
     spec = EXPECTED["haneda"]
     res = ana.search(spec["origin"], spec["destination"], spec["date"])
     rows = res.get("itineraries") or []
+    if not rows:
+        return sold_out("Haneda nonstop exists", res, spec["date"])
     nonstops = [r for r in rows if r["itinerary"]["stops"] == 0]
     detail = (f"{len(nonstops)} nonstop(s)"
               + (": " + ", ".join(
@@ -232,17 +253,21 @@ def check_offline(strict: bool) -> bool:
     priced = json.loads((fixtures / "resultset_combined.json").read_text())
     roundtrip = json.loads((fixtures / "resultset_roundtrip.json").read_text())
 
+    # Fixtures are frozen bytes, so they assert against their own section rather
+    # than the live capture. Otherwise re-capturing a moving price would break
+    # the offline gate for no reason.
+    spec = EXPECTED["fixtures"]
     rows = ana.one_way(oneway)
-    spec = EXPECTED["one_way"]
     it = rows[0]["itinerary"]
     ok = check("fixture: one-way flights",
-               [l["flight"] for l in it["legs"]] == spec["flights"],
+               [l["flight"] for l in it["legs"]] == spec["one_way_flights"],
                f"{' + '.join(l['flight'] for l in it['legs'])}")
-    ok &= check("fixture: one-way duration", it["duration"] == spec["duration"],
+    ok &= check("fixture: one-way duration", it["duration"] == spec["one_way_duration"],
                 it["duration"])
     by_code = {f["fare_code"]: f for f in rows[0]["fares"]}
-    ok &= price_check("fixture: ECOSTD", spec["fares"]["ECOSTD"],
-                      by_code["ECOSTD"]["total"], strict)
+    code = spec["one_way_fare_code"]
+    ok &= check(f"fixture: {code}", by_code[code]["total"] == spec["one_way_total"],
+                f"{by_code[code]['total']} JPY")
 
     picked = ana.pick_pair(roundtrip)
     if not picked:
@@ -253,9 +278,9 @@ def check_offline(strict: bool) -> bool:
                 [o["total"] for o in combined["options"]]
                 == sorted(o["total"] for o in combined["options"]),
                 str([o["total"] for o in combined["options"]]))
-    ok &= price_check("fixture: combined lowest",
-                      EXPECTED["round_trip"]["combined_total"],
-                      combined["options"][0]["total"], strict)
+    ok &= check("fixture: combined lowest",
+                combined["options"][0]["total"] == spec["combined_total"],
+                f"{combined['options'][0]['total']} JPY")
     return ok
 
 
@@ -297,12 +322,21 @@ def main() -> int:
 
     failed = [r for r in results if r[0] == FAIL]
     warned = [r for r in results if r[0] == WARN]
-    print(f"\n{len(results) - len(failed) - len(warned)}/{len(results)} passed"
+    stale = [r for r in results if r[0] == STALE]
+    passed = len(results) - len(failed) - len(warned) - len(stale)
+    print(f"\n{passed}/{len(results)} passed"
           + (f", {len(warned)} drifted" if warned else "")
-          + (f", {len(failed)} failed" if failed else ""))
+          + (f", {len(failed)} failed" if failed else "")
+          + (f", {len(stale)} stale" if stale else ""))
     if warned and not args.strict:
         print("price drift is a warning; re-run with --strict to fail on it")
-    return 1 if failed else 0
+    if stale:
+        print("a stale claim means ANA stopped selling that date: the docs are not "
+              "wrong, the snapshot is old.\nre-capture with "
+              "`python3 scenarios/capture.py --out <date> --back <date> --write`")
+    if failed:
+        return 1
+    return 3 if stale else 0
 
 
 if __name__ == "__main__":

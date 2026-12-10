@@ -7,10 +7,20 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "query": { "type": "string", "description": "Place name or IATA code, e.g. Delhi, NRT, Tokyo." },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 30, "description": "Max results. Default 10." }
+          "query": {
+            "type": "string",
+            "description": "Place name or IATA code, e.g. Delhi, NRT, Tokyo."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Max results. Default 10."
+          }
         },
-        "required": ["query"]
+        "required": [
+          "query"
+        ]
       }
     }
   },
@@ -22,22 +32,60 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "origin": { "type": "string", "description": "IATA code, city name, or ANA code." },
-          "destination": { "type": "string", "description": "IATA code, city name, or ANA code." },
-          "departure_date": { "type": "string", "description": "Outbound date YYYY-MM-DD." },
-          "return_date": { "type": "string", "description": "Inbound date YYYY-MM-DD; omit for one-way." },
+          "origin": {
+            "type": "string",
+            "description": "IATA code, city name, or ANA code."
+          },
+          "destination": {
+            "type": "string",
+            "description": "IATA code, city name, or ANA code."
+          },
+          "departure_date": {
+            "type": "string",
+            "description": "Outbound date YYYY-MM-DD."
+          },
+          "return_date": {
+            "type": "string",
+            "description": "Inbound date YYYY-MM-DD; omit for one-way."
+          },
           "cabin": {
             "type": "string",
-            "enum": ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY"],
+            "enum": [
+              "ECONOMY",
+              "PREMIUM_ECONOMY",
+              "BUSINESS",
+              "FIRST",
+              "ANY"
+            ],
             "description": "Cabin to price. Default ECONOMY."
           },
-          "adults": { "type": "integer", "minimum": 1 },
-          "children": { "type": "integer", "minimum": 0 },
-          "infants": { "type": "integer", "minimum": 0 },
-          "max_options": { "type": "integer", "minimum": 1, "maximum": 20 },
-          "convert_to": { "type": "string", "description": "Optional ISO currency for an approximate converted total." }
+          "adults": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_options": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "convert_to": {
+            "type": "string",
+            "description": "Optional ISO currency for an approximate converted total."
+          }
         },
-        "required": ["origin", "destination", "departure_date"]
+        "required": [
+          "origin",
+          "destination",
+          "departure_date"
+        ]
       }
     }
   },
@@ -49,18 +97,46 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "origin": { "type": "string" },
-          "destination": { "type": "string" },
-          "start_date": { "type": "string", "description": "YYYY-MM-DD" },
-          "end_date": { "type": "string", "description": "YYYY-MM-DD, inclusive" },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD, inclusive"
+          },
           "cabin": {
             "type": "string",
-            "enum": ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY"]
+            "enum": [
+              "ECONOMY",
+              "PREMIUM_ECONOMY",
+              "BUSINESS",
+              "FIRST",
+              "ANY"
+            ]
           },
-          "adults": { "type": "integer", "minimum": 1 },
-          "step_days": { "type": "integer", "minimum": 1, "description": "Check every N days. Default 1." }
+          "adults": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "step_days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Check every N days. Default 1."
+          }
         },
-        "required": ["origin", "destination", "start_date", "end_date"]
+        "required": [
+          "origin",
+          "destination",
+          "start_date",
+          "end_date"
+        ]
       }
     }
   },
@@ -72,8 +148,155 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "targets": { "type": "string", "description": "Comma-separated ISO codes, e.g. INR,USD." }
+          "targets": {
+            "type": "string",
+            "description": "Comma-separated ISO codes, e.g. INR,USD."
+          }
         }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ana_health",
+      "description": "Report local throttling, breaker and request-health state. Cheap and offline: use it after a burst of 403s to see whether the circuit breaker is open, the observed throttle rate, and how long to wait. No credentials, no network.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ana_build_handoff",
+      "description": "Freeze one live quote into a handoff packet: exact flights, fare name, all-in JPY total with base/tax split, a fingerprint, a 15-minute expiry, and a declarative replay script for booking.ana.co.jp. Use this immediately before handing a user to ANA to pay. It never books, never creates a cart and never touches payment; the script stops before passenger details. There is no deep link (ANA's app does not read query parameters), so the script is the handoff. Round trips carry ANA's combined through-fare, which ANA does not label with a fare code \u2014 omit fare_code when return_date is set.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "IATA code, city name, or ANA code."
+          },
+          "destination": {
+            "type": "string",
+            "description": "IATA code, city name, or ANA code."
+          },
+          "departure_date": {
+            "type": "string",
+            "description": "Outbound date YYYY-MM-DD."
+          },
+          "return_date": {
+            "type": "string",
+            "description": "Inbound date YYYY-MM-DD; omit for one-way."
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "ECONOMY",
+              "PREMIUM_ECONOMY",
+              "BUSINESS",
+              "FIRST",
+              "ANY"
+            ],
+            "description": "Cabin to price. Default ECONOMY."
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fare_code": {
+            "type": "string",
+            "description": "One-way only, e.g. ECOSTD. Default: cheapest on the chosen itinerary."
+          },
+          "option_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Which itinerary to freeze, cheapest first. Default 0."
+          },
+          "ttl_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "How long the packet stays valid. Default 15, matching ANA's result-set lifetime."
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure_date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ana_verify_handoff",
+      "description": "Re-price a handoff packet against ANA and report whether it is still good: ok | price_changed | seats_gone | itinerary_gone, with the drift. Call it immediately before the user types passenger details; if the verdict is not ok, state the new total or re-shop before continuing. Never trusts the packet's own numbers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "packet": {
+            "type": "object",
+            "description": "The object returned by ana_build_handoff."
+          }
+        },
+        "required": [
+          "packet"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ana_record_booking",
+      "description": "Reconcile what a human actually paid against what was quoted. Pure arithmetic: no network, nothing written to disk, no passenger or payment data. Returns reconciled, or discrepancy with the drift and percentage.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pnr": {
+            "type": "string",
+            "description": "5-8 letters or digits, e.g. ABC123."
+          },
+          "quoted_total": {
+            "type": "integer",
+            "description": "Total quoted in JPY."
+          },
+          "paid_total": {
+            "type": "integer",
+            "description": "Total actually paid; defaults to quoted_total."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Default JPY."
+          },
+          "handoff_id": {
+            "type": "string",
+            "description": "Optional handoff_id this booking came from."
+          },
+          "ticket_numbers": {
+            "type": "string",
+            "description": "Optional comma-separated ticket numbers."
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pnr",
+          "quoted_total"
+        ]
       }
     }
   }

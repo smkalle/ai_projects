@@ -86,6 +86,11 @@ bundled. See [`../SECURITY.md`](../SECURITY.md) for where to read them.
 
 ## 4. Tools
 
+Eight tools: four that shop, three that guard the boundary between a quote and a
+payment, and one that reports local health. Example values below come from one
+captured run — run the tool for current numbers, and see
+[`SCENARIO.md`](SCENARIO.md) for the capture those examples were taken from.
+
 ### 4.1 `ana_locations`
 
 Resolve a place or code to ANA's internal `LOCATION_ID`.
@@ -286,6 +291,117 @@ touching the network:
                "uptime_s": 61.2 } }
 ```
 
+### 4.6 `ana_build_handoff`
+
+Freezes one quote into a packet a human can act on. Never books, never creates a
+cart, never touches payment.
+
+**Input**
+
+```json
+{ "type": "object",
+  "required": ["origin", "destination", "departure_date"],
+  "properties": {
+    "origin": { "type": "string" }, "destination": { "type": "string" },
+    "departure_date": { "type": "string" },
+    "return_date": { "type": "string", "description": "omit for one-way" },
+    "cabin": { "type": "string", "enum": ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST", "ANY"] },
+    "adults": { "type": "integer", "minimum": 1 },
+    "children": { "type": "integer", "minimum": 0 },
+    "infants": { "type": "integer", "minimum": 0 },
+    "fare_code": { "type": "string", "description": "one-way only, e.g. ECOSTD" },
+    "option_index": { "type": "integer", "minimum": 0, "default": 0 },
+    "ttl_minutes": { "type": "integer", "minimum": 1, "maximum": 60, "default": 15 }
+  } }
+```
+
+**Output**
+
+```json
+{ "handoff_id": "h_20261210T041500_b8d02b5ac8e1fdd8",
+  "created": "2026-12-10T04:15:00+00:00",
+  "expires": "2026-12-10T04:30:00+00:00", "ttl_minutes": 15,
+  "currency": "JPY", "basis": "one_way | combined",
+  "quote": { "total": 327020, "base": 274300, "taxes": 52720,
+             "seats_left": 4, "fare_code": "ECOSTD", "fare_name": "ECO I STANDARD 2F" },
+  "query": { "origin": { "iataCode": "DEL", "code": "CitIn28NewDe200" }, "…": "…" },
+  "itineraries": [ { "duration": "17:35", "stops": 1, "legs": [ "…" ] } ],
+  "fingerprint": "b8d02b5ac8e1fdd8",
+  "browser": { "app": "https://booking.ana.co.jp/",
+               "deep_link_available": false,
+               "script": [ { "action": "open", "url": "…" },
+                           { "action": "select", "target": "trip type", "value": "one-way" },
+                           { "action": "select", "target": "bound 1 option",
+                             "match": { "flights": ["NH5946", "NH808"] } },
+                           { "action": "assert_text", "any_of": ["327,020", "¥327,020", "327020"] },
+                           { "action": "stop", "before": "passenger details" } ] },
+  "rules": { "human_pays": "…", "no_pii_in_this_packet": true, "…": "…" } }
+```
+
+`basis: "combined"` means ANA's round-trip through-fare, which ANA does not label
+with a fare code — so `fare_code` is `null` there and passing `fare_code` with a
+`return_date` is rejected.
+
+**There is no deep link.** ANA's booking app keeps search criteria in memory and
+never reads query parameters (verified against the served bundle:
+`URLSearchParams` appears only inside its HTTP client, `location.search` never).
+`browser.script` is therefore the handoff — a replay an agent executes against
+the accessibility tree, followed by a price assertion and a hard stop.
+
+### 4.7 `ana_verify_handoff`
+
+**Input:** `{ "packet": { … the object from ana_build_handoff … } }`
+
+**Output**
+
+```json
+{ "handoff_id": "h_…", "checked_at": "2026-12-10T04:20:00+00:00",
+  "verdict": "ok | price_changed | seats_gone | itinerary_gone",
+  "itinerary_matched": true,
+  "quoted_total": 327020, "current_total": 327020, "currency": "JPY",
+  "drift": 0, "drift_pct": 0.0, "seats_left": 4,
+  "advice": "safe to show this total and continue to ANA's app" }
+```
+
+| Verdict | Meaning | Required behaviour |
+|---|---|---|
+| `ok` | same flights, same total | show it, continue |
+| `price_changed` | same flights, new total | state the new total before anything is typed |
+| `seats_gone` | fare or itinerary withdrawn | re-shop, offer the next one up |
+| `itinerary_gone` | these flights are no longer sold | re-shop |
+
+Never trusts the packet's own numbers; always re-queries ANA.
+
+### 4.8 `ana_record_booking`
+
+**Input**
+
+```json
+{ "type": "object", "required": ["pnr", "quoted_total"],
+  "properties": {
+    "pnr": { "type": "string", "description": "5-8 letters/digits" },
+    "quoted_total": { "type": "integer" },
+    "paid_total": { "type": "integer" },
+    "currency": { "type": "string", "default": "JPY" },
+    "handoff_id": { "type": "string" },
+    "ticket_numbers": { "type": "string", "description": "comma-separated" },
+    "notes": { "type": "string" } } }
+```
+
+**Output**
+
+```json
+{ "status": "reconciled | discrepancy", "summary": "paid exactly the quoted total",
+  "pnr": "ABC123", "currency": "JPY", "quoted_total": 236980,
+  "paid_total": 236980, "drift": 0, "drift_pct": 0.0,
+  "handoff_id": "h_…", "tickets": [], "notes": null,
+  "persisted": false,
+  "privacy": "not stored; this server keeps no booking, passenger or payment data" }
+```
+
+Pure arithmetic: no network, nothing written to disk. Drift of ±1 is treated as
+rounding.
+
 ## 5. Errors
 
 - Input validation raises before any network call; the client receives an MCP
@@ -309,4 +425,11 @@ Delete the directory to force a refresh.
 ## 7. Conformance test
 
 `samples/mcp_client.py` performs `initialize` → `tools/list` → one `tools/call`
-and prints the result. `cli/ana.py selftest` asserts the API-level invariants.
+and prints the result. `cli/ana.py selftest` asserts the API-level invariants
+against live ANA, walking forward from today until it finds a date that still has
+inventory rather than hard-coding one.
+
+`tests/test_contract.py` is the offline counterpart: it checks that this document,
+[`../samples/tools_openai.json`](../samples/tools_openai.json) and the tools the
+server actually declares are the same set. Adding a tool in one place and
+forgetting the others fails the build.

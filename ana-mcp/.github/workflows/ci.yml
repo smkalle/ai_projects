@@ -15,9 +15,12 @@ jobs:
           python-version: "3.12"
       - name: Compile
         run: |
-          python -m py_compile cli/ana.py mcp/server.py samples/mcp_client.py samples/agent_loop.py scenarios/verify.py
+          python -m py_compile cli/ana.py mcp/server.py samples/mcp_client.py samples/agent_loop.py scenarios/verify.py scenarios/capture.py
       - name: Offline tests
-        run: python3 tests/test_parsers.py
+        run: |
+          python3 tests/test_parsers.py
+          python3 tests/test_handoff.py
+          python3 tests/test_contract.py
       - name: Scenario claims (offline)
         run: python3 scenarios/verify.py --offline
       - name: JSON samples parse

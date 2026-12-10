@@ -1,72 +1,107 @@
 {
-  "scenario": "delhi-tokyo-christmas",
-  "title": "Delhi to Tokyo for Christmas, and back a week later",
-  "captured": "2026-12-06",
+  "scenario": "delhi-tokyo",
+  "title": "Delhi to Tokyo, one stop via Bangkok",
+  "captured": "2026-12-10",
   "currency": "JPY",
-  "note": "Prices are what ANA returned on the captured date. Structure (flights, stops, durations, invariants) is asserted hard; prices are reported as drift so this file can age without lying.",
-
+  "note": "Prices are what ANA returned on the captured date. Structure (flights, stops, durations, invariants) is asserted hard; prices are reported as drift so this file can age without lying. Regenerate with scenarios/capture.py after a date sells out.",
   "locations": {
-    "DEL": { "iata": "DEL", "type": "CITY", "code": "CitIn28NewDe200" },
-    "NRT": { "iata": "NRT", "type": "AIRPORT", "code": "AirJp35Tokyo120" }
+    "DEL": {
+      "iata": "DEL",
+      "type": "CITY",
+      "code": "CitIn28NewDe200"
+    },
+    "NRT": {
+      "iata": "NRT",
+      "type": "AIRPORT",
+      "code": "AirJp35Tokyo120"
+    }
   },
-
   "one_way": {
     "origin": "DEL",
     "destination": "NRT",
-    "date": "2026-12-25",
+    "date": "2027-01-24",
     "cabin": "ECONOMY",
-    "flights": ["NH5946", "NH808"],
+    "flights": [
+      "NH5946",
+      "NH808"
+    ],
     "stops": 1,
     "duration": "17:35",
-    "depart": "2026-12-25T11:00:00",
-    "arrive": "2026-12-26T08:05:00",
-    "fares": { "ECOSTD": 327020, "ECOFULFLX": 333000 },
-    "fare_names": { "ECOSTD": "ECO I STANDARD 2F" }
+    "depart": "2027-01-24T11:00:00",
+    "arrive": "2027-01-25T08:05:00",
+    "fares": {
+      "ECOVAL": 140300,
+      "ECOSTD": 146280,
+      "ECOFULFLX": 250650
+    },
+    "fare_names": {
+      "ECOVAL": "ECO I VALUE 2C"
+    }
   },
-
   "round_trip": {
     "origin": "DEL",
     "destination": "NRT",
-    "departure_date": "2026-12-25",
-    "return_date": "2027-01-06",
-    "combined_total": 380360,
-    "base": 285000,
-    "taxes": 95360,
+    "departure_date": "2027-01-24",
+    "return_date": "2027-01-31",
+    "combined_total": 236980,
+    "base": 148500,
+    "taxes": 88480,
     "two_one_ways": {
-      "outbound": 327020,
+      "outbound": 140300,
       "inbound": 294800,
-      "sum": 621820
+      "sum": 435100
     },
-    "saving": 241460
+    "saving": 198120
   },
-
   "date_scan": {
-    "date": "2026-12-22",
+    "date": "2027-01-18",
     "origin": "DEL",
     "destination": "NRT",
-    "flights": ["NH5946", "NH808"],
-    "total": 244070
+    "flights": [
+      "NH5946",
+      "NH808"
+    ],
+    "total": 140300
   },
-
   "business": {
-    "date": "2026-12-25",
+    "date": "2027-01-24",
     "origin": "DEL",
     "destination": "TYO",
-    "fares_present": ["BIZVAL", "BIZSTD"],
-    "fares": { "BIZVAL": 301520, "BIZSTD": 313380 }
+    "fares_present": [
+      "BIZFULFLX",
+      "BIZSTD",
+      "BIZVAL"
+    ],
+    "fares": {
+      "BIZVAL": 234910,
+      "BIZSTD": 246770,
+      "BIZFULFLX": 570170
+    }
   },
-
   "haneda": {
-    "date": "2026-12-25",
+    "date": "2027-01-24",
     "origin": "DEL",
     "destination": "HND",
     "expect_nonstop": true
   },
-
   "fx": {
-    "targets": ["INR", "USD"],
-    "INR": 0.578262,
-    "USD": 0.006221,
+    "targets": [
+      "INR",
+      "USD"
+    ],
+    "INR": 0.573831,
+    "USD": 0.006207,
     "tolerance_pct": 5
+  },
+  "fixtures": {
+    "one_way_flights": [
+      "NH5946",
+      "NH808"
+    ],
+    "one_way_duration": "17:35",
+    "one_way_fare_code": "ECOSTD",
+    "one_way_total": 327020,
+    "combined_total": 380360,
+    "note": "frozen resultsets in tests/fixtures; these never follow ANA"
   }
 }

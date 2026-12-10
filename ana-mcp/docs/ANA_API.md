@@ -297,8 +297,8 @@ spanning different fare-code mixes — regardless of which `fareGroupOptionIds` 
 submitted. Individual options are **not labelled with a fare code**, so report the
 ladder of totals and the minimum; do not invent a code→total mapping.
 
-**Why it matters:** two one-ways DEL→NRT and NRT→DEL priced ¥327,020 + ¥294,800
-(¥621,820) while the combined round trip for the same flights was **¥380,360**.
+**Why it matters:** two one-ways DEL→NRT and NRT→DEL priced ¥140,300 + ¥294,800
+(¥435,100) while the combined round trip for the same flights was **¥236,980**.
 Always quote the combined figure for a return.
 
 ## 6. Other endpoints

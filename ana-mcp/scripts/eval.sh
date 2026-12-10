@@ -23,6 +23,14 @@ echo "==> set 0: parser fixtures (offline)"
 "$PY" "$ROOT/tests/test_parsers.py"
 
 echo
+echo "==> set 0b: handoff contract (offline, pure functions)"
+"$PY" "$ROOT/tests/test_handoff.py"
+
+echo
+echo "==> set 0c: docs/code contract (offline, no imports)"
+"$PY" "$ROOT/tests/test_contract.py"
+
+echo
 echo "==> sets 1-7: resilience evaluators (offline, mock ANA)"
 if [ "$live" = "1" ]; then
   ANA_LIVE=1 "$PY" "$ROOT/tests/test_resilience.py"

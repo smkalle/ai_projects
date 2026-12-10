@@ -4,8 +4,12 @@ A plan for combining the `ana` MCP server (API) with a `browser-use` client
 (real Chrome) so an agent can take a fare query all the way to a completed
 booking — without ever touching the user's card.
 
-Status: **plan, not built.** Phase 0 has an explicit gate; everything after it
-depends on what Phase 0 finds.
+Status: **phase 1 shipped, phase 2 deliberately not built.** Phases 1 and 3 are
+live tools in [`MCP_SPEC.md`](MCP_SPEC.md) §4.6–4.8. Phase 0 was answered by
+static analysis instead of a live capture session — see §5.0 — and its answer
+removed the deep link the plan assumed. Phase 2 (server-side cart creation) is
+paused: creating holds unattended is abusive, and the create-booking call is
+still unmapped.
 
 ---
 
@@ -72,7 +76,7 @@ doesn't pull. That is the one real unknown, and it gates Phase 2.
 ## 3. The handoff contract
 
 The failure mode of every hybrid agent is *silent divergence*: the agent quotes
-¥380,360, the browser tab shows ¥421,000, nobody notices. So the handoff is an
+¥236,980, the browser tab shows ¥261,000, nobody notices. So the handoff is an
 explicit, re-verified object — not a string of text passed between tools.
 
 ```json
@@ -126,48 +130,54 @@ Rules:
 
 ## 5. Phases
 
-### Phase 0 — learn the checkout (the gate)
+### Phase 0 — learn the checkout (the gate) — answered statically
 
-**Why:** everything downstream depends on whether a cart can be created from the
-API, or must be created by clicking.
+The gate was four questions. Three of them were answerable from the bundles ANA
+serves to every visitor, so no capture session was needed for them:
 
-**How:** one supervised `browser-use` session against `booking.ana.co.jp` with
-CDP `Network.enable`, doing *search → select → review* and stopping before
-passenger details. Capture every `/tRetailAPI/*` request and response.
+| Question | Answer | Evidence |
+|---|---|---|
+| 3. Are search criteria in the results URL? | **No.** | `URLSearchParams` occurs only inside the HTTP client; `location.search` never; the results reducer initialises `criteria: {}` |
+| 2. Is a cart deep-linkable? | **Yes** — `/cart/:bookingId` is a route | route table in `products.*.js` |
+| 4. Does a cart need session state? | **Almost certainly** — but unproven | cart operations are `bookings/{id}/…` REST calls the SPA makes with its own session |
+| 1. What creates a `bookingId`? | **Unknown.** | the create call lives in lazily-loaded chunks (`19360`, `88510`, `62828`, …) the results page never requests |
 
-Deliverable: `docs/fixtures/checkout_trace.json` (bodies redacted of cookies and
-any account identifiers) plus a short write-up of each call.
+The decisive one is #3: **there is no criteria deep link.** A handoff cannot be a
+URL that opens "these flights, this fare". That killed the original Phase 1
+design and replaced it with a replay script, which is what shipped.
 
-**Exit criteria — we must be able to answer all four:**
+#1 stays open. It needs either a CDP capture session or fetching the lazy chunks;
+neither changes anything downstream until someone wants Phase 2.
 
-1. What creates a `bookingId`? Exact method, path, payload, response shape.
-2. Does that `bookingId` survive in a deep link that a *fresh* browser session
-   (different tab, same profile) can open?
-3. Are the search criteria encoded in the results URL, or only in app state?
-4. Does cart access require a session cookie / CSRF token that only the SPA holds?
+**Decision rule applied:** with #3 dirty, the hybrid is "API shops and prices,
+browser owns everything from search submission onward".
 
-**Decision rule:**
+### Phase 1 — handoff packet + replay script — **shipped**
 
-- If 1–4 are all clean → **Phase 2 is viable**: MCP creates the cart, hands over
-  `/cart/<bookingId>`.
-- If any is dirty (and #4 usually is) → **cart creation stays in the browser**.
-  The hybrid degrades gracefully to "API shops and prices, browser does
-  everything from the cart onward" — which is still the valuable half, and is
-  what most fare-query users actually want.
+- `ana_build_handoff` freezes the quote: flights, fare, base/taxes, seats,
+  fingerprint, 15-minute expiry, and a declarative replay script whose last step
+  is `stop` before passenger details.
+- `ana_verify_handoff` re-prices the exact itinerary and returns
+  `ok | price_changed | seats_gone | itinerary_gone` with the drift.
+- The script asserts the total on screen against the packet before anything is
+  typed, and matches bounds by flight numbers and departure time rather than row
+  position.
 
-Cost: one session. Nothing is booked; the flow is abandoned before checkout.
+What this gives up: a one-click link. What it keeps: the guarantee that the
+number the agent quoted is the number the browser shows.
 
-### Phase 1 — deep-link handoff (works either way)
+### Phase 2 — cart pre-fill — **deliberately not built**
 
-- Add `ana_build_handoff(query, option_id, fare_code)` → packet + URL + fresh
-  re-quote of the same itinerary and fare.
-- Add `ana_verify_handoff(packet)` → re-price now; return `{drift, seats_left,
-  still_available}`.
-- browser-use opens the link, reads the displayed total from the AX tree, asserts
-  it equals the packet, and stops. On mismatch: abort and re-quote.
+Creating a cart is creating a hold on inventory. Doing that unattended, on a
+schedule or in a loop, is indistinguishable from abuse and is a good way to get
+an account locked. It also needs the create-booking call (#1), which is still
+unmapped. Parked until a human is in the loop for every cart.
 
-This alone makes the agent trustworthy for "find it, prove the price, take me
-there", and needs no new ANA endpoints.
+### Phase 3 — confirmation and reconciliation — **shipped**
+
+`ana_record_booking` takes the PNR and the amount actually paid, and reports
+`reconciled` or `discrepancy` with the drift. Pure arithmetic: no network, no
+storage, no passenger data. The interesting number is `paid − quoted`.
 
 ### Phase 2 — cart pre-fill (only if Phase 0 says go)
 
@@ -236,9 +246,9 @@ Phase 1 is worth doing regardless of what Phase 0 finds.
 
 ## 10. What "done" looks like
 
-> "ANA Delhi→Tokyo, out 25 Dec, back 6 Jan, economy, cheapest" →
-> agent returns the itinerary with flight numbers, 17h35, 1 stop, **¥380,360
-> all-in**, 4 seats left, and a link that opens ANA's own checkout showing the
+> "ANA Delhi→Tokyo, out 24 Jan, back 31 Jan, economy, cheapest" →
+> agent returns the itinerary with flight numbers, 17h35, 1 stop, **¥236,980
+> all-in**, 4 seats left, and a handoff that drives ANA's own checkout to the
 > same number — then stops and hands over to the human.
 
 Everything past that link is the human's, by design.

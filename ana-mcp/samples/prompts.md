@@ -24,10 +24,10 @@ Rules:
 
 ## One-way
 
-- `How much is ANA from Delhi to Tokyo Narita on 25 December 2026?`
-- `ANA Delhi to Tokyo, business class, 25 Dec — cheapest available.`
-- `Price ANA DEL→NRT on 22, 23 and 24 Dec and tell me which is cheapest.`
-- `What's the shortest ANA option from Delhi to Tokyo on 25 Dec?`
+- `How much is ANA from Delhi to Tokyo Narita on 24 January 2027?`
+- `ANA Delhi to Tokyo, business class, 24 Jan — cheapest available.`
+- `Price ANA DEL→NRT on 21, 22 and 23 Jan and tell me which is cheapest.`
+- `What's the shortest ANA option from Delhi to Tokyo on 24 Jan?`
 
 ## Round trip
 
