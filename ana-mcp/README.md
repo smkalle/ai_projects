@@ -253,7 +253,17 @@ real edge.
 
 CI lives in `.github/workflows/ci.yml` and runs from the mirror repo — GitHub
 only executes workflows at a repository root, so inside this monorepo folder it
-is inert.
+is inert. It is deliberately a thin wrapper around exactly what
+`./scripts/eval.sh` runs, because at the time of writing GitHub Actions on this
+account is blocked at the account level:
+
+```
+The job was not started because your account is locked due to a billing issue.
+```
+
+Every job dies in three seconds without running a step, so a green badge here
+would be a lie. The local gate is the real one; the workflow is honest about
+being the same command.
 
 ## Caveats
 
