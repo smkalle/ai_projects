@@ -2,7 +2,7 @@
 #
 # Run every evaluator set (see docs/RESILIENCE.md).
 #
-#   ./scripts/eval.sh            # offline: parsers + resilience sets 0-7
+#   ./scripts/eval.sh            # offline: parsers, handoff, contract, resilience 0-7
 #   ./scripts/eval.sh --live     # also hit ANA once (needs creds in env)
 #
 # No network is used unless --live is passed.

@@ -17,6 +17,14 @@ echo "==> offline parser tests"
 status=0
 
 echo
+echo "==> offline handoff contract (packet, verdicts, reconciliation)"
+"$PY" "$ROOT/tests/test_handoff.py" || status=$?
+
+echo
+echo "==> offline docs/code contract (server, samples, MCP_SPEC agree)"
+"$PY" "$ROOT/tests/test_contract.py" || status=$?
+
+echo
 echo "==> offline resilience evaluators (pacing, breaker, cache, mock ANA)"
 "$PY" "$ROOT/tests/test_resilience.py" || status=$?
 

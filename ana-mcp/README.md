@@ -226,7 +226,7 @@ go stale.
 ## Tests
 
 ```bash
-./scripts/selftest.sh --offline   # offline only, 12 parser tests, ~0s
+./scripts/selftest.sh --offline   # parsers + handoff + docs contract + resilience, ~10s
 ./scripts/selftest.sh             # adds the live conformance check
 ./scripts/eval.sh                 # parser + handoff + contract + resilience sets
 python3 scenarios/verify.py       # the documented scenario, live (27 claims)

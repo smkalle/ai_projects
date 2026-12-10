@@ -6,7 +6,7 @@ Small, runnable examples of driving the `ana-booking` MCP server.
 |---|---|
 | `mcp_client.py` | Shortest possible MCP client: `initialize` → `tools/list` → `tools/call`. |
 | `agent_loop.py` | Full tool-calling loop (model → tool calls → MCP → results → answer). |
-| `tools_openai.json` | The four tools as OpenAI function-calling schemas. |
+| `tools_openai.json` | All eight tools as OpenAI function-calling schemas. |
 | `tools_anthropic.json` | The same tools in Anthropic `tools` format. |
 | `prompts.md` | Prompt cookbook + a system prompt that prevents bad quotes. |
 
