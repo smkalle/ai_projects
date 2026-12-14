@@ -1,0 +1,15 @@
+<section id="flows" class="light" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Core flows</p>
+<h2>Five flows connect the planes</h2>
+</div>
+<table>
+<tr><th style="width:6%">#</th><th style="width:22%">Flow</th><th style="width:72%">Path</th></tr>
+<tr><td><b>1</b></td><td><b>Ingest</b></td><td>Source → Astra DB / files → Prefect → OpenMetadata (schema, owners, tags, lineage)</td></tr>
+<tr><td><b>2</b></td><td><b>Analyse</b></td><td>Agent → OpenMetadata (context) → DuckDB query → results</td></tr>
+<tr><td><b>3</b></td><td><b>Trust</b></td><td>Prefect runs test suites → results written back → shown on assets and lineage</td></tr>
+<tr><td><b>4</b></td><td><b>Report</b></td><td>DuckDB → HTML report → stored → registered with lineage to its sources</td></tr>
+<tr><td><b>5</b></td><td><b>Agent loop</b></td><td>MCP context → choose a tool → execute → optionally write metadata back</td></tr>
+</table>
+<aside>Every flow either reads from or writes to the control plane. That is what keeps the catalog true: nothing reaches the data plane, or comes out of it, without leaving a trace in OpenMetadata.</aside>
+</section>

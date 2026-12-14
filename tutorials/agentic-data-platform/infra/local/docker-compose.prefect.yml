@@ -1,0 +1,38 @@
+# Prefect 3 self-hosted server with a Postgres backend.
+# Started next to OpenMetadata's official compose file by infra/local/up.sh.
+name: adp-prefect
+
+services:
+  prefect-db:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: adp_prefect_db
+    environment:
+      POSTGRES_USER: prefect
+      POSTGRES_PASSWORD: ${PREFECT_DB_PASSWORD:-prefect}
+      POSTGRES_DB: prefect
+    volumes:
+      - prefect-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prefect -d prefect"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  prefect-server:
+    image: ${PREFECT_IMAGE:-prefecthq/prefect:3.9.8-python3.12}
+    container_name: adp_prefect_server
+    command: prefect server start --host 0.0.0.0 --port 4200
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:${PREFECT_DB_PASSWORD:-prefect}@prefect-db:5432/prefect
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_UI_API_URL: ${PREFECT_UI_API_URL:-/api} # relative: works via localhost, a tunnel or a public IP
+    ports:
+      - "4200:4200"
+    depends_on:
+      prefect-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  prefect-db:

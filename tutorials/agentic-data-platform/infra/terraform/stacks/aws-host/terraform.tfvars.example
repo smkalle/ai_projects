@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+name          = "adp-dev"
+aws_region    = "us-east-2"
+instance_type = "t3.xlarge"
+# allowed_cidrs = ["203.0.113.7/32"]  # your IP; leave unset to use the SSM tunnel only

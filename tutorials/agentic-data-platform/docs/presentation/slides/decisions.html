@@ -1,0 +1,16 @@
+<section id="decisions" class="dark" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Open decisions</p>
+<h2>What we still need to decide</h2>
+</div>
+<table>
+<tr><th style="width:26%">Decision</th><th style="width:42%">Options</th><th style="width:32%">Working default</th></tr>
+<tr><td><b>Running example</b></td><td>E-commerce + reviews · IoT · support tickets</td><td>E-commerce + reviews</td></tr>
+<tr><td><b>Astra</b></td><td>Real Astra · local Cassandra · both</td><td>Real Astra (free tier)</td></tr>
+<tr><td><b>Report store</b></td><td>Local folder · Git · S3 / MinIO</td><td>Local folder</td></tr>
+<tr><td><b>Agent runtime</b></td><td>Anthropic SDK loop · Claude Code · LangGraph</td><td>SDK loop + Claude Code</td></tr>
+<tr><td><b>Agent writes</b></td><td>Read-only · may write metadata</td><td>Read-only</td></tr>
+<tr><td><b>Cloud host</b></td><td>AWS · GCP · Azure · none</td><td>AWS (optional)</td></tr>
+</table>
+<aside>The full list of eleven questions is in docs/CLARIFICATIONS.md. The infrastructure is built on the working defaults; chapters will wait for these answers.</aside>
+</section>

@@ -1,0 +1,39 @@
+#cloud-config
+# Installs Docker and starts OpenMetadata + Prefect. Progress: /var/log/adp-bootstrap.log
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - curl
+
+write_files:
+  - path: /etc/sysctl.d/99-elasticsearch.conf
+    content: |
+      vm.max_map_count=262144
+  - path: /opt/adp/versions.env
+    permissions: "0644"
+    content: |
+      OPENMETADATA_COMPOSE_REF=${openmetadata_compose_ref}
+      PREFECT_IMAGE=${prefect_image}
+      POSTGRES_IMAGE=${postgres_image}
+  - path: /opt/adp/docker-compose.prefect.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${base64encode(prefect_compose)}
+  - path: /opt/adp/bootstrap.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      exec >>/var/log/adp-bootstrap.log 2>&1
+      cd /opt/adp
+      set -a; . ./versions.env; set +a
+      sysctl --system
+      systemctl enable --now docker
+      curl -fsSL "https://raw.githubusercontent.com/open-metadata/OpenMetadata/$${OPENMETADATA_COMPOSE_REF}/docker/docker-compose-quickstart/docker-compose.yml" -o openmetadata.yml
+      docker compose -p adp-openmetadata -f openmetadata.yml up -d
+      docker compose -f docker-compose.prefect.yml up -d --wait
+      echo "adp bootstrap finished $(date -u +%FT%TZ)"
+
+runcmd:
+  - [/opt/adp/bootstrap.sh]

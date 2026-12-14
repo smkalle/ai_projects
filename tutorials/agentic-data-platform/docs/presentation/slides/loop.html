@@ -1,0 +1,18 @@
+<section id="loop" class="dark roomy">
+<div class="head">
+<p class="eyebrow">The agent loop</p>
+<h2>Reason first, then act</h2>
+</div>
+<div class="flow">
+<div class="card in" style="--i:0"><p class="tag">01 · DISCOVER</p><h3>Find assets</h3><p class="small">Search the catalog through the OpenMetadata MCP server: tables, glossary terms, metrics.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:1"><p class="tag">02 · CHECK</p><h3>Check trust</h3><p class="small">Owner set? Tests passing? Fresh? Linked to the glossary? If not, stop and say so.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:2"><p class="tag">03 · ACT</p><h3>Query</h3><p class="small">Read-only DuckDB SQL with row limits, or an Astra Data API find, through our MCP tools.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:3"><p class="tag">04 · RECORD</p><h3>Publish</h3><p class="small">Render the HTML report; a Prefect flow registers it with lineage to every source table.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede">The agent connects to <b style="color:#F5F3EE">two MCP servers</b>: one for context (OpenMetadata), one for action (data-plane tools).</p>
+<aside>This is the “choose your own adventure” pattern from the spec. Different questions take different paths through the same four steps, but step 2 is never skipped.</aside>
+</section>

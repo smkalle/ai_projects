@@ -1,0 +1,23 @@
+<section id="paths" class="dark">
+<div class="head">
+<p class="eyebrow">Setup</p>
+<h2>Two ways to stand it up</h2>
+</div>
+<div class="cards c2">
+<div class="card in" style="--i:0">
+<p class="tag">PATH A · RECOMMENDED</p>
+<h3>Laptop</h3>
+<p>Terraform creates Astra DB. Docker runs OpenMetadata and Prefect locally.</p>
+<p style="color:#F5F3EE;font-size:28px"><b>Needs:</b> Docker with 8 GB RAM · Free</p>
+</div>
+<div class="card in" style="--i:1">
+<p class="tag">PATH B</p>
+<h3>Cloud host</h3>
+<p>Terraform creates Astra DB and one AWS VM that runs the same containers.</p>
+<p style="color:#F5F3EE;font-size:28px"><b>Needs:</b> AWS account · ~$0.17/hour (t3.xlarge)</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="lede">Both read one pinned file: <span style="color:#4FD1C0">OpenMetadata 2.1.1 · Prefect 3.9.8 · Postgres 16</span>. DuckDB needs no setup.</p>
+<aside>The two Terraform stacks are separate on purpose: path A never needs AWS credentials. Destroy the VM between sessions to keep path B cheap.</aside>
+</section>
