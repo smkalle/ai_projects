@@ -1,0 +1,15 @@
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
+backend.tf
+crash.log
+secure-connect-*.zip
+reports/*.html
+!reports/examples/
+infra/local/.cache/
+__pycache__/
+.venv/
+*.duckdb
+*.duckdb.wal

@@ -1,0 +1,14 @@
+<section id="security" class="dark roomy">
+<div class="head">
+<p class="eyebrow">Secure by default</p>
+<h2>Least privilege at every layer</h2>
+</div>
+<div class="cards c3">
+<div class="card in" style="--i:0"><x-icon name="Key" style="color:#4FD1C0;width:56px;height:56px"></x-icon><h3>Scoped token</h3><p class="small">The app token can read and write tables in this database’s keyspaces. It can’t drop them or see other databases.</p></div>
+<div class="card in" style="--i:1"><x-icon name="Lock" style="color:#4FD1C0;width:56px;height:56px"></x-icon><h3>No open ports</h3><p class="small">The VM has no inbound rules. You reach the UIs through an SSM tunnel. IMDSv2 only, encrypted disk.</p></div>
+<div class="card in" style="--i:2"><x-icon name="Verified" style="color:#4FD1C0;width:56px;height:56px"></x-icon><h3>Read-only agent</h3><p class="small">We switch OpenMetadata’s MCP server to read-only mode. It also inherits the caller’s roles and policies.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede">Secrets stay out of git: <b style="color:#F5F3EE">.env</b> is mode 600 and ignored; Terraform state holds the token, so protect it.</p>
+<aside>Two things to call out to the audience: change the OpenMetadata admin password on first login, and move Terraform state to an encrypted S3 backend before sharing the environment.</aside>
+</section>

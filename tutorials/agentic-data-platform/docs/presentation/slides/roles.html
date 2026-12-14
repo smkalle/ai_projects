@@ -1,0 +1,15 @@
+<section id="roles" class="light">
+<div class="head">
+<p class="eyebrow">Components</p>
+<h2>Each tool has one job</h2>
+</div>
+<table>
+<tr><th style="width:20%">Component</th><th style="width:16%">Plane</th><th style="width:34%">Job</th><th style="width:30%">Why this one</th></tr>
+<tr><td><b>DuckDB</b></td><td>Data</td><td>Analytical SQL, joins across files and Astra, report datasets</td><td>In-process: no server to run</td></tr>
+<tr><td><b>Astra DB</b></td><td>Data</td><td>Operational writes, agent memory, vector and hybrid search</td><td>Serverless; Data API and CQL</td></tr>
+<tr><td><b>OpenMetadata</b></td><td>Control</td><td>Catalog, lineage, quality, glossary, policies</td><td>Built-in MCP server for agents</td></tr>
+<tr><td><b>Prefect</b></td><td>Orchestration</td><td>Flows for ingest, tests, reports, lineage</td><td>OpenMetadata ingests its runs</td></tr>
+<tr><td><b>Jinja2 + Plotly</b></td><td>Output</td><td>Self-contained HTML reports</td><td>Bespoke analysis, no BI server</td></tr>
+</table>
+<aside>Keep this slide short in the talk. The point is the separation: if you swap Prefect for Dagster, or DuckDB for another engine, the other planes don’t change.</aside>
+</section>

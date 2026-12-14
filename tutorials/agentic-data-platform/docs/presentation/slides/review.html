@@ -1,0 +1,23 @@
+<section id="review" class="light" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Spec review</p>
+<h2>What held up, and what we changed</h2>
+</div>
+<div class="cards c2 roomy" style="align-items:start">
+<div class="card in" style="--i:0">
+<p class="status ok">Holds</p>
+<p style="font-size:34px">OpenMetadata’s <b>Prefect</b> connector (BETA)</p>
+<p style="font-size:34px">OpenMetadata’s <b>Cassandra / Astra</b> connector (BETA)</p>
+<p style="font-size:34px">OpenMetadata’s <b>built-in MCP server</b>, with read-only mode</p>
+<p style="font-size:34px">DuckDB’s community <b>cassandra</b> extension</p>
+</div>
+<div class="card in" style="--i:1">
+<p class="status change">Changed</p>
+<p style="font-size:34px"><b>prefect-openmetadata</b> is unmaintained → OpenMetadata Python SDK</p>
+<p style="font-size:34px">No DuckDB connector → register assets via the SDK</p>
+<p style="font-size:34px">Prefect emits no OpenLineage → direct lineage calls</p>
+<p style="font-size:34px">“DuckDB Scales” not found → embedded DuckDB only</p>
+</div>
+</div>
+<aside>Checked against OpenMetadata 2.1 and DuckDB documentation in December 2026. Also: OpenMetadata has no “HTML report” entity, so reports are modelled as Dashboards under a custom service, pending confirmation.</aside>
+</section>

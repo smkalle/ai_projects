@@ -1,0 +1,14 @@
+<section id="why" class="light">
+<div class="head">
+<p class="eyebrow">The problem</p>
+<h2>Agents can run SQL. They can’t tell which table to trust.</h2>
+</div>
+<div class="cards c3">
+<div class="card in" style="--i:1"><p class="num">?</p><h3>What does it mean?</h3><p>A column called <b>rev</b> could be gross, net or booked. Without a glossary, the agent guesses.</p></div>
+<div class="card in" style="--i:2"><p class="num">⏱</p><h3>Is it fresh?</h3><p>A stale table answers confidently and wrongly. Freshness and quality have to be visible before a query runs.</p></div>
+<div class="card in" style="--i:3"><p class="num">↯</p><h3>What breaks?</h3><p>Changing one column can break reports downstream. Lineage tells the agent, and you, before it happens.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede" style="color:#0E1A2B"><b>Design goal:</b> the agent reasons with context first, then acts on the data.</p>
+<aside>The pitch in one line: execution is cheap, context is not. This platform keeps context (meaning, freshness, lineage) in a control plane that agents query before they touch the data plane.</aside>
+</section>

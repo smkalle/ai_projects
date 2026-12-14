@@ -1,0 +1,14 @@
+<section id="planes" class="dark" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Architecture</p>
+<h2>Three planes, kept apart</h2>
+</div>
+<div class="stack">
+<div class="band in" style="--i:0"><p class="label">Agents &amp; users</p><p>Call MCP tools: OpenMetadata’s MCP server for context, our own tools for data</p></div>
+<div class="band hot in" style="--i:1"><p class="label">Control <span class="sub">· OpenMetadata</span></p><p>Catalog, column lineage, data quality, glossary and metrics, ownership, MCP server</p></div>
+<div class="band hot in" style="--i:2"><p class="label">Orchestration <span class="sub">· Prefect</span></p><p>Ingest, transform, run quality tests, build reports, emit lineage, on a schedule or on demand</p></div>
+<div class="band hot in" style="--i:3"><p class="label">Data <span class="sub">· DuckDB + Astra</span></p><p>DuckDB for analytical SQL in-process; Astra DB for operational data, vectors and hybrid search</p></div>
+<div class="band in" style="--i:4"><p class="label">Output</p><p>HTML reports (Jinja2 + Plotly), stored and registered back into the catalog with lineage</p></div>
+</div>
+<aside>Read top to bottom. Agents never go straight to the data plane: they ask the control plane first. Prefect is the glue that makes every action repeatable and observable. Reports are first-class catalog assets, not loose files.</aside>
+</section>

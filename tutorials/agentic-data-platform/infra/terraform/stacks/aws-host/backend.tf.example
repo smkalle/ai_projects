@@ -1,0 +1,11 @@
+# Remote state for a shared environment. Copy to backend.tf, fill in, then
+# `terraform init -migrate-state`. Requires Terraform 1.10+ for S3 native locking.
+terraform {
+  backend "s3" {
+    bucket       = "REPLACE-with-your-state-bucket"
+    key          = "agentic-data-platform/aws-host.tfstate"
+    region       = "us-east-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

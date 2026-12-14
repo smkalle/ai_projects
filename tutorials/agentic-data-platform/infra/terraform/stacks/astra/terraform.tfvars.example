@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+database_name   = "adp-dev"
+cloud_provider  = "aws"
+regions         = ["us-east-2"]
+keyspace        = "adp"
+extra_keyspaces = ["agent_memory"]
+vector_enabled  = true

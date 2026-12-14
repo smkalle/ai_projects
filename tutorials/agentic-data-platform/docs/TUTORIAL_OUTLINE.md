@@ -14,7 +14,7 @@ the chapter worked. Chapters map to the spec's implementation phases (§7).
 ## Part 1: Foundation (Phase 1)
 
 ### Ch 1. Stand up the control and orchestration planes
-- `infra/docker-compose.yml`: OpenMetadata (server, ingestion, DB, OpenSearch) and Prefect server, pinned versions.
+- Follow [`SETUP.md`](SETUP.md): Terraform for Astra, `infra/local/up.sh` (or the AWS stack) for OpenMetadata + Prefect.
 - Bot token for OpenMetadata, `PREFECT_API_URL` for Prefect.
 - **Checkpoint:** OpenMetadata UI on :8585, Prefect UI on :4200, a health-check script passes.
 
