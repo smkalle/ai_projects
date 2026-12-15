@@ -3,14 +3,15 @@
 <p class="eyebrow">Honest status</p>
 <h2>What has run, and what has not</h2>
 </div>
-<table style="font-size:27px">
+<table style="font-size:26px">
 <tr><th style="width:62%">Check</th><th style="width:38%">Status</th></tr>
 <tr><td>Download, checksum, parse; Open Food Facts with retries</td><td><span class="status ok">Run on real services</span></td></tr>
-<tr><td>Warehouse, 31 tests, graph, reports on real data</td><td><span class="status ok">Run · 12 s</span></td></tr>
-<tr><td>Test suite: 39 tests, sample data, dry runs</td><td><span class="status ok">Passing</span></td></tr>
+<tr><td>Warehouse, 67 tests, graph, reports on real data</td><td><span class="status ok">Run</span></td></tr>
+<tr><td>Test suite: 62 tests, sample data, dry runs</td><td><span class="status ok">Passing</span></td></tr>
+<tr><td>Ontology: SQL tests vs pyshacl; RDF export</td><td><span class="status ok">Sample; export on real</span></td></tr>
 <tr><td>Prefect flow on a local server</td><td><span class="status ok">Run with sample data</span></td></tr>
 <tr><td>OpenMetadata publish</td><td><span class="status change">Schema-checked, not sent</span></td></tr>
 <tr><td>Astra DB load and search</td><td><span class="status change">Built, not run on Astra</span></td></tr>
 </table>
-<aside>Say this out loud. The last two need live servers that were not available while building the demo. The request bodies are checked against the OpenMetadata 2.1.1 schemas, but the first live run may still turn up differences.</aside>
+<aside>Say this out loud. The last two need live servers that were not available while building the demo. The ontology's SQL-versus-SHACL comparison ran on the sample (with planted errors); on the real data we ran the export, 10.8 million triples, but not SHACL, which is too big for an in-memory engine. The request bodies are checked against the OpenMetadata 2.1.1 schemas, but the first live run may still turn up differences.</aside>
 </section>

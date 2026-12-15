@@ -1,0 +1,13 @@
+<section id="writeoffs" class="light roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">What the ontology found</p>
+<h2>Saying what a row is found what the tests missed</h2>
+</div>
+<div class="cards c2">
+<div class="card in" style="--i:0"><p class="num">3,393</p><h3>Stock write-offs</h3><p class="small">Product lines with a negative quantity, price 0 and no customer: “damages”, “thrown away”. Not sales, not cancellations, so they are now eco:StockWriteOff. They also hold 297 of the 353 nameless products.</p></div>
+<div class="card in" style="--i:1"><p class="num">+1 model</p><h3>Agent orders</h3><p class="small">The SHACL check saw agent orders with no ID or time: they were only ever referenced, so no table described them and no SQL test could check them. core.agent_orders now makes them entities.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede">Neither was a failing test. Both came from writing down, precisely, what each table holds.</p>
+<aside>The first came from writing the sale line shape: "quantity greater than zero" looked obvious and the real data disagreed. The second came from comparing the compiled SQL with a SHACL engine on the sample. We kept stg.order_lines unchanged, so the trust-gate demo still has its failing test.</aside>
+</section>
