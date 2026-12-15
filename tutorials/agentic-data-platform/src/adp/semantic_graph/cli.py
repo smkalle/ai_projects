@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sys
 
 from . import tools
@@ -19,6 +20,8 @@ from .store import SemanticGraph
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(signal, "SIGPIPE"):  # behave like a Unix tool when piped to head
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     p = argparse.ArgumentParser(prog="adp-graph")
     sub = p.add_subparsers(dest="cmd", required=True)
 

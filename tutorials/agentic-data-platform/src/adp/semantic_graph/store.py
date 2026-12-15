@@ -192,8 +192,8 @@ class SemanticGraph:
         """Every edge touching `fqn`, grouped as `out:<kind>` and `in:<kind>`."""
         out: dict[str, list[dict]] = {}
         for direction, sql in (
-            ("out", "SELECT e.kind, e.dst, n.kind FROM sg_edge e LEFT JOIN sg_node n ON n.fqn = e.dst WHERE e.src = ?"),
-            ("in", "SELECT e.kind, e.src, n.kind FROM sg_edge e LEFT JOIN sg_node n ON n.fqn = e.src WHERE e.dst = ?"),
+            ("out", "SELECT e.kind, e.dst, n.kind FROM sg_edge e LEFT JOIN sg_node n ON n.fqn = e.dst WHERE e.src = ? ORDER BY e.kind, e.dst"),
+            ("in", "SELECT e.kind, e.src, n.kind FROM sg_edge e LEFT JOIN sg_node n ON n.fqn = e.src WHERE e.dst = ? ORDER BY e.kind, e.src"),
         ):
             for kind, other, other_kind in self.con.execute(sql, [fqn]).fetchall():
                 out.setdefault(f"{direction}:{kind}", []).append({"fqn": other, "kind": other_kind})

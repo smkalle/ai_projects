@@ -1,0 +1,95 @@
+{
+  "label": "baseline",
+  "python": "3.13.18",
+  "duckdb": "2.0.1",
+  "machine": "x86_64 x86_64",
+  "sizes": [
+    {
+      "n_assets": 1000,
+      "build": {
+        "median_s": 0.1775,
+        "min_s": 0.1448,
+        "runs": 3
+      },
+      "graph": {
+        "nodes": {
+          "test_case": 1174,
+          "column": 12054,
+          "table": 950,
+          "dashboard": 50,
+          "domain": 12,
+          "glossary_term": 20,
+          "owner": 5
+        },
+        "edges": {
+          "in_domain": 1000,
+          "tested_by": 1174,
+          "feeds": 12123,
+          "related": 18,
+          "tagged": 1585,
+          "has_column": 12054,
+          "owned_by": 861
+        }
+      },
+      "agent_session": {
+        "median_s": 1.5015,
+        "min_s": 1.4913,
+        "runs": 3,
+        "p50_ms": 7.6,
+        "p95_ms": 443.07,
+        "fingerprint": "80214a814585f509"
+      },
+      "trust_report": {
+        "median_s": 69.7774,
+        "min_s": 69.652,
+        "runs": 3,
+        "fingerprint": "77d4b48efcd2ee75",
+        "untrusted": 861
+      }
+    },
+    {
+      "n_assets": 4000,
+      "build": {
+        "median_s": 0.5566,
+        "min_s": 0.5466,
+        "runs": 3
+      },
+      "graph": {
+        "nodes": {
+          "test_case": 4552,
+          "domain": 12,
+          "glossary_term": 80,
+          "owner": 20,
+          "column": 46492,
+          "table": 3800,
+          "dashboard": 200
+        },
+        "edges": {
+          "related": 79,
+          "tagged": 6426,
+          "in_domain": 4000,
+          "tested_by": 4552,
+          "feeds": 46013,
+          "has_column": 46492,
+          "owned_by": 3390
+        }
+      },
+      "agent_session": {
+        "median_s": 2.0022,
+        "min_s": 1.9452,
+        "runs": 3,
+        "p50_ms": 13.63,
+        "p95_ms": 374.58,
+        "fingerprint": "bd1c8c6de493e1ab"
+      },
+      "trust_report": {
+        "median_s": 453.9602,
+        "min_s": 453.9602,
+        "runs": 1,
+        "single_run": true,
+        "fingerprint": "872027ff0232d255",
+        "untrusted": 3427
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """Cases the random catalogs never produce. These pin down behaviour that any implementation of
 the store must keep; they pass on the original recursive-SQL implementation too."""
 
-from adp.semantic_graph import GraphRows, NodeKind, EdgeKind, SemanticGraph
+from adp.semantic_graph import EdgeKind, GraphRows, NodeKind, SemanticGraph, catalog_to_rows, tools
 from reference import Reference
 
 
@@ -78,3 +78,16 @@ def test_reload_drops_old_answers():
     g.load(rows)
     assert g.downstream("a") == []
     assert g.local_checks("a") == ["no owner", "no glossary term", "no quality tests"]
+
+
+def test_describe_is_ordered_and_truncates_deterministically():
+    # A hub with more neighbours than describe() returns: the kept ones must not depend on
+    # how DuckDB happened to store the rows.
+    cat = {"tables": [{"id": "h", "fullyQualifiedName": "s.hub", "name": "hub"}]
+           + [{"id": f"t{i}", "fullyQualifiedName": f"s.t{i:03d}", "name": f"t{i:03d}"} for i in range(80)],
+           "lineage": [{"fromEntity": "h", "toEntity": f"t{i}"} for i in reversed(range(80))]}
+    g = SemanticGraph()
+    g.load(catalog_to_rows(cat))
+    feeds = tools.describe(g, "s.hub")["edges"]["out:feeds"]
+    assert feeds["count"] == 80 and feeds["truncated"]
+    assert [i["fqn"] for i in feeds["items"]] == [f"s.t{i:03d}" for i in range(50)]

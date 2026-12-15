@@ -1,0 +1,101 @@
+{
+  "label": "after-session-ordered",
+  "python": "3.13.18",
+  "duckdb": "2.0.1",
+  "machine": "x86_64 x86_64",
+  "sizes": [
+    {
+      "n_assets": 1000,
+      "graph": {
+        "nodes": {
+          "test_case": 1174,
+          "table": 950,
+          "column": 12054,
+          "dashboard": 50,
+          "domain": 12,
+          "glossary_term": 20,
+          "owner": 5
+        },
+        "edges": {
+          "related": 18,
+          "tagged": 1585,
+          "in_domain": 1000,
+          "tested_by": 1174,
+          "feeds": 12123,
+          "owned_by": 861,
+          "has_column": 12054
+        }
+      },
+      "agent_session": {
+        "median_s": 0.1663,
+        "min_s": 0.1519,
+        "runs": 5,
+        "p50_ms": 4.98,
+        "p95_ms": 8.44,
+        "fingerprint": "6ab43b3317738e00"
+      }
+    },
+    {
+      "n_assets": 4000,
+      "graph": {
+        "nodes": {
+          "column": 46492,
+          "table": 3800,
+          "dashboard": 200,
+          "test_case": 4552,
+          "domain": 12,
+          "glossary_term": 80,
+          "owner": 20
+        },
+        "edges": {
+          "related": 79,
+          "tagged": 6426,
+          "has_column": 46492,
+          "owned_by": 3390,
+          "in_domain": 4000,
+          "tested_by": 4552,
+          "feeds": 46013
+        }
+      },
+      "agent_session": {
+        "median_s": 0.3342,
+        "min_s": 0.3263,
+        "runs": 5,
+        "p50_ms": 6.51,
+        "p95_ms": 17.31,
+        "fingerprint": "23687cf4c95aaa73"
+      }
+    },
+    {
+      "n_assets": 20000,
+      "graph": {
+        "nodes": {
+          "column": 237050,
+          "table": 19000,
+          "dashboard": 1000,
+          "domain": 12,
+          "test_case": 22859,
+          "glossary_term": 400,
+          "owner": 100
+        },
+        "edges": {
+          "tagged": 32491,
+          "related": 412,
+          "has_column": 237050,
+          "owned_by": 16944,
+          "in_domain": 20000,
+          "tested_by": 22859,
+          "feeds": 237955
+        }
+      },
+      "agent_session": {
+        "median_s": 0.957,
+        "min_s": 0.9067,
+        "runs": 5,
+        "p50_ms": 7.66,
+        "p95_ms": 32.05,
+        "fingerprint": "5895e64398f2b9dc"
+      }
+    }
+  ]
+}
