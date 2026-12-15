@@ -1,0 +1,12 @@
+# How many instances of each class does the warehouse hold? Counts follow the class hierarchy:
+# a sale line is also an order line (rdfs:subClassOf*).
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?class (COUNT(DISTINCT ?x) AS ?instances)
+WHERE {
+  ?x a ?direct .
+  ?direct rdfs:subClassOf* ?class .
+  FILTER(STRSTARTS(STR(?class), STR(eco:)))
+}
+GROUP BY ?class
+ORDER BY DESC(?instances)

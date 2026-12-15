@@ -1,0 +1,13 @@
+# Which tables and columns hold a price of any kind? Uses only the bindings and the ontology:
+# list price, unit price and typical price are all sub-properties of eco:price.
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?table ?col ?property ?unit
+WHERE {
+  ?property rdfs:subPropertyOf* eco:price .
+  ?column eco:mapsTo ?property .
+  ?t eco:hasColumn ?column ; rdfs:label ?table .
+  OPTIONAL { ?property eco:unit ?unit }
+  BIND(STRAFTER(STR(?column), CONCAT(STR(?t), ".")) AS ?col)
+}
+ORDER BY ?table ?col

@@ -99,10 +99,16 @@ text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}.muted{c
 .ok{color:#0a6b2d}code{background:#f3f3f3;padding:0 .25rem}"""
 
 
-def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
+def _jsonld(data: dict) -> str:
+    """A JSON-LD script element; `<` is escaped so no value can close the element."""
+    text = json.dumps(data).replace("<", "\\u003c")
+    return f"<script type=application/ld+json>{text}</script>"
+
+
+def _page(title: str, body: str, status: int = 200, head: str = "") -> HTMLResponse:
     return HTMLResponse(f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport "
                         f"content='width=device-width,initial-scale=1'><title>{html.escape(title)}</title>"
-                        f"<style>{CSS}</style><body>{body}<p class=muted><a href='/'>Shop home</a> · "
+                        f"<style>{CSS}</style>{head}<body>{body}<p class=muted><a href='/'>Shop home</a> · "
                         f"<a href='/policies/terms'>Terms</a> · <a href='/policies/privacy'>Privacy</a> · "
                         f"<a href='/policies/shipping'>Delivery</a></p></body></html>", status_code=status)
 
@@ -160,7 +166,8 @@ def pages(merchant: Merchant) -> list[Route]:
             return _page("Not found", "<h1>No such product</h1>", 404)
         return _page(p.title, f"<h1>{html.escape(p.title)}</h1><p><b>{_gbp(p.price)}</b> · SKU "
                      f"<code>{html.escape(p.sku)}</code></p><p class=muted>Sold {p.units_sold_180d:,} units on "
-                     f"{p.orders_180d:,} orders in the last 180 days of the dataset.</p>")
+                     f"{p.orders_180d:,} orders in the last 180 days of the dataset.</p>",
+                     head=_jsonld(m.catalog.to_jsonld(p, m.available(p.sku) and m.trust.status().trusted)))
 
     async def checkout_page(request: Request) -> Response:
         c = m.store.get_checkout(request.path_params["id"])

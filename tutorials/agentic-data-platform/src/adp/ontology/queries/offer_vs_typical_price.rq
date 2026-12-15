@@ -1,0 +1,13 @@
+# Offers whose list price is furthest from what the product usually sold for. The shop's list price
+# is in pence and the sales catalog's typical price in pounds: eco:unit on each property says so,
+# and the query converts. Offer (mart.shop_catalog) -> product -> typical price (stg.products),
+# joined by the product's IRI. (In the offline sample the two always agree; the real data has
+# 374 offers more than 50% away from the typical price.)
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+SELECT ?title (?pence / 100 AS ?list_gbp) ?typical_gbp (?pence / 100 - ?typical_gbp AS ?difference)
+WHERE {
+  ?offer a eco:Offer ; eco:name ?title ; eco:listPrice ?pence ; eco:itemOffered ?product .
+  ?product eco:typicalPrice ?typical_gbp .
+}
+ORDER BY DESC(ABS(?pence / 100 - ?typical_gbp)) ?title
+LIMIT 10

@@ -238,9 +238,12 @@ class Merchant:
                 self.config.url("/")))
         return Outcome(200, {"ucp": neg.envelope("get_product"), "product": self._product(p)})
 
+    def available(self, sku: str) -> bool:
+        on_hand = self.store.stock(sku)
+        return on_hand is None or on_hand > 0
+
     def _product(self, p) -> dict:
-        on_hand = self.store.stock(p.sku)
-        return self.catalog.to_ucp(p, available=on_hand is None or on_hand > 0)
+        return self.catalog.to_ucp(p, available=self.available(p.sku))
 
     def _invalid(self, problems: list[dict], status: int = 400) -> Outcome:
         return Outcome(status, ucp.error_response([

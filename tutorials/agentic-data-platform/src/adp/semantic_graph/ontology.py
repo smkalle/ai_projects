@@ -23,6 +23,7 @@ class NodeKind(StrEnum):
     DOMAIN = "domain"
     OWNER = "owner"  # user or team
     TEST_CASE = "test_case"
+    CONCEPT = "concept"  # a class, property or concept of the domain ontology (docs/ONTOLOGY.md)
 
 
 class EdgeKind(StrEnum):
@@ -34,6 +35,13 @@ class EdgeKind(StrEnum):
     IN_DOMAIN = "in_domain"  # asset -> domain (om:belongsToDomain)
     TESTED_BY = "tested_by"  # asset -> test case
     RELATED = "related"  # glossary term -> glossary term (om:relatedTo)
+    # the domain ontology: what the data means, not only where it is
+    REPRESENTS = "represents"  # table -> class: each row is an instance of it
+    MAPS_TO = "maps_to"  # column -> property it holds
+    REFERS_TO = "refers_to"  # column -> class of the instance its value identifies (a link)
+    ABOUT = "about"  # aggregate table -> concept it summarises
+    BROADER = "broader"  # concept -> parent (subClassOf, subPropertyOf, skos:broader)
+    DENOTES = "denotes"  # glossary term -> concept (the term's iri)
 
 
 OM_CLASS = {

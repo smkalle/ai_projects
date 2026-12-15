@@ -20,6 +20,7 @@ generator). Every report it produces lands in the catalog with lineage back to i
 | [`docs/SETUP.md`](docs/SETUP.md) | **Start here.** Terraform + Docker setup for all three planes |
 | [`docs/ECOMMERCE_DEMO.md`](docs/ECOMMERCE_DEMO.md) | **Demo:** open ecommerce data (UCI Online Retail II + Open Food Facts) through every plane |
 | [`docs/MERCHANT_SHOP.md`](docs/MERCHANT_SHOP.md) | **Agentic shop:** a UCP merchant over MCP + REST, selling only trusted warehouse data |
+| [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md) | **Ontology:** OWL + SKOS + SHACL domain model; glossary, tests, knowledge graph and schema.org derived from it |
 | [`docs/SEMANTIC_GRAPH.md`](docs/SEMANTIC_GRAPH.md) | Semantic graph: OpenMetadata's RDF graph and the local DuckDB graph for agents |
 | [`bench/README.md`](bench/README.md) | Semantic graph performance investigation, with benchmarks |
 | [`docs/presentation.md`](docs/presentation.md) | Talk track for the slide deck |
@@ -64,6 +65,7 @@ agentic-data-platform/
 ├── data/
 │   └── ecommerce/             demo data, warehouse, reports (git-ignored; see docs/ECOMMERCE_DEMO.md)
 ├── src/adp/                   Python package (named adp: `platform` is a stdlib module)
+│   ├── ontology/              built: ecommerce ontology (OWL/SKOS/SHACL), bindings, shapes → SQL tests, RDF export
 │   ├── semantic_graph/        built: graph store, OpenMetadata + SPARQL clients, agent tools, CLI
 │   ├── ecommerce/             built: open data sources, warehouse models + tests, reports, OM/Astra loaders, flow
 │   ├── shop/                  built: UCP merchant shop (MCP + REST), trust gate, scripted shopping agent

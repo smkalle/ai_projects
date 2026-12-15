@@ -103,7 +103,8 @@ search    'heart': nothing to buy
 The gate has already earned its keep on real data. On its first run against Online Retail II, the
 shop refused to open: the test `mart.shop_catalog.list_price_positive` failed. The data sells
 "PADS TO MATCH ALL CUSHIONS" at £0.001, which rounds to a price of 0p. The model now leaves out
-prices below one penny, and the test stays as the guard.
+prices below one penny, and the check stays as the guard: it is now generated from the
+[ontology](ONTOLOGY.md)'s `OfferShape` (list price > 0) as `onto_list_price_minor_above`.
 
 `adp-shop serve --trust-source openmetadata` reads the catalog from a live OpenMetadata
 (`OPENMETADATA_HOST_PORT`, `OPENMETADATA_JWT_TOKEN`) instead of the local manifest. If the gate

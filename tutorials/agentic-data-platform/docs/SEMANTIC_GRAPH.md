@@ -12,7 +12,7 @@ The tutorial supports two ways to answer them. Use either one or both.
 
 | | OpenMetadata knowledge graph (RDF) | Local semantic graph (`adp.semantic_graph`) |
 | --- | --- | --- |
-| What | OpenMetadata 2.1's built-in RDF graph in Apache Jena Fuseki, queried with SPARQL | A DuckDB file built from OpenMetadata's REST API, plus five agent tools |
+| What | OpenMetadata 2.1's built-in RDF graph in Apache Jena Fuseki, queried with SPARQL | A DuckDB file built from OpenMetadata's REST API, plus six agent tools |
 | Status | Beta in OpenMetadata | Tutorial code, tested offline |
 | Needs | Fuseki container, about 2 GB more RAM, admin token for SPARQL | Python only; works offline on a synthetic catalog |
 | Best for | Ad-hoc SPARQL, ontology reasoning, OpenMetadata's own graph UI | Fast, deterministic agent tools and the trust rule (Ch 8, Ch 10) |
@@ -97,6 +97,7 @@ sg_edge(src, dst, kind)
 | `owned_by`, `in_domain` | asset → owner / domain | `owners`, `domains` |
 | `tested_by` | asset → test case | test case `entityLink` (column tests attach to their table) |
 | `related` | term → term | glossary `relatedTerms` |
+| `represents`, `maps_to`, `refers_to`, `about`, `broader`, `denotes` | table / column / term → ontology concept | the manifest's `ontology` section ([ONTOLOGY.md](ONTOLOGY.md#7-in-the-semantic-graph)) |
 
 ### Use it
 
@@ -115,7 +116,7 @@ adp-graph ask --db graph.duckdb is_trusted mart.revenue
 adp-graph trust-report --db graph.duckdb --untrusted-only
 ```
 
-The five agent tools in `tools.py` return plain JSON, so Chapter 10 can register them as
+The six agent tools in `tools.py` return plain JSON, so Chapter 10 can register them as
 MCP tools without adapters:
 
 | Tool | Question |
@@ -124,6 +125,7 @@ MCP tools without adapters:
 | `impact(fqn)` | What is downstream, grouped by kind? |
 | `lineage_upstream(fqn)` | Where does the data come from? |
 | `find_by_term(term)` | Which assets carry this term, or a related term? |
+| `find_by_concept(concept)` | Which tables hold this ontology concept (`eco:price`), or a narrower one? |
 | `is_trusted(fqn)` | Does it pass the trust rule, and which upstream assets fail it? |
 
 Lists are capped at 200 items with a `truncated` flag, so one call can't flood an agent's

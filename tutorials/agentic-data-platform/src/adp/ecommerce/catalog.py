@@ -15,6 +15,8 @@ import uuid
 
 import duckdb
 
+from adp.ontology import load as load_ontology
+
 from .models import DOMAINS, GLOSSARY, MODELS, REPORTS, TEAMS, TERMS, Model
 from .warehouse import latest_results
 
@@ -152,17 +154,55 @@ def build_manifest(con: duckdb.DuckDBPyConnection) -> dict:
 
     test_cases += _report_tests(con)
 
+    onto = load_ontology()
+    by_label = {t.label: t for t in onto.glossary()}
     glossary_terms = [{
         "id": entity_id(term_fqn(t)), "name": term_name(t), "displayName": t,
         "fullyQualifiedName": term_fqn(t), "description": desc, "glossary": GLOSSARY,
         "relatedTerms": [{"fullyQualifiedName": term_fqn(r), "type": "glossaryTerm"} for r in related],
+        # OpenMetadata 2.x glossary terms carry the concept's IRI and its SKOS mappings
+        "iri": by_label[t].iri,
+        "conceptMappings": [{"conceptIri": iri, "mappingType": kind, "source": "ecommerce.ttl"}
+                            for kind, iri in by_label[t].mappings],
     } for t, (desc, related) in TERMS.items()]
 
     return {"tables": tables, "dashboards": dashboards, "glossaryTerms": glossary_terms,
-            "testCases": test_cases, "lineage": lineage,
+            "testCases": test_cases, "lineage": lineage, "ontology": ontology_section(onto),
             "teams": [{"name": k, "description": v} for k, v in TEAMS.items()],
             "domains": [{"name": k, "description": v} for k, v in DOMAINS.items()],
             "glossary": {"name": GLOSSARY, "description": "Business terms for the open ecommerce demo."}}
+
+
+def ontology_section(onto=None) -> dict:
+    """The ontology as the semantic graph reads it: classes and properties with their parents,
+    glossary term and schema.org type; and what each table's rows are (bindings) or are about."""
+    onto = onto or load_ontology()
+
+    def concept(iri: str, kind: str) -> dict:
+        term = next((t for t in onto.glossary() if t.iri == iri), None)
+        return {"iri": iri, "name": onto.curie(iri), "label": onto.label(iri), "kind": kind,
+                "description": onto.definition(iri), "parents": onto.parents(iri),
+                "term": term_fqn(term.label) if term else None,
+                "schemaType": onto.schema_type(iri) if kind == "class" else None}
+
+    concepts = [concept(c, "class") for c in onto.classes()]
+    concepts += [concept(p, "property") for p in onto.properties()]
+    seen = {c["iri"] for c in concepts}
+    concepts += [concept(t.iri, "concept") for t in onto.glossary() if t.iri not in seen]
+    bindings, about = [], []
+    for m in MODELS:
+        if m.binding:
+            b = m.binding
+            bindings.append({
+                "table": table_fqn(m.name), "class": onto.iri(b.cls), "key": list(b.key),
+                "types": [{"when": cond, "class": onto.iri(c)} for cond, c in b.types],
+                "columns": {c: onto.iri(p) for c, p in b.props.items()},
+                "links": {c: {"property": onto.iri(lk.prop), "target": onto.iri(lk.target), "when": lk.when}
+                          for c, lk in b.links.items()},
+            })
+        if m.about:
+            about.append({"table": table_fqn(m.name), "concepts": [onto.iri(c) for c in m.about]})
+    return {"iri": onto.iri("eco:").rstrip("#"), "concepts": concepts, "bindings": bindings, "about": about}
 
 
 def _parameters(test, m: Model) -> list[dict]:

@@ -267,9 +267,9 @@ def render_all(con: duckdb.DuckDBPyConnection, graph: SemanticGraph, out_dir: Pa
         if trusted or allow_untrusted:
             body = render(con)
             if not trusted:
+                items = "".join(f"<li><code>{E(t)}</code>: {E('; '.join(w))}</li>" for t, w in problems.items())
                 body = ('<section class="card blocked"><p class="status">⚠ Untrusted inputs: rendered on request</p>'
-                        f'<ul>{"".join(f"<li><code>{E(t)}</code>: {E("; ".join(w))}</li>" for t, w in problems.items())}'
-                        "</ul></section>" + body)
+                        f"<ul>{items}</ul></section>" + body)
             status = "rendered"
         else:
             body, status = _blocked(r, problems), "blocked"
