@@ -16,6 +16,7 @@ Checked against the current OpenMetadata and DuckDB docs (December 2026).
 | 8 | Lineage "prefer OpenLineage events from Prefect" | Prefect does not emit OpenLineage on its own; OpenMetadata ingests OpenLineage through a separate connector. | Default to direct SDK lineage calls; mention OpenLineage as an extension. |
 | 9 | "Register the report as an asset" | OpenMetadata has no "HTML report" entity type. | Proposed: model each report as a Dashboard under a custom dashboard service, with lineage from tables. Needs your OK (Q6). |
 | 10 | Spec §6 trust rule (owner + tests + glossary) | Not a built-in OpenMetadata state. | Implement as a small `is_trusted(fqn)` check used by flows and agent tools. |
+| 11 | (Added) Semantic graph | OpenMetadata 2.1 has a native RDF knowledge graph (Beta): Apache Jena Fuseki, the `om:` ontology, SPARQL at `/api/v1/rdf/sparql` (admin only), filled by an indexing app. | Optional overlay (`up.sh --semantic-graph`), plus a local DuckDB graph for agent tools that works without it. See `docs/SEMANTIC_GRAPH.md`. Needs your OK (Q12). |
 
 ## B. Questions for you
 
@@ -40,6 +41,8 @@ Checked against the current OpenMetadata and DuckDB docs (December 2026).
 **Q10. Phase 5 depth.** Full hardening (RBAC policies, runbooks, game day) or a short closing chapter?
 
 **Q11. Out-of-scope items.** Confirm we skip: DuckDB multi-node (A7), custom OpenMetadata DuckDB connector (A4), Dagster (appendix only), Iceberg/DuckLake (appendix only).
+
+**Q12. Semantic graph scope.** Should agents use OpenMetadata's RDF graph (Beta, admin-only SPARQL), the local DuckDB graph (built), or both? And is the trust rule right: owner + glossary term + passing tests, for the asset and everything upstream of it?
 
 ## Sources
 - [OpenMetadata Prefect connector](https://docs.open-metadata.org/latest/connectors/pipeline/prefect)

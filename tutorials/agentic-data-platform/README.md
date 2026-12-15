@@ -18,6 +18,8 @@ generator). Every report it produces lands in the catalog with lineage back to i
 | Document | What it is |
 | --- | --- |
 | [`docs/SETUP.md`](docs/SETUP.md) | **Start here.** Terraform + Docker setup for all three planes |
+| [`docs/SEMANTIC_GRAPH.md`](docs/SEMANTIC_GRAPH.md) | Semantic graph: OpenMetadata's RDF graph and the local DuckDB graph for agents |
+| [`bench/README.md`](bench/README.md) | Semantic graph performance investigation, with benchmarks |
 | [`docs/presentation.md`](docs/presentation.md) | Talk track for the slide deck |
 | [`SPEC.md`](SPEC.md) | Source specification |
 | [`docs/TUTORIAL_OUTLINE.md`](docs/TUTORIAL_OUTLINE.md) | Chapters, goals, checkpoints |
@@ -35,7 +37,7 @@ infra/local/up.sh                               # OpenMetadata :8585, Prefect :4
 
 Prefer a cloud VM for OpenMetadata + Prefect? See path B in the setup guide.
 
-## Planned layout
+## Layout
 
 ```
 agentic-data-platform/
@@ -46,18 +48,20 @@ agentic-data-platform/
 │   └── chapters/              one markdown file per chapter (to come)
 ├── infra/                     (built, see docs/SETUP.md)
 │   ├── versions.env           pinned versions
-│   ├── local/                 Docker: OpenMetadata + Prefect
+│   ├── local/                 Docker: OpenMetadata + Prefect (+ Fuseki for the RDF graph)
 │   ├── scripts/               healthcheck, tf-to-env, SSM tunnel
 │   └── terraform/             modules/{astra,platform-host-aws}, stacks/{astra,aws-host}
 ├── data/
 │   └── seed/                  sample dataset (CSV/Parquet)
-├── platform/
-│   ├── tools/                 duckdb_query, astra_query, render_report
-│   ├── lineage/               OpenMetadata client: register tables, reports, edges
-│   ├── flows/                 Prefect flows: ingest, quality, report
-│   └── agent/                 MCP server exposing data-plane tools + agent loop
+├── src/adp/                   Python package (named adp: `platform` is a stdlib module)
+│   ├── semantic_graph/        built: graph store, OpenMetadata + SPARQL clients, agent tools, CLI
+│   ├── tools/                 (to come) duckdb_query, astra_query, render_report
+│   ├── lineage/               (to come) register tables, reports, edges in OpenMetadata
+│   ├── flows/                 (to come) Prefect flows: ingest, quality, report
+│   └── agent/                 (to come) MCP server for data-plane tools + agent loop
+├── bench/                     benchmarks and the performance write-up
 ├── reports/                   generated HTML (git-ignored except examples)
-└── tests/                     offline tests, no cloud keys needed
+└── tests/                     offline tests, no cloud keys needed (`pytest -q`)
 ```
 
 ## Prerequisites

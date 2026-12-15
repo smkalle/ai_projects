@@ -16,10 +16,19 @@ write_files:
       OPENMETADATA_COMPOSE_REF=${openmetadata_compose_ref}
       PREFECT_IMAGE=${prefect_image}
       POSTGRES_IMAGE=${postgres_image}
+%{ if fuseki_image != null ~}
+      FUSEKI_IMAGE=${fuseki_image}
+%{ endif ~}
   - path: /opt/adp/docker-compose.prefect.yml
     permissions: "0644"
     encoding: b64
     content: ${base64encode(prefect_compose)}
+%{ if semantic_graph_compose != null ~}
+  - path: /opt/adp/docker-compose.semantic-graph.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${base64encode(semantic_graph_compose)}
+%{ endif ~}
   - path: /opt/adp/bootstrap.sh
     permissions: "0755"
     content: |
@@ -31,7 +40,9 @@ write_files:
       sysctl --system
       systemctl enable --now docker
       curl -fsSL "https://raw.githubusercontent.com/open-metadata/OpenMetadata/$${OPENMETADATA_COMPOSE_REF}/docker/docker-compose-quickstart/docker-compose.yml" -o openmetadata.yml
-      docker compose -p adp-openmetadata -f openmetadata.yml up -d
+      om_files=(-f openmetadata.yml)
+      [ -f docker-compose.semantic-graph.yml ] && om_files+=(-f docker-compose.semantic-graph.yml)
+      docker compose -p adp-openmetadata "$${om_files[@]}" up -d
       docker compose -f docker-compose.prefect.yml up -d --wait
       echo "adp bootstrap finished $(date -u +%FT%TZ)"
 

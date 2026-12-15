@@ -156,6 +156,12 @@ The script:
 | Prefect | http://localhost:4200 | none (local server) |
 | OpenMetadata's Airflow (ingestion) | http://localhost:8080 | `admin` / `admin` |
 
+**Semantic graph (optional):** `infra/local/up.sh --semantic-graph` also starts Apache Jena
+Fuseki and turns on OpenMetadata's RDF knowledge graph (Beta). Allow about 10 GB of RAM for
+Docker. Then run the **RDF Knowledge Graph Indexing** app in OpenMetadata
+(Settings → Applications) and check `GET /api/v1/rdf/status`. Details in
+[`SEMANTIC_GRAPH.md`](SEMANTIC_GRAPH.md). Fuseki listens on `127.0.0.1:3030` only.
+
 Stop with `infra/local/down.sh`. Use `infra/local/down.sh --volumes` to wipe all data too.
 
 **Port clash?** OpenMetadata's compose publishes 3306, 9200, 9300, 8080, 8585 and
@@ -197,6 +203,10 @@ To follow the bootstrap log on the VM:
 aws ssm start-session --target "$(terraform -chdir=infra/terraform/stacks/aws-host output -raw platform_instance_id)"
 sudo tail -f /var/log/adp-bootstrap.log
 ```
+
+**Semantic graph:** set `enable_semantic_graph = true` in `terraform.tfvars` before
+`apply`. The VM then starts Fuseki next to OpenMetadata, with the same overlay as path A.
+Changing it later replaces the VM, because cloud-init only runs once.
 
 **Direct access instead of a tunnel:** set `allowed_cidrs = ["<your-ip>/32"]` and
 re-apply. The UIs are served over plain HTTP, so only allow your own IP.

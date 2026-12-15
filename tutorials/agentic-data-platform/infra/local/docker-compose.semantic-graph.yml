@@ -1,0 +1,75 @@
+# Overlay: turn on OpenMetadata's native semantic knowledge graph (RDF + SPARQL, Beta in 2.1).
+#
+# Adds Apache Jena Fuseki (OpenMetadata's published image) and the RDF_* settings the
+# OpenMetadata server reads. Mirrors docker/docker-compose-quickstart/docker-compose-rdf.yml
+# from the OpenMetadata 2.1.1 release, trimmed to what this tutorial needs.
+#
+# Used by: infra/local/up.sh --semantic-graph   (applied on top of the quickstart compose file)
+# Needs about 2 GB more RAM for Docker (10 GB total).
+#
+# The graph is a derived index: OpenMetadata mirrors catalog entities into it and can rebuild
+# it from its own database. After first start, run the "RDF Knowledge Graph Indexing"
+# application in OpenMetadata, then check GET /api/v1/rdf/status.
+
+x-rdf-environment: &rdf-environment
+  RDF_ENABLED: "true"
+  RDF_STORAGE_TYPE: FUSEKI
+  RDF_ENDPOINT: http://fuseki:3030/openmetadata
+  RDF_REMOTE_USERNAME: admin
+  RDF_REMOTE_PASSWORD: ${FUSEKI_ADMIN_PASSWORD:-admin}
+  RDF_DATASET: openmetadata
+  RDF_BASE_URI: https://open-metadata.org/
+  RDF_SPARQL_ENABLED: "true"
+  RDF_JSONLD_ENABLED: "true"
+  # Inference adds derived triples (e.g. om:upstream from om:downstream). Off by default in
+  # OpenMetadata; the upstream overlay turns it on, and so do we.
+  RDF_INFERENCE_ENABLED: "true"
+  RDF_MATERIALIZED_INFERENCE_ENABLED: "true"
+  RDF_DEFAULT_INFERENCE_LEVEL: CUSTOM
+  RDF_SHACL_VALIDATION_MODE: REPORT
+  # Leave the LLM-assisted features off: the tutorial's agent brings its own model.
+  RDF_AI_ENABLED: "false"
+  LLM_ENABLED: "false"
+
+services:
+  execute-migrate-all:
+    environment: *rdf-environment
+    depends_on:
+      fuseki:
+        condition: service_healthy
+
+  openmetadata-server:
+    environment: *rdf-environment
+    depends_on:
+      fuseki:
+        condition: service_healthy
+
+  fuseki:
+    image: ${FUSEKI_IMAGE:-openmetadata/fuseki:6.2.0-91a23ac}
+    container_name: openmetadata_fuseki
+    hostname: fuseki
+    restart: always
+    environment:
+      - ADMIN_PASSWORD=${FUSEKI_ADMIN_PASSWORD:-admin}
+      # Serving dataset plus the two blue/green targets OpenMetadata rebuilds into.
+      - FUSEKI_DATASETS=openmetadata,openmetadata_a,openmetadata_b
+      - FUSEKI_UNION_DEFAULT_GRAPH=true
+      - FUSEKI_QUERY_TIMEOUT_MS=50000
+      - FUSEKI_UPDATE_TIMEOUT_MS=50000
+      - OPENMETADATA_EXTENSION_ENABLED=true
+      - JVM_ARGS=-Xms${FUSEKI_HEAP:-1500m} -Xmx${FUSEKI_HEAP:-1500m} -XX:MaxDirectMemorySize=256m
+    ports:
+      - "127.0.0.1:3030:3030"   # Fuseki admin UI; bound to localhost only
+    volumes:
+      - fuseki-store:/fuseki
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  fuseki-store:

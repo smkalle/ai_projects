@@ -27,5 +27,7 @@ module "platform_host" {
   prefect_image            = local.versions["PREFECT_IMAGE"]
   postgres_image           = local.versions["POSTGRES_IMAGE"]
   prefect_compose          = file("${path.module}/../../../local/docker-compose.prefect.yml")
+  semantic_graph_compose   = var.enable_semantic_graph ? file("${path.module}/../../../local/docker-compose.semantic-graph.yml") : null
+  fuseki_image             = var.enable_semantic_graph ? local.versions["FUSEKI_IMAGE"] : null
   tags                     = local.tags
 }
