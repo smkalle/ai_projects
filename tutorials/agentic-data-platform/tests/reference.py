@@ -53,7 +53,8 @@ class Reference:
         cols = self.out[fqn]["has_column"]
         if not self.out[fqn]["tagged"] and not any(self.out[c]["tagged"] for c in cols):
             reasons.append("no glossary term")
-        statuses = [self.status.get(t) for t in self.out[fqn]["tested_by"]]
+        # A test edge whose test-case node is missing is ignored, as the store's join does.
+        statuses = [self.status[t] for t in self.out[fqn]["tested_by"] if t in self.kind]
         if not statuses:
             reasons.append("no quality tests")
         elif any(s != "Success" for s in statuses):
