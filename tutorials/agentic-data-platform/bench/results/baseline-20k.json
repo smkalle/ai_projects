@@ -1,0 +1,44 @@
+{
+  "label": "baseline",
+  "python": "3.13.18",
+  "duckdb": "2.0.1",
+  "machine": "x86_64 x86_64",
+  "sizes": [
+    {
+      "n_assets": 20000,
+      "build": {
+        "median_s": 2.6136,
+        "min_s": 2.5909,
+        "runs": 3
+      },
+      "graph": {
+        "nodes": {
+          "test_case": 22859,
+          "glossary_term": 400,
+          "owner": 100,
+          "column": 237050,
+          "table": 19000,
+          "dashboard": 1000,
+          "domain": 12
+        },
+        "edges": {
+          "tagged": 32491,
+          "related": 412,
+          "feeds": 237955,
+          "in_domain": 20000,
+          "tested_by": 22859,
+          "has_column": 237050,
+          "owned_by": 16944
+        }
+      },
+      "agent_session": {
+        "median_s": 2.673,
+        "min_s": 2.4449,
+        "runs": 3,
+        "p50_ms": 31.46,
+        "p95_ms": 447.28,
+        "fingerprint": "cdb8ddda4c62e088"
+      }
+    }
+  ]
+}

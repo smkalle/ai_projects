@@ -13,3 +13,9 @@ __pycache__/
 .venv/
 *.duckdb
 *.duckdb.wal
+*.egg-info/
+.pytest_cache/
+bench/results/*.tmp
+
+# ecommerce demo data: downloaded open datasets, warehouse, reports (licences: docs/ECOMMERCE_DEMO.md)
+data/ecommerce/

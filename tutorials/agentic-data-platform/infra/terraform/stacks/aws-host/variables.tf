@@ -29,3 +29,9 @@ variable "subnet_id" {
   type    = string
   default = null
 }
+
+variable "enable_semantic_graph" {
+  description = "Also run OpenMetadata's RDF knowledge graph (Fuseki). Adds about 2 GB of RAM use."
+  type        = bool
+  default     = false
+}

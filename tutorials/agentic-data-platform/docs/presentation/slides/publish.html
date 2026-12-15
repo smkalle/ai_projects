@@ -1,0 +1,13 @@
+<section id="publish" class="light roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Control and serving</p>
+<h2>Publish metadata, load trusted data, schedule it</h2>
+</div>
+<div class="cards c3" style="align-items:start">
+<div class="card in" style="--i:0"><p class="tag">OPENMETADATA</p><h3>127 requests</h3><p class="small">Idempotent PUTs: services, tables, columns, glossary, teams, domains, lineage, test cases and results. Checked against the 2.1.1 schemas.</p></div>
+<div class="card in" style="--i:1"><p class="tag">ASTRA DB</p><h3>Vector search</h3><p class="small">A products collection with server-side vectorize. Only tables that pass the gate are loaded.</p></div>
+<div class="card in" style="--i:2"><p class="tag">PREFECT</p><h3>One flow</h3><p class="small">open-ecommerce-platform, one task per step, served on a nightly schedule.</p></div>
+</div>
+<p class="code in" style="--i:3;font-size:24px"><span class="k">$</span> adp-ecommerce search "dark chocolate with sea salt" <span class="c"># semantic product search</span></p>
+<aside>Every step is also a CLI command: fetch, build, graph, report, publish-openmetadata, load-astra, search. Publishing and loading both support a dry run that prints exactly what would be sent.</aside>
+</section>

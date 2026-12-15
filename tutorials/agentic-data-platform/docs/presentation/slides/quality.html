@@ -1,0 +1,14 @@
+<section id="quality" class="dark roomy">
+<div class="head">
+<p class="eyebrow">Data quality</p>
+<h2>31 tests run on every build</h2>
+</div>
+<div class="cards c3">
+<div class="card in" style="--i:0"><p class="num">29</p><h3>Pass</h3><p class="small">not_null, unique, accepted_values, row counts, and custom SQL such as “net revenue equals the sum of product lines”.</p></div>
+<div class="card in" style="--i:1"><p class="num" style="color:#F2A541">2</p><h3>Fail</h3><p class="small">description_not_null on stg.products (353 rows) and its copy on mart.product_performance.</p></div>
+<div class="card in" style="--i:2"><p class="num">£19.0M</p><h3>Net revenue</h3><p class="small">45,336 orders · 5,881 customers in five RFM segments · UK £16.2M.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede">Results go to <b style="color:#F5F3EE">meta.test_results</b> and to OpenMetadata as test case results. A failing test does not fail the run: it changes what is trusted.</p>
+<aside>Tests are declared next to each model and map one to one to OpenMetadata test definitions: columnValuesToBeNotNull, columnValuesToBeUnique, columnValuesToBeInSet, tableRowCountToBeBetween and tableCustomSQLQuery.</aside>
+</section>

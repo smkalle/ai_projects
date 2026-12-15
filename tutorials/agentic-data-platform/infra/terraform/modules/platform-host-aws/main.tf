@@ -111,6 +111,8 @@ resource "aws_instance" "host" {
     prefect_image            = var.prefect_image
     postgres_image           = var.postgres_image
     prefect_compose          = var.prefect_compose
+    semantic_graph_compose   = var.semantic_graph_compose
+    fuseki_image             = var.fuseki_image
   })
   user_data_replace_on_change = true
 

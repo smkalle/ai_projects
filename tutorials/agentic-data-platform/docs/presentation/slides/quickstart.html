@@ -1,9 +1,9 @@
 <section id="quickstart" class="light">
 <div class="head">
-<p class="eyebrow">Quick start · path A</p>
-<h2>From zero to running in five commands</h2>
+<p class="eyebrow">Quick start</p>
+<h2>One script, three modes</h2>
 </div>
-<p class="code in" style="--i:1"><span class="c"># 1  token with Database Administrator role</span><br><span class="k">export</span> ASTRA_API_TOKEN='AstraCS:…'<br><span class="c"># 2  data plane: Astra DB, role, app token</span><br>terraform -chdir=infra/terraform/stacks/astra init<br>terraform -chdir=infra/terraform/stacks/astra apply<br><span class="c"># 3  write .env from Terraform outputs</span><br>infra/scripts/tf-to-env.sh<br><span class="c"># 4  OpenMetadata :8585 + Prefect :4200, waits until healthy</span><br>infra/local/up.sh</p>
-<p class="small">Full guide, troubleshooting and teardown: <b>docs/SETUP.md</b></p>
-<aside>Live demo option: run these ahead of time and show the health check output, then open OpenMetadata and Prefect side by side. The Astra database takes three to eight minutes to start the first time.</aside>
+<p class="code in" style="--i:1"><span class="c"># offline: generated data, a few seconds, no network</span><br>infra/scripts/seed-ecommerce.sh <span class="k">--sample</span><br><span class="c"># real open data: download, build, test, graph, reports on :8000</span><br>infra/scripts/seed-ecommerce.sh <span class="k">--serve</span><br><span class="c"># also publish to OpenMetadata and load Astra (needs .env)</span><br>infra/scripts/seed-ecommerce.sh <span class="k">--live</span></p>
+<p class="small">About 12 s on real data once the download is cached. Full guide: <b>docs/ECOMMERCE_DEMO.md</b></p>
+<aside>The script creates a virtual environment, installs the demo extras and runs the five demo steps. For the live mode, stand up OpenMetadata and Astra first with docs/SETUP.md.</aside>
 </section>

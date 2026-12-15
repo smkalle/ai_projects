@@ -1,0 +1,10 @@
+{
+  "catalog_to_rows_s": 0.458,
+  "nodes": 280421,
+  "edges": 567717,
+  "arrow_from_row_dicts_s": 0.309,
+  "arrow_from_columns_s": 0.121,
+  "node_insert_with_pk_s": 0.413,
+  "node_insert_without_pk_s": 0.026,
+  "load_total_s": 0.942
+}

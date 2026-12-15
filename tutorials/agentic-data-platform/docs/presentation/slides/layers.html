@@ -1,0 +1,17 @@
+<section id="layers" class="light roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">The warehouse</p>
+<h2>Four layers, eleven models, three reports</h2>
+</div>
+<div class="flow">
+<div class="card in" style="--i:0"><p class="tag">RAW · 2</p><h3>As delivered</h3><p class="small">Order lines and catalog products, untouched, with load time.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:1"><p class="tag">STG · 4</p><h3>Cleaned</h3><p class="small">Overlap dropped, duplicates merged, line types, customers, products.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:2"><p class="tag">CORE · 1</p><h3>Orders</h3><p class="small">One row per invoice: net and gross revenue, cancellation flag.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:3"><p class="tag">MART · 4</p><h3>Answers</h3><p class="small">Monthly revenue, product performance, customer RFM, catalog summary.</p></div>
+</div>
+<p class="code in" style="--i:4;font-size:24px"><span class="c"># a model is SQL plus the metadata the catalog needs</span><br>Model(<span class="k">"mart.monthly_revenue"</span>, owner=<span class="k">"sales-analytics"</span>, domain=<span class="k">"Sales"</span>,<br>      terms=[<span class="k">"Ecommerce.net-revenue"</span>], tests=[not_null(<span class="k">"month"</span>), unique(<span class="k">"month"</span>)], sql=…)</p>
+<aside>Dependencies are parsed from each model's SQL and sorted topologically, so table lineage is exact. Owners, domain, glossary terms, column descriptions and tests sit next to the SQL in one place: models.py. The catalog manifest, OpenMetadata requests and semantic graph are all generated from it.</aside>
+</section>

@@ -1,9 +1,9 @@
 <section id="trust" class="accent">
-<p class="eyebrow">The trust gate</p>
+<p class="eyebrow">The trust rule</p>
 <div class="spacer"></div>
-<h1 style="max-width:1600px">Owner + passing tests + glossary link = trusted.</h1>
-<p class="lede">Anything less, and the agent reports the gap instead of answering.</p>
+<h1 style="max-width:1650px">Owner + glossary term + passing tests, all the way upstream.</h1>
+<p class="lede">An asset is only as trusted as the least trusted thing it reads from.</p>
 <div class="spacer"></div>
-<p class="mono" style="font-size:26px">is_trusted(fqn) · used by every flow and every agent tool</p>
-<aside>OpenMetadata has no built-in “trusted” state, so the tutorial implements the spec’s governance rule as one small function. The same check gates report flows and agent tools, so humans and agents follow one rule.</aside>
+<p class="mono" style="font-size:26px">is_trusted(fqn) · gates reports, the Astra load and every agent tool</p>
+<aside>OpenMetadata has no built-in trusted state, so the platform implements the rule as one function. The upstream part matters: a clean-looking mart is not trusted if a staging table under it is failing.</aside>
 </section>

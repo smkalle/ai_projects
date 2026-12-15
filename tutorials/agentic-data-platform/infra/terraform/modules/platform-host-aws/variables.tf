@@ -50,6 +50,17 @@ variable "prefect_compose" {
   type        = string
 }
 
+variable "semantic_graph_compose" {
+  description = "Contents of infra/local/docker-compose.semantic-graph.yml. Null leaves OpenMetadata's knowledge graph off."
+  type        = string
+  default     = null
+}
+
+variable "fuseki_image" {
+  type    = string
+  default = null
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

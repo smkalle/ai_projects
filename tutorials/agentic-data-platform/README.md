@@ -18,6 +18,10 @@ generator). Every report it produces lands in the catalog with lineage back to i
 | Document | What it is |
 | --- | --- |
 | [`docs/SETUP.md`](docs/SETUP.md) | **Start here.** Terraform + Docker setup for all three planes |
+| [`docs/ECOMMERCE_DEMO.md`](docs/ECOMMERCE_DEMO.md) | **Demo:** open ecommerce data (UCI Online Retail II + Open Food Facts) through every plane |
+| [`docs/MERCHANT_SHOP.md`](docs/MERCHANT_SHOP.md) | **Agentic shop:** a UCP merchant over MCP + REST, selling only trusted warehouse data |
+| [`docs/SEMANTIC_GRAPH.md`](docs/SEMANTIC_GRAPH.md) | Semantic graph: OpenMetadata's RDF graph and the local DuckDB graph for agents |
+| [`bench/README.md`](bench/README.md) | Semantic graph performance investigation, with benchmarks |
 | [`docs/presentation.md`](docs/presentation.md) | Talk track for the slide deck |
 | [`SPEC.md`](SPEC.md) | Source specification |
 | [`docs/TUTORIAL_OUTLINE.md`](docs/TUTORIAL_OUTLINE.md) | Chapters, goals, checkpoints |
@@ -35,7 +39,15 @@ infra/local/up.sh                               # OpenMetadata :8585, Prefect :4
 
 Prefer a cloud VM for OpenMetadata + Prefect? See path B in the setup guide.
 
-## Planned layout
+Then seed it with open ecommerce data (or run this alone first, no services needed):
+
+```bash
+infra/scripts/seed-ecommerce.sh --sample       # offline, seconds
+infra/scripts/seed-ecommerce.sh --serve        # real open data → reports on http://localhost:8000
+infra/scripts/seed-ecommerce.sh --shop         # …then a UCP shop that AI agents buy from over MCP
+```
+
+## Layout
 
 ```
 agentic-data-platform/
@@ -46,18 +58,22 @@ agentic-data-platform/
 │   └── chapters/              one markdown file per chapter (to come)
 ├── infra/                     (built, see docs/SETUP.md)
 │   ├── versions.env           pinned versions
-│   ├── local/                 Docker: OpenMetadata + Prefect
-│   ├── scripts/               healthcheck, tf-to-env, SSM tunnel
+│   ├── local/                 Docker: OpenMetadata + Prefect (+ Fuseki for the RDF graph)
+│   ├── scripts/               healthcheck, tf-to-env, SSM tunnel, seed-ecommerce
 │   └── terraform/             modules/{astra,platform-host-aws}, stacks/{astra,aws-host}
 ├── data/
-│   └── seed/                  sample dataset (CSV/Parquet)
-├── platform/
-│   ├── tools/                 duckdb_query, astra_query, render_report
-│   ├── lineage/               OpenMetadata client: register tables, reports, edges
-│   ├── flows/                 Prefect flows: ingest, quality, report
-│   └── agent/                 MCP server exposing data-plane tools + agent loop
+│   └── ecommerce/             demo data, warehouse, reports (git-ignored; see docs/ECOMMERCE_DEMO.md)
+├── src/adp/                   Python package (named adp: `platform` is a stdlib module)
+│   ├── semantic_graph/        built: graph store, OpenMetadata + SPARQL clients, agent tools, CLI
+│   ├── ecommerce/             built: open data sources, warehouse models + tests, reports, OM/Astra loaders, flow
+│   ├── shop/                  built: UCP merchant shop (MCP + REST), trust gate, scripted shopping agent
+│   ├── tools/                 (to come) duckdb_query, astra_query, render_report
+│   ├── lineage/               (to come) register tables, reports, edges in OpenMetadata
+│   ├── flows/                 (to come) Prefect flows: ingest, quality, report
+│   └── agent/                 (to come) MCP server for data-plane tools + agent loop
+├── bench/                     benchmarks and the performance write-up
 ├── reports/                   generated HTML (git-ignored except examples)
-└── tests/                     offline tests, no cloud keys needed
+└── tests/                     offline tests, no cloud keys needed (`pytest -q`)
 ```
 
 ## Prerequisites

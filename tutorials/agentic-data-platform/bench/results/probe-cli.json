@@ -1,0 +1,9 @@
+{
+  "baseline_is_trusted_ms": 1102.6,
+  "baseline_lineage_upstream_ms": 233.8,
+  "after_is_trusted_ms": 400.9,
+  "after_lineage_upstream_ms": 364.0,
+  "python_import_duckdb_pyarrow_ms": 154.0,
+  "same_answer_is_trusted": true,
+  "same_answer_lineage_upstream": true
+}

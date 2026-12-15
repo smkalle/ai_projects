@@ -1,0 +1,14 @@
+{
+  "4000": {
+    "assets": 4000,
+    "sampled": 30,
+    "trust_mean_ms": 89.19,
+    "estimated_trust_report_s": 356.8
+  },
+  "20000": {
+    "assets": 20000,
+    "sampled": 30,
+    "trust_mean_ms": 135.78,
+    "estimated_trust_report_s": 2715.7
+  }
+}

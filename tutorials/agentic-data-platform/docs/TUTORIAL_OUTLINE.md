@@ -11,6 +11,10 @@ the chapter worked. Chapters map to the spec's implementation phases (§7).
 - The running example: the dataset and the business question the tutorial answers (see Clarifications Q3).
 - **Checkpoint:** reader can explain which plane owns each of the five core flows (spec §4).
 
+**Running example:** open ecommerce data, real orders from UCI Online Retail II (CC BY 4.0) and
+an open product catalog from Open Food Facts (ODbL). See `docs/ECOMMERCE_DEMO.md`; the chapters
+below use it.
+
 ## Part 1: Foundation (Phase 1)
 
 ### Ch 1. Stand up the control and orchestration planes
@@ -58,6 +62,13 @@ the chapter worked. Chapters map to the spec's implementation phases (§7).
 - Break the data on purpose; watch the incident appear.
 - **Checkpoint:** a failing test flips an asset to untrusted and the report flow refuses to run on it.
 
+### Ch 8b. The semantic graph
+- Metadata as a graph: assets, columns, terms, owners, domains, tests; `feeds` lineage at table and column level.
+- OpenMetadata's RDF knowledge graph: turn on Fuseki, run the indexing app, ask SPARQL (`om:downstream+`, `om:hasGlossaryTerm`).
+- The local graph (`adp.semantic_graph`): build from the REST API into DuckDB; impact, upstream lineage, term search and the trust rule *including upstream*.
+- Side quest: measure before you optimise. The `bench/` write-up shows an N+1 query design, the fix, and the ideas that did not pay off.
+- **Checkpoint:** `adp-graph ask is_trusted <mart table>` names the failing upstream test from Ch 8.
+
 ## Part 4: Agents (Phase 4)
 
 ### Ch 9. The OpenMetadata MCP server
@@ -67,6 +78,7 @@ the chapter worked. Chapters map to the spec's implementation phases (§7).
 
 ### Ch 10. Data-plane tools as MCP
 - FastMCP server exposing `duckdb_query` (read-only, row-limited), `astra_find`, `render_report`, `trigger_flow`.
+- Register the semantic-graph tools (`describe`, `impact`, `lineage_upstream`, `find_by_term`, `is_trusted`) next to them.
 - Guardrails: SQL allow-list, timeouts, trusted-asset check before execution.
 - **Checkpoint:** the tools work from an MCP client.
 

@@ -8,4 +8,6 @@ om_file="$here/.cache/openmetadata-${OPENMETADATA_COMPOSE_REF}.yml"
 flags=()
 [[ "${1:-}" == "--volumes" ]] && flags+=(--volumes)
 docker compose -f "$here/docker-compose.prefect.yml" down "${flags[@]}"
-[[ -s "$om_file" ]] && docker compose -p adp-openmetadata -f "$om_file" down "${flags[@]}"
+# Include the semantic-graph overlay so its Fuseki container (if any) stops too.
+[[ -s "$om_file" ]] && docker compose -p adp-openmetadata -f "$om_file" \
+  -f "$here/docker-compose.semantic-graph.yml" down "${flags[@]}"

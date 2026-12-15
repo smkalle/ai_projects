@@ -1,0 +1,14 @@
+<section id="perf" class="dark roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Performance investigation</p>
+<h2>Asked for 2×. The real bottleneck was the design.</h2>
+</div>
+<div class="cards c3">
+<div class="card in" style="--i:0"><p class="num">~1,400×</p><h3>Trust report</h3><p class="small">1k assets: 69.8 s → 0.051 s. 20k assets: about 45 min → 1.9 s.</p></div>
+<div class="card in" style="--i:1"><p class="num">2.8–7.9×</p><h3>Agent session</h3><p class="small">A mixed run of tool calls. p95 latency: about 400 ms → 8–32 ms.</p></div>
+<div class="card in" style="--i:2"><p class="num">1.7×</p><h3>Graph build</h3><p class="small">Arrow columns instead of row inserts, at every size.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lede">Cause: one SQL query per node, per hop. Fix: build an in-memory adjacency once, and run all trust checks as <b style="color:#F5F3EE">one set-based query</b>.</p>
+<aside>Be clear with the audience: the baseline is the first version of this code, written earlier in the same project, not someone else's product. All 24 graph tests pass on both versions, and a fingerprint of every answer is compared between them. That check caught a real bug: neighbour lists had no ORDER BY.</aside>
+</section>

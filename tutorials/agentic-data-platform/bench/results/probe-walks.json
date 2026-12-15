@@ -1,0 +1,13 @@
+{
+  "select_1_ms": 0.238,
+  "point_lookup_ms": 2.161,
+  "cte_walk_ms": 11.406,
+  "cte_using_key_ms": 11.746,
+  "cte_using_key_correct_walks": "39/40",
+  "cte_walk_threads_1_ms": 8.6329,
+  "cte_walk_with_art_indexes_ms": 11.4451,
+  "cte_walk_feeds_table_ms": 8.7832,
+  "index_build_ms": 165.8,
+  "all_checks_one_query_ms": 48.2,
+  "bfs_walk_ms": 0.0202
+}
