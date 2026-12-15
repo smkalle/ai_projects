@@ -1,0 +1,16 @@
+<section id="findings" class="light" style="gap:28px">
+<div class="head">
+<p class="eyebrow">What the real data taught us</p>
+<h2>Every problem has a named, tested fix</h2>
+</div>
+<table style="font-size:27px">
+<tr><th style="width:52%">Finding</th><th style="width:48%">Handled in</th></tr>
+<tr><td><b>22,523</b> rows in both sheets (1–9 Dec 2010)</td><td>stg.order_lines keeps them once</td></tr>
+<tr><td><b>11,812</b> further identical lines</td><td>merged, quantities summed; revenue unchanged</td></tr>
+<tr><td><b>243,007</b> lines (22.8%) with no customer</td><td>kept for revenue, left out of customer models</td></tr>
+<tr><td><b>19,041</b> cancellation lines on 8,292 invoices</td><td>is_cancellation; net vs gross revenue</td></tr>
+<tr><td>Postage, fees, vouchers among products</td><td>line_type; revenue models use products only</td></tr>
+<tr><td><b>353</b> stock codes never described</td><td><b>not fixed: a test fails on purpose</b></td></tr>
+</table>
+<aside>These came from profiling the real file, not from a textbook. The last row is deliberate: we leave one real defect in so the audience can watch the trust gate react to it, and then fix it as an exercise.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="verified" class="light" style="gap:28px">
+<div class="head">
+<p class="eyebrow">Honest status</p>
+<h2>What has run, and what has not</h2>
+</div>
+<table style="font-size:27px">
+<tr><th style="width:62%">Check</th><th style="width:38%">Status</th></tr>
+<tr><td>Download, checksum, parse; Open Food Facts with retries</td><td><span class="status ok">Run on real services</span></td></tr>
+<tr><td>Warehouse, 31 tests, graph, reports on real data</td><td><span class="status ok">Run · 12 s</span></td></tr>
+<tr><td>Test suite: 39 tests, sample data, dry runs</td><td><span class="status ok">Passing</span></td></tr>
+<tr><td>Prefect flow on a local server</td><td><span class="status ok">Run with sample data</span></td></tr>
+<tr><td>OpenMetadata publish</td><td><span class="status change">Schema-checked, not sent</span></td></tr>
+<tr><td>Astra DB load and search</td><td><span class="status change">Built, not run on Astra</span></td></tr>
+</table>
+<aside>Say this out loud. The last two need live servers that were not available while building the demo. The request bodies are checked against the OpenMetadata 2.1.1 schemas, but the first live run may still turn up differences.</aside>
+</section>

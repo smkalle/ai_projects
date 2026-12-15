@@ -1,0 +1,12 @@
+<section id="graph" class="light" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Semantic graph</p>
+<h2>Five tools an agent can call</h2>
+</div>
+<p class="code in" style="--i:0;font-size:25px"><span class="k">$</span> adp-graph ask is_trusted adp_reports.product_performance<br><span class="c">trusted: false · untrusted_upstream: mart.product_performance, stg.products</span><br><br><span class="k">$</span> adp-graph ask impact …raw.online_retail_lines.description<br><span class="c">stg.order_lines → stg.products → mart.product_performance (column lineage)</span><br><br><span class="k">$</span> adp-graph ask find_by_term Ecommerce.net-revenue</p>
+<div class="cards c2">
+<div class="card in" style="--i:1"><p class="tag">LOCAL</p><p class="small">DuckDB graph built from the catalog manifest: <b>describe</b>, <b>impact</b>, <b>lineage_upstream</b>, <b>find_by_term</b>, <b>is_trusted</b>.</p></div>
+<div class="card in" style="--i:2"><p class="tag">IN OPENMETADATA</p><p class="small">Optional RDF knowledge graph (Fuseki) with SPARQL, turned on with <b>--semantic-graph</b>.</p></div>
+</div>
+<aside>Assets, columns, glossary terms, owners, domains and tests become nodes; lineage, ownership and term links become edges. The same five tools work offline in a few milliseconds, so an agent can check trust before every query.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="perfnotes" class="light" style="gap:28px">
+<div class="head">
+<p class="eyebrow">Performance investigation</p>
+<h2>What we measured and did not ship</h2>
+</div>
+<table style="font-size:27px">
+<tr><th style="width:42%">Hypothesis</th><th style="width:22%">Result</th><th style="width:36%">Decision</th></tr>
+<tr><td>ART indexes on edge tables</td><td>no change</td><td>dropped</td></tr>
+<tr><td>Recursive CTE with USING KEY</td><td>no faster; 1 of 40 walks wrong</td><td>dropped</td></tr>
+<tr><td>Single-threaded DuckDB</td><td>1.3×</td><td>not adopted</td></tr>
+<tr><td>Precomputed feeds table</td><td>1.3×</td><td>superseded by the index</td></tr>
+<tr><td>In-memory adjacency index</td><td>adopted</td><td>~130 MB at 20k assets</td></tr>
+</table>
+<p class="small"><b>Cost we accepted:</b> a one-shot CLI lineage_upstream got slower (234 → 364 ms) because it now builds the index first.</p>
+<aside>Treat 2x as a hypothesis, not a target. Several plausible ideas did nothing, and one gave wrong answers. Benchmarks and hypothesis probes are in bench/ with raw JSON results, so anyone can rerun them.</aside>
+</section>

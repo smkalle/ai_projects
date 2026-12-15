@@ -1,67 +1,87 @@
-# Presentation: Building an agentic data platform
+# Presentation: Building an open ecommerce data platform
 
 **Slides:** https://claude.ai/artifact/EANSii8D5RPjvgZNQAqvvU (private to the owner until shared; exports to PowerPoint or PDF from the deck's Export menu)
 
 Source for the deck is in [`presentation/`](presentation/): `deck.json` (order and sections), `deck.css` (shared styles) and one HTML file per slide.
 
-About 20 minutes; 15 slides. The talk track below comes from each slide's speaker notes.
+About 30 minutes; 20 slides. Every number comes from the ecommerce demo ([ECOMMERCE_DEMO.md](ECOMMERCE_DEMO.md)) and the semantic-graph benchmarks ([bench/README.md](../bench/README.md)). The talk track below comes from each slide's speaker notes.
 
-## 1. Building an agentic data platform
+## 1. Building an open ecommerce data platform
 
-This deck introduces the agentic data platform tutorial: what we are building, why it is split into three planes, how agents use it, and how to stand it up with Terraform and Docker.
+This deck walks through the ecommerce demo in the agentic data platform tutorial. It is built on two open datasets, runs end to end in about 12 seconds once the data is downloaded, and every number on these slides comes from that run.
 
-## 2. Agents can run SQL. They can’t tell which table to trust.
+## 2. “What was net revenue last year?” has three wrong answers.
 
-The pitch in one line: execution is cheap, context is not. This platform keeps context (meaning, freshness, lineage) in a control plane that agents query before they touch the data plane.
+All three traps are real and come from the UCI Online Retail II file. An agent with only SQL access would add up the whole table and answer confidently. The platform's job is to make the right definition and its health visible first.
 
-## 3. Three planes, kept apart
+## 3. Two real sources, both openly licensed
 
-Read top to bottom. Agents never go straight to the data plane: they ask the control plane first. Prefect is the glue that makes every action repeatable and observable. Reports are first-class catalog assets, not loose files.
+Why these two: Online Retail II is the standard open transactional dataset, with real mess in it. Open Food Facts gives a product catalog with rich attributes for search. The ODbL is share-alike, so derived databases you publish must stay under the ODbL. The data itself is never committed to git.
 
-## 4. Each tool has one job
+## 4. Three planes, mapped to ecommerce
 
-Keep this slide short in the talk. The point is the separation: if you swap Prefect for Dagster, or DuckDB for another engine, the other planes don’t change.
+Same three planes as the base tutorial, now with concrete contents. The catalog is not hand-written: it is generated from the model definitions, so it cannot drift from what actually runs.
 
-## 5. Five flows connect the planes
+## 5. Four layers, eleven models, three reports
 
-Every flow either reads from or writes to the control plane. That is what keeps the catalog true: nothing reaches the data plane, or comes out of it, without leaving a trace in OpenMetadata.
+Dependencies are parsed from each model's SQL and sorted topologically, so table lineage is exact. Owners, domain, glossary terms, column descriptions and tests sit next to the SQL in one place: models.py. The catalog manifest, OpenMetadata requests and semantic graph are all generated from it.
 
-## 6. Reason first, then act
+## 6. Every problem has a named, tested fix
 
-This is the “choose your own adventure” pattern from the spec. Different questions take different paths through the same four steps, but step 2 is never skipped.
+These came from profiling the real file, not from a textbook. The last row is deliberate: we leave one real defect in so the audience can watch the trust gate react to it, and then fix it as an exercise.
 
-## 7. Owner + passing tests + glossary link = trusted.
+## 7. 31 tests run on every build
 
-OpenMetadata has no built-in “trusted” state, so the tutorial implements the spec’s governance rule as one small function. The same check gates report flows and agent tools, so humans and agents follow one rule.
+Tests are declared next to each model and map one to one to OpenMetadata test definitions: columnValuesToBeNotNull, columnValuesToBeUnique, columnValuesToBeInSet, tableRowCountToBeBetween and tableCustomSQLQuery.
 
-## 8. What held up, and what we changed
+## 8. Owner + glossary term + passing tests, all the way upstream.
 
-Checked against OpenMetadata 2.1 and DuckDB documentation in December 2026. Also: OpenMetadata has no “HTML report” entity, so reports are modelled as Dashboards under a custom service, pending confirmation.
+OpenMetadata has no built-in trusted state, so the platform implements the rule as one function. The upstream part matters: a clean-looking mart is not trusted if a staging table under it is failing.
 
-## 9. Two ways to stand it up
+## 9. One failing test blocks one report, not the platform
+
+This is the slide to demo live. Open the reports index: two reports render, one shows a blocked page that names stg.products. Then ask the graph why, on the next slide.
+
+## 10. Five tools an agent can call
+
+Assets, columns, glossary terms, owners, domains and tests become nodes; lineage, ownership and term links become edges. The same five tools work offline in a few milliseconds, so an agent can check trust before every query.
+
+## 11. Asked for 2×. The real bottleneck was the design.
+
+Be clear with the audience: the baseline is the first version of this code, written earlier in the same project, not someone else's product. All 24 graph tests pass on both versions, and a fingerprint of every answer is compared between them. That check caught a real bug: neighbour lists had no ORDER BY.
+
+## 12. What we measured and did not ship
+
+Treat 2x as a hypothesis, not a target. Several plausible ideas did nothing, and one gave wrong answers. Benchmarks and hypothesis probes are in bench/ with raw JSON results, so anyone can rerun them.
+
+## 13. Publish metadata, load trusted data, schedule it
+
+Every step is also a CLI command: fetch, build, graph, report, publish-openmetadata, load-astra, search. Publishing and loading both support a dry run that prints exactly what would be sent.
+
+## 14. One script, three modes
+
+The script creates a virtual environment, installs the demo extras and runs the five demo steps. For the live mode, stand up OpenMetadata and Astra first with docs/SETUP.md.
+
+## 15. Fix it, and watch the gate open
+
+Checked against the real data. The product performance report renders after the fix. The point for the audience: the fix is a change of meaning, a new line type, not deleting rows to make a test pass.
+
+## 16. Two ways to stand it up
 
 The two Terraform stacks are separate on purpose: path A never needs AWS credentials. Destroy the VM between sessions to keep path B cheap.
 
-## 10. Two modules, two stacks
-
-The cloud-init template embeds the same Prefect compose file used on the laptop, and downloads OpenMetadata’s official compose file at the pinned release, so the two paths can’t drift. The Astra stack has not been applied yet: the provider registry was unreachable from the build sandbox.
-
-## 11. Least privilege at every layer
+## 17. Least privilege at every layer
 
 Two things to call out to the audience: change the OpenMetadata admin password on first login, and move Terraform state to an encrypted S3 backend before sharing the environment.
 
-## 12. From zero to running in five commands
+## 18. What has run, and what has not
 
-Live demo option: run these ahead of time and show the health check output, then open OpenMetadata and Prefect side by side. The Astra database takes three to eight minutes to start the first time.
+Say this out loud. The last two need live servers that were not available while building the demo. The request bodies are checked against the OpenMetadata 2.1.1 schemas, but the first live run may still turn up differences.
 
-## 13. Five parts, thirteen chapters
+## 19. What we still need to decide
 
-Each chapter ends with a checkpoint the reader can run, for example: a failing quality test flips an asset to untrusted and the report flow refuses to run on it.
+The full list of open questions is in docs/CLARIFICATIONS.md. The infrastructure is built on the working defaults; chapters will wait for these answers.
 
-## 14. What we still need to decide
+## 20. Define it. Test it. Trust it. Then let agents use it.
 
-The full list of eleven questions is in docs/CLARIFICATIONS.md. The infrastructure is built on the working defaults; chapters will wait for these answers.
-
-## 15. Context first. Then action. Every time.
-
-Close by pointing people to the three documents in the repository folder tutorials/agentic-data-platform.
+Everything is in the repository folder tutorials/agentic-data-platform. Start with the sample mode, then switch to real data.

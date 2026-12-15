@@ -1,0 +1,13 @@
+<section id="exercise" class="dark" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Exercise</p>
+<h2>Fix it, and watch the gate open</h2>
+</div>
+<p class="lede">All 353 undescribed codes appear only on zero-price lines. They are stock adjustments, not sales.</p>
+<p class="code in" style="--i:1"><span class="c">-- stg.order_lines, just before ELSE 'product'</span><br><span class="k">WHEN</span> description <span class="k">IS NULL AND</span> unit_price = 0 <span class="k">THEN</span> 'adjustment'</p>
+<div class="cards c2">
+<div class="card in" style="--i:2"><p class="num">31 / 31</p><p class="small">tests pass after adp-ecommerce build</p></div>
+<div class="card in" style="--i:3"><p class="num">£18,981,261.50</p><p class="small">net revenue, unchanged to the penny</p></div>
+</div>
+<aside>Checked against the real data. The product performance report renders after the fix. The point for the audience: the fix is a change of meaning, a new line type, not deleting rows to make a test pass.</aside>
+</section>

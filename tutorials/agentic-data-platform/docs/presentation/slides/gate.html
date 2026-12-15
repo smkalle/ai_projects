@@ -1,0 +1,18 @@
+<section id="gate" class="dark roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">The gate, end to end</p>
+<h2>One failing test blocks one report, not the platform</h2>
+</div>
+<div class="flow">
+<div class="card in" style="--i:0"><p class="tag">TEST FAILS</p><h3>stg.products</h3><p class="small">353 products with no description.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:1"><p class="tag">UNTRUSTED</p><h3>mart.product_performance</h3><p class="small">Reads from stg.products.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:2"><p class="tag">BLOCKED</p><h3>Product report</h3><p class="small">Page lists the failing table, not numbers.</p></div>
+</div>
+<div class="cards c2">
+<div class="card in" style="--i:3"><p class="tag" style="color:#4FD1C0">STILL RENDERED</p><p class="small">Sales overview and Catalog overview read only trusted tables.</p></div>
+<div class="card in" style="--i:4"><p class="tag" style="color:#4FD1C0">STILL LOADED</p><p class="small">Astra gets the 781 catalog products, but not the untrusted stock items.</p></div>
+</div>
+<aside>This is the slide to demo live. Open the reports index: two reports render, one shows a blocked page that names stg.products. Then ask the graph why, on the next slide.</aside>
+</section>
