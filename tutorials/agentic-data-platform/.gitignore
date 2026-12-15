@@ -13,3 +13,6 @@ __pycache__/
 .venv/
 *.duckdb
 *.duckdb.wal
+*.egg-info/
+.pytest_cache/
+bench/results/*.tmp
