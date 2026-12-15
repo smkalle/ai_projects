@@ -37,9 +37,17 @@ def find_by_term(graph: SemanticGraph, term_fqn: str, include_related: bool = Tr
     return _cap(graph.assets_for_term(term_fqn, include_related))
 
 
+def find_by_concept(graph: SemanticGraph, concept: str, include_narrower: bool = True) -> dict:
+    """Which tables hold this ontology concept (e.g. eco:Order, eco:listPrice), or a narrower one?
+    Unlike find_by_term, this knows that sale lines are order lines and that list price is a price."""
+    if graph.node(concept) is None:
+        return {"error": f"unknown concept {concept}; concepts are named like eco:Order"}
+    return _cap(graph.assets_for_concept(concept, include_narrower))
+
+
 def is_trusted(graph: SemanticGraph, fqn: str) -> dict:
     """Should the agent use this asset? Applies the platform's trust rule, upstream included."""
     return graph.trust(fqn).to_dict()
 
 
-TOOLS = {f.__name__: f for f in (describe, impact, lineage_upstream, find_by_term, is_trusted)}
+TOOLS = {f.__name__: f for f in (describe, impact, lineage_upstream, find_by_term, find_by_concept, is_trusted)}

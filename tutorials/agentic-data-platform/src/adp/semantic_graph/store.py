@@ -236,6 +236,31 @@ class SemanticGraph:
         """
         return [{"fqn": a, "via_term": t} for a, t in self.con.execute(sql, [terms]).fetchall()]
 
+    def narrower(self, concept: str) -> list[str]:
+        """The concept and everything below it (subclasses, subproperties, narrower concepts)."""
+        rows = self.con.execute("""
+            WITH RECURSIVE down(fqn) AS (
+                SELECT ?::VARCHAR
+                UNION SELECT e.src FROM sg_edge e JOIN down d ON e.dst = d.fqn WHERE e.kind = 'broader'
+            ) SELECT fqn FROM down ORDER BY fqn""", [concept]).fetchall()
+        return [r[0] for r in rows]
+
+    def assets_for_concept(self, concept: str, include_narrower: bool = True) -> list[dict]:
+        """Tables whose rows are the concept, that are about it, or that have a column holding it
+        (a property) or pointing at it (a link). `via` says how; `column` names the column."""
+        concepts = self.narrower(concept) if include_narrower else [concept]
+        sql = """
+            SELECT DISTINCT coalesce(t.src, e.src) AS asset, e.kind AS via, e.dst AS concept,
+                   CASE WHEN t.src IS NULL THEN NULL ELSE n.name END AS col
+            FROM sg_edge e
+            JOIN sg_node n ON n.fqn = e.src
+            LEFT JOIN sg_edge t ON t.dst = e.src AND t.kind = 'has_column'
+            WHERE e.kind IN ('represents', 'about', 'maps_to', 'refers_to') AND e.dst IN (SELECT unnest(?))
+            ORDER BY asset, via, concept, col
+        """
+        return [{"fqn": a, "via": v, "concept": c, "column": col}
+                for a, v, c, col in self.con.execute(sql, [concepts]).fetchall()]
+
     # ------------------------------------------------------------------ trust
     def local_checks(self, fqn: str) -> list[str]:
         """The asset's own governance checks. Returns the failures; empty means it passes."""

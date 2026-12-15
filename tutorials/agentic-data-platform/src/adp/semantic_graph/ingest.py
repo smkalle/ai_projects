@@ -111,6 +111,8 @@ def catalog_to_rows(catalog: dict) -> GraphRows:
             # Column tests count for the table: the trust rule is evaluated per table.
             rows.edge(m["fqn"], fqn, EdgeKind.TESTED_BY)
 
+    _ontology(rows, catalog.get("ontology"), catalog.get("tables", []))
+
     for edge in catalog.get("lineage", []):
         src = id_to_fqn.get(edge["fromEntity"])
         dst = id_to_fqn.get(edge["toEntity"])
@@ -123,3 +125,33 @@ def catalog_to_rows(catalog: dict) -> GraphRows:
                 rows.edge(from_col, cl["toColumn"], EdgeKind.FEEDS)
 
     return rows
+
+
+def _ontology(rows: GraphRows, onto: dict | None, tables: list[dict]) -> None:
+    """Concept nodes (named by CURIE, e.g. eco:Order) and the edges binding the catalog to them."""
+    if not onto:
+        return
+    name = {c["iri"]: c["name"] for c in onto.get("concepts", [])}
+    for c in onto.get("concepts", []):
+        rows.node(c["name"], NodeKind.CONCEPT, c["label"], c.get("description"))
+        for parent in c.get("parents") or []:
+            if parent in name:
+                rows.edge(c["name"], name[parent], EdgeKind.BROADER)
+        if c.get("term"):
+            rows.edge(c["term"], c["name"], EdgeKind.DENOTES)
+    known = {t["fullyQualifiedName"] for t in tables}
+    for b in onto.get("bindings", []):
+        table = b["table"]
+        if table not in known:
+            continue
+        for cls in [b["class"], *(t["class"] for t in b.get("types", []))]:
+            rows.edge(table, name[cls], EdgeKind.REPRESENTS)
+        for col, prop in b.get("columns", {}).items():
+            rows.edge(f"{table}.{col}", name[prop], EdgeKind.MAPS_TO)
+        for col, link in b.get("links", {}).items():
+            rows.edge(f"{table}.{col}", name[link["property"]], EdgeKind.MAPS_TO)
+            rows.edge(f"{table}.{col}", name[link["target"]], EdgeKind.REFERS_TO)
+    for a in onto.get("about", []):
+        if a["table"] in known:
+            for c in a["concepts"]:
+                rows.edge(a["table"], name[c], EdgeKind.ABOUT)

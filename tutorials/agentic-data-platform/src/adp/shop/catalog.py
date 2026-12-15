@@ -17,6 +17,8 @@ from pathlib import Path
 
 import duckdb
 
+from ..ontology import load as load_ontology
+from ..ontology.export import instance_iri
 from .trust import CATALOG_FQN, CATALOG_MODEL
 
 _SMALL = {"a", "an", "and", "of", "the", "in", "on", "for", "with", "to", "or", "by"}
@@ -138,6 +140,42 @@ class Catalog:
                 # Where this product's data comes from, so an agent can check it in the catalog.
                 "data_source": CATALOG_FQN, "data_trusted": trusted, "owner": "commerce-team",
                 "units_sold_180d": p.units_sold_180d,
+                # What it is in the platform's ontology (docs/ONTOLOGY.md): the offer, and the
+                # product it is for, as the IRIs the knowledge graph uses
+                "ontology_class": load_ontology().iri("eco:Offer"),
+                "ontology_iri": self.iri(p),
+                "product_iri": self.product_iri(p),
+            },
+        }
+
+    @staticmethod
+    def iri(p: Product) -> str:
+        return instance_iri(load_ontology(), "eco:Offer", (p.sku,))
+
+    @staticmethod
+    def product_iri(p: Product) -> str:
+        return instance_iri(load_ontology(), "eco:SalesProduct", (p.sku,))
+
+    def to_jsonld(self, p: Product, available: bool = True) -> dict:
+        """schema.org markup for the product page, from the ontology's alignments: eco:SalesProduct
+        is a schema:Product, eco:Offer a schema:Offer, eco:listPrice (pence) is schema:price (pounds)."""
+        onto = load_ontology()
+        return {
+            "@context": "https://schema.org",
+            "@type": onto.schema_type("eco:SalesProduct"),
+            "@id": self.product_iri(p),
+            "additionalType": onto.iri("eco:SalesProduct"),
+            "name": p.title,
+            "sku": p.sku,
+            "url": f"{self.base_url}/products/{p.sku}",
+            "offers": {
+                "@type": onto.schema_type("eco:Offer"),
+                "@id": self.iri(p),
+                "additionalType": onto.iri("eco:Offer"),
+                "price": f"{p.price / 100:.2f}",
+                "priceCurrency": p.currency,
+                "availability": "https://schema.org/" + ("InStock" if available else "OutOfStock"),
+                "url": f"{self.base_url}/products/{p.sku}",
             },
         }
 

@@ -11,34 +11,16 @@ is not declared: it is read from the SQL (`Model.depends_on`), so it cannot drif
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+
+from adp.ontology import Binding, Link, load
+from adp.ontology.compile import checks
 
 # ------------------------------------------------------------------ glossary, teams, domains
 GLOSSARY = "Ecommerce"
-TERMS: dict[str, tuple[str, list[str]]] = {
-    # name: (description, related terms)
-    "Order": ("A customer's purchase: one invoice, one or more order lines.", ["Order Line", "Customer"]),
-    "Order Line": ("One product (or service charge) on an order, with quantity and unit price.", ["Order"]),
-    "Cancellation": ("An invoice whose number starts with C. Reverses earlier lines; quantities are negative.",
-                     ["Net Revenue"]),
-    "Gross Revenue": ("Sum of quantity × unit price over product lines of orders that were not cancelled.",
-                      ["Net Revenue"]),
-    "Net Revenue": ("Gross revenue minus cancellations. Excludes postage, fees, discounts and adjustments.",
-                    ["Gross Revenue", "Cancellation"]),
-    "Customer": ("A registered buyer with a customer ID. Guest orders have no customer.", ["RFM Segment"]),
-    "Market": ("The country an order ships to.", []),
-    "Product": ("A sellable item identified by a stock code (sales) or a barcode (catalog).",
-                ["Product Category"]),
-    "Product Category": ("The catalog category a product is listed under.", ["Product"]),
-    "RFM Segment": ("Customer segment from recency, frequency and monetary value quintiles.", ["Customer"]),
-    "Nutri-Score": ("Front-of-pack nutrition grade, A (best) to E, from Open Food Facts.", ["Product"]),
-    "NOVA Group": ("Food processing level, 1 (unprocessed) to 4 (ultra-processed).", ["Product"]),
-    "Shop Catalog": ("The products the shop offers to AI agents over UCP, each with one list price.",
-                     ["Product", "List Price"]),
-    "List Price": ("The price the shop charges: the most common unit price on the product's sales in "
-                   "the last 180 days of data, in pence.", ["Shop Catalog"]),
-    "Agent Order": ("An order an AI agent placed through the shop's UCP checkout.", ["Order", "Shop Catalog"]),
-}
+# The glossary is the ontology's: every skos:Concept in eco:Glossary (src/adp/ontology/ecommerce.ttl),
+# with its definition and related terms. name -> (description, related terms)
+TERMS: dict[str, tuple[str, list[str]]] = {t.label: (t.definition, list(t.related)) for t in load().glossary()}
 
 TEAMS = {
     "data-platform": "Owns ingestion and the raw layer.",
@@ -128,6 +110,10 @@ class Model:
     column_lineage: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """column -> upstream columns as 'schema.table.column'"""
     source: str | None = None  # raw models: which open dataset
+    binding: Binding | None = None
+    """what one row is in the ontology, and which columns hold which properties (docs/ONTOLOGY.md)"""
+    about: tuple[str, ...] = ()
+    """for aggregates: the classes, properties and metrics the table is about"""
 
     @property
     def schema(self) -> str:
@@ -198,7 +184,7 @@ MODELS: tuple[Model, ...] = (
         "SELECT * FROM read_parquet('{raw_dir}/shop_order_lines.parquet')",
         "Order lines placed by AI agents through the shop's UCP checkout, exported from the shop's "
         "operational store (shop.db). Empty until an agent buys something.",
-        "commerce-team", "Commerce", ("Agent Order",), source="ucp_shop",
+        "commerce-team", "Commerce", ("Agent Order", "Order Line"), source="ucp_shop",
         columns=_cols(
             order_id=("Order ID the shop returned to the agent.", ("Agent Order",)),
             checkout_id="UCP checkout session the order came from.",
@@ -216,6 +202,13 @@ MODELS: tuple[Model, ...] = (
             order_total_minor="Order total, in pence.",
         ),
         tests=(not_null("order_id"), not_null("sku"), unique("order_id", "line_item_id")),
+        binding=Binding(
+            "eco:AgentOrderLine", ("order_id", "line_item_id"),
+            props={"quantity": "eco:quantity", "unit_price_minor": "eco:unitPriceMinor",
+                   "ordered_at": "eco:orderedAt", "title": "eco:name"},
+            links={"order_id": Link("eco:partOfOrder", "eco:AgentOrder"),
+                   "sku": Link("eco:ofProduct", "eco:SalesProduct")},
+        ),
     ),
     # ---------------------------------------------------------------- staging
     Model(
@@ -279,6 +272,19 @@ MODELS: tuple[Model, ...] = (
             "customer_id": ("raw.online_retail_lines.customer_id",),
             "country": ("raw.online_retail_lines.country",),
         },
+        binding=Binding(
+            "eco:OrderLine", ("invoice", "invoice_ts", "stock_code", "description", "unit_price",
+                              "customer_id", "country"),
+            # first match wins; see docs/ONTOLOGY.md for the stock write-offs
+            types=(("line_type = 'product' AND is_cancellation", "eco:CancellationLine"),
+                   ("line_type = 'product' AND quantity < 0 AND unit_price = 0", "eco:StockWriteOff"),
+                   ("line_type = 'product'", "eco:SaleLine")),
+            props={"quantity": "eco:quantity", "unit_price": "eco:unitPrice", "line_amount": "eco:lineAmount",
+                   "invoice_ts": "eco:orderedAt", "description": "eco:name"},
+            links={"invoice": Link("eco:partOfOrder", "eco:Order"),
+                   "stock_code": Link("eco:ofProduct", "eco:SalesProduct", when="line_type = 'product'"),
+                   "country": Link("eco:shipsTo", "eco:Market")},
+        ),
     ),
     Model(
         "stg.products",
@@ -313,6 +319,9 @@ MODELS: tuple[Model, ...] = (
         ),
         tests=(unique("stock_code"), not_null("description")),
         column_lineage={"description": ("stg.order_lines.description",)},
+        binding=Binding("eco:SalesProduct", ("stock_code",),
+                        props={"stock_code": "eco:stockCode", "description": "eco:name",
+                               "typical_price": "eco:typicalPrice"}),
     ),
     Model(
         "stg.customers",
@@ -339,6 +348,8 @@ MODELS: tuple[Model, ...] = (
             first_order_ts="First order.", last_order_ts="Latest order.",
         ),
         tests=(unique("customer_id"), not_null("country")),
+        binding=Binding("eco:Customer", ("customer_id",), props={"customer_id": "eco:customerId"},
+                        links={"country": Link("eco:basedIn", "eco:Market")}),
     ),
     Model(
         "stg.catalog_products",
@@ -380,6 +391,13 @@ MODELS: tuple[Model, ...] = (
                accepted("nova_group", "1", "2", "3", "4")),
         column_lineage={"name": ("raw.off_products.product_name",),
                         "nutri_score": ("raw.off_products.nutriscore_grade",)},
+        binding=Binding(
+            "eco:FoodProduct", ("product_code",),
+            props={"product_code": "eco:gtin", "name": "eco:name", "brand": "eco:brand",
+                   "nutri_score": "eco:nutriScore", "nova_group": "eco:novaGroup", "is_organic": "eco:isOrganic",
+                   "image_url": "eco:image", "ingredients": "eco:ingredients", "quantity": "eco:netContent"},
+            links={"category": Link("eco:inCategory", "eco:ProductCategory")},
+        ),
     ),
     # ---------------------------------------------------------------- core
     Model(
@@ -416,6 +434,44 @@ MODELS: tuple[Model, ...] = (
                    "Every line on an invoice has the same customer and country."),
         ),
         column_lineage={"product_amount": ("stg.order_lines.line_amount",)},
+        binding=Binding(
+            "eco:Order", ("order_id",), types=(("is_cancellation", "eco:Cancellation"),),
+            props={"order_id": "eco:orderId", "order_ts": "eco:orderedAt", "total_amount": "eco:totalAmount"},
+            links={"customer_id": Link("eco:placedBy", "eco:Customer"),
+                   "country": Link("eco:shipsTo", "eco:Market")},
+        ),
+    ),
+    Model(
+        "core.agent_orders",
+        """
+        SELECT order_id,
+               min(ordered_at) AS ordered_at,
+               min(agent_profile) AS agent_profile,
+               min(ship_country) AS ship_country,
+               CAST(count(*) AS INTEGER) AS lines,
+               CAST(sum(quantity) AS INTEGER) AS units,
+               CAST(min(order_total_minor) AS INTEGER) AS order_total_minor,
+               min(currency) AS currency
+        FROM raw.shop_order_lines
+        GROUP BY order_id
+        """,
+        "One row per order an AI agent placed through the shop: when, which agent platform, and the "
+        "total. Agent order lines point at these rows, so an agent order is an entity in its own right "
+        "(the ontology's SHACL check found it was only ever referenced).",
+        "commerce-team", "Commerce", ("Agent Order",),
+        columns=_cols(
+            order_id=("Order ID the shop returned to the agent.", ("Agent Order",)),
+            ordered_at="When the checkout completed (UTC).",
+            agent_profile="Profile URL of the agent platform that placed the order (UCP-Agent).",
+            ship_country="ISO 3166-1 alpha-2 code of the shipping destination.",
+            lines="Line items on the order.", units="Units ordered.",
+            order_total_minor="Order total including shipping, in pence.",
+            currency="ISO 4217 currency code.",
+        ),
+        binding=Binding("eco:AgentOrder", ("order_id",),
+                        props={"order_id": "eco:orderId", "ordered_at": "eco:orderedAt"},
+                        links={"agent_profile": Link("eco:placedByAgent", "eco:ShoppingAgent")}),
+        column_lineage={"order_total_minor": ("raw.shop_order_lines.order_total_minor",)},
     ),
     # ---------------------------------------------------------------- marts
     Model(
@@ -449,6 +505,7 @@ MODELS: tuple[Model, ...] = (
                       "Cancellations can only reduce revenue.")),
         column_lineage={"net_revenue": ("stg.order_lines.line_amount",),
                         "gross_revenue": ("stg.order_lines.line_amount",)},
+        about=("eco:NetRevenue", "eco:GrossRevenue", "eco:Market"),
     ),
     Model(
         "mart.product_performance",
@@ -482,6 +539,7 @@ MODELS: tuple[Model, ...] = (
         tests=(unique("stock_code"), not_null("description")),
         column_lineage={"description": ("stg.products.description",),
                         "net_revenue": ("stg.order_lines.line_amount",)},
+        about=("eco:SalesProduct", "eco:NetRevenue"),
     ),
     Model(
         "mart.customer_rfm",
@@ -526,6 +584,9 @@ MODELS: tuple[Model, ...] = (
         ),
         tests=(unique("customer_id"),
                accepted("segment", "Champions", "Loyal", "New or promising", "At risk", "Hibernating")),
+        binding=Binding("eco:Customer", ("customer_id",),
+                        props={"customer_id": "eco:customerId", "segment": "eco:rfmSegment"},
+                        links={"country": Link("eco:basedIn", "eco:Market")}),
     ),
     Model(
         "mart.catalog_category_summary",
@@ -550,6 +611,7 @@ MODELS: tuple[Model, ...] = (
             avg_nova_group=("Average NOVA group.", ("NOVA Group",)), share_organic="Share labelled organic.",
         ),
         tests=(unique("category"), row_count(1)),
+        about=("eco:ProductCategory", "eco:nutriScore", "eco:novaGroup"),
     ),
     # ---------------------------------------------------------------- commerce (the UCP shop)
     Model(
@@ -558,7 +620,7 @@ MODELS: tuple[Model, ...] = (
         WITH recent AS (
             -- what actually sold in the last 180 days of data: product lines, not cancelled, priced in
             -- whole pence (the real data sells "PADS TO MATCH ALL CUSHIONS" at £0.001, which the
-            -- list_price_positive test caught: the shop cannot charge a fraction of a penny)
+            -- positive-price check caught, now OfferShape: the shop cannot charge a fraction of a penny)
             SELECT stock_code, description, unit_price, quantity, invoice
             FROM stg.order_lines
             WHERE line_type = 'product' AND NOT is_cancellation AND quantity > 0 AND unit_price >= 0.01
@@ -587,7 +649,7 @@ MODELS: tuple[Model, ...] = (
         "What the shop sells to AI agents: every product sold in the last 180 days of data, named by "
         "its most common description and priced at its most common unit price. Built from "
         "stg.order_lines, not stg.products, so it does not inherit that table's failing test.",
-        "commerce-team", "Commerce", ("Shop Catalog",),
+        "commerce-team", "Commerce", ("Shop Catalog", "Offer"),
         columns=_cols(
             sku=("Product SKU (stock code); the UCP product and variant ID.", ("Product",)),
             title="Product title shown to agents.",
@@ -599,13 +661,17 @@ MODELS: tuple[Model, ...] = (
         ),
         tests=(
             row_count(1), unique("sku"), not_null("title"), accepted("currency", "GBP"),
-            custom("list_price_positive", "SELECT * FROM {table} WHERE list_price_minor <= 0",
-                   "Every product the shop sells has a positive price."),
+            # listPrice > 0 is the ontology's (OfferShape): see onto_list_price_minor_above
         ),
         column_lineage={
             "title": ("stg.order_lines.description",),
             "list_price_minor": ("stg.order_lines.unit_price",),
         },
+        binding=Binding(
+            "eco:Offer", ("sku",),
+            props={"title": "eco:name", "list_price_minor": "eco:listPrice", "currency": "eco:priceCurrency"},
+            links={"sku": Link("eco:itemOffered", "eco:SalesProduct")},
+        ),
     ),
     Model(
         "mart.agent_sales",
@@ -628,6 +694,7 @@ MODELS: tuple[Model, ...] = (
         ),
         tests=(unique("order_date", "agent_profile"),),
         column_lineage={"item_revenue_gbp": ("raw.shop_order_lines.line_total_minor",)},
+        about=("eco:AgentOrder",),
     ),
 )
 
@@ -644,6 +711,20 @@ REPORTS: tuple[Report, ...] = (
            "catalog-team", "Catalog", ("mart.catalog_category_summary",), ("Product Category",)),
 )
 
+
+
+def _with_ontology_tests(m: Model) -> Model:
+    """Add the tests the ontology implies (src/adp/ontology/compile.py) that the model lacks."""
+    if m.binding is None:
+        return m
+    found, _ = checks(m.binding, load(), m.tests)
+    extra = tuple(Test(c.test, c.kind, c.columns, c.values, sql=c.sql, description=c.description)
+                  for c in found if c.generated)
+    return replace(m, tests=m.tests + extra)
+
+
+HAND_WRITTEN = MODELS
+MODELS = tuple(_with_ontology_tests(m) for m in MODELS)
 BY_NAME = {m.name: m for m in MODELS}
 
 

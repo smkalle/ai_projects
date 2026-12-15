@@ -1,0 +1,13 @@
+# Registered customers per market, with how many are Champions (mart.customer_rfm and stg.customers
+# describe the same customer resources, so their properties meet on one node).
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?market (COUNT(DISTINCT ?c) AS ?customers) (COUNT(DISTINCT ?champion) AS ?champions)
+WHERE {
+  ?c a eco:Customer ; eco:basedIn ?m .
+  ?m rdfs:label ?market .
+  OPTIONAL { ?c eco:rfmSegment "Champions" . BIND(?c AS ?champion) }
+}
+GROUP BY ?market
+ORDER BY DESC(?customers)
+LIMIT 10

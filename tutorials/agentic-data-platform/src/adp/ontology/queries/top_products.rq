@@ -1,0 +1,11 @@
+# Best sellers by units, from sale lines (cancellations and stock write-offs are other classes),
+# named from stg.products: the join is the shared product IRI, not a SQL key.
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+SELECT ?product ?name (SUM(?qty) AS ?units)
+WHERE {
+  ?line a eco:SaleLine ; eco:ofProduct ?product ; eco:quantity ?qty .
+  OPTIONAL { ?product eco:stockCode ?code ; eco:name ?name }
+}
+GROUP BY ?product ?name
+ORDER BY DESC(?units)
+LIMIT 10

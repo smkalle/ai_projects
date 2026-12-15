@@ -42,13 +42,16 @@ fetch ─► raw ─► stg ─► core ─► mart ─► reports (HTML, trust-
 | --- | --- | --- |
 | raw | `online_retail_lines`, `off_products` (as published); `shop_order_lines` (agent orders from the [shop](MERCHANT_SHOP.md)) | data-platform, commerce-team |
 | stg | `order_lines`, `products`, `customers`, `catalog_products` | sales-analytics, catalog-team |
-| core | `orders` | sales-analytics |
+| core | `orders`; `agent_orders` | sales-analytics, commerce-team |
 | mart | `monthly_revenue`, `product_performance`, `customer_rfm`, `catalog_category_summary`; `shop_catalog`, `agent_sales` | sales-analytics, catalog-team, commerce-team |
 | reports | `sales_overview`, `product_performance`, `catalog_overview` | sales-analytics, catalog-team |
 
 Every model in `src/adp/ecommerce/models.py` declares its description, owner, domain,
-glossary terms (15 in the `Ecommerce` glossary), column docs, tests, and column lineage for the
+glossary terms (19 in the `Ecommerce` glossary), column docs, tests, and column lineage for the
 columns that matter. Table lineage is read from the SQL, so it cannot drift from what runs.
+
+The glossary comes from the [ontology](ONTOLOGY.md), and so do 28 of the 67 tests: each model
+says what its rows are (`binding`), and the ontology's SHACL shapes become SQL tests on it.
 
 ## 3. What the real data taught us
 
@@ -64,7 +67,7 @@ Profiling the real file turned up these problems. Each is handled in a named, te
 | **353 stock codes never have a description** | **not fixed: the `description_not_null` test fails on purpose** (see §4) |
 | 15 Open Food Facts products with no name; 186 category tags not in taxonomy form (`en:Botanas`) | named products only; malformed tags dropped and counted |
 
-Result on the real data: **38 of 40 tests pass**, net revenue £19.0M over two years
+Result on the real data: **65 of 67 tests pass**, net revenue £19.0M over two years
 (UK £16.2M), 45,336 orders, 5,881 customers in RFM segments.
 
 ## 4. The trust gate, end to end
@@ -93,14 +96,16 @@ adp-graph ask --db data/ecommerce/graph.duckdb find_by_term Ecommerce.net-revenu
 look like stock adjustments, not sales. In `stg.order_lines`, add
 `WHEN description IS NULL AND unit_price = 0 THEN 'adjustment'` just before `ELSE 'product'`,
 then run `adp-ecommerce build` and `adp-ecommerce report`. Checked against the real data:
-**40 of 40 tests pass**, and net revenue stays exactly £18,981,261.50, so the report renders.
+**67 of 67 tests pass**, and net revenue stays exactly £18,981,261.50, so the report renders.
+(The [ontology](ONTOLOGY.md#what-writing-the-binding-found) explains where most of these lines
+come from: stock write-offs.)
 
 ## 5. Each step on its own
 
 ```bash
 pip install -e '.[demo]'                      # duckdb, pyarrow, httpx, python-calamine, astrapy
 adp-ecommerce fetch                           # or --source online-retail | openfoodfacts | sample
-adp-ecommerce build                           # models + 40 tests → data/ecommerce/warehouse.duckdb
+adp-ecommerce build                           # models + 67 tests → data/ecommerce/warehouse.duckdb
 adp-ecommerce report                          # graph + gated reports (--allow-untrusted to override)
 adp-ecommerce publish-openmetadata --dry-run  # writes openmetadata-requests.json
 adp-ecommerce load-astra --dry-run            # writes astra-products.jsonl
@@ -157,7 +162,7 @@ products, and the run summary lists them.
 | Check | Status |
 | --- | --- |
 | Download, checksum and parse of Online Retail II; Open Food Facts search with retries | Run against the real services |
-| Warehouse build, 40 tests, reports, semantic graph on the real data | Run (12 s after the first download) |
+| Warehouse build, 67 tests, reports, semantic graph on the real data | Run (12 s after the first download) |
 | Offline test suite (`pytest -q`: sample data, manifest consistency, trust gate, dry runs) | Passing |
 | Prefect flow (Prefect 3.9.8, temporary local server) | Run with `--source sample` |
 | OpenMetadata publish | Request bodies checked against the 2.1.1 schemas; **not sent to a live server** |

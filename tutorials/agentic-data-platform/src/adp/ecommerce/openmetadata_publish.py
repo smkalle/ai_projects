@@ -90,6 +90,11 @@ class Publisher:
             for t in terms:
                 body = {"glossary": t["glossary"], "name": t["name"], "displayName": t["displayName"],
                         "description": t["description"]}
+                # the ontology concept the term names, and its schema.org alignments (OM 2.x)
+                if t.get("iri"):
+                    body["iri"] = t["iri"]
+                if t.get("conceptMappings"):
+                    body["conceptMappings"] = t["conceptMappings"]
                 if with_related:
                     if not t["relatedTerms"]:
                         continue

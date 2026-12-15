@@ -1,0 +1,419 @@
+# The open ecommerce ontology: what the platform's data means.
+#
+# One file, three jobs:
+#   * OWL: the classes and properties that warehouse rows and columns are bound to
+#     (src/adp/ecommerce/models.py, `Binding`), with their hierarchy, domains and ranges.
+#   * SKOS: the business glossary. Every resource with a skos:prefLabel in eco:Glossary is a
+#     glossary term (OWL 2 punning: a class or property can also be a concept), so the glossary
+#     published to OpenMetadata is generated from this file, not written separately.
+#   * Alignment: skos:*Match links to schema.org, published to OpenMetadata as the terms'
+#     conceptMappings, and used by the shop for its JSON-LD.
+#
+# Data constraints live next to it in shapes.ttl (SHACL); the platform compiles them to SQL tests.
+# The two open datasets meet here: a sales line's product (UCI Online Retail II, stock codes) and a
+# packaged food (Open Food Facts, barcodes) are both eco:Product, so a question about products
+# spans both, although the datasets share no identifiers.
+
+@prefix eco:    <https://ontology.adp.example/ecommerce#> .
+@prefix schema: <https://schema.org/> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://ontology.adp.example/ecommerce> a owl:Ontology ;
+    rdfs:label "Open ecommerce ontology" ;
+    dcterms:description "Business meaning of the agentic data platform's open ecommerce demo." ;
+    owl:versionInfo "0.1.0" .
+
+eco:Glossary a skos:ConceptScheme ;
+    skos:prefLabel "Ecommerce" ;
+    skos:definition "Business terms for the open ecommerce demo." .
+
+eco:unit a owl:AnnotationProperty ;
+    rdfs:label "unit" ;
+    rdfs:comment "The unit a numeric property is expressed in." .
+
+# =============================================================================== products
+
+eco:Product a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Product" ;
+    skos:definition "A sellable item identified by a stock code (sales) or a barcode (catalog)." ;
+    skos:related eco:ProductCategory ;
+    rdfs:subClassOf schema:Product ;
+    skos:exactMatch schema:Product .
+
+eco:SalesProduct a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Sales Product" ;
+    skos:definition "A product as it appears in sales: identified by its stock code, named by the description it is most often sold under (UCI Online Retail II)." ;
+    skos:related eco:OrderLine ;
+    rdfs:subClassOf eco:Product ;
+    owl:hasKey ( eco:stockCode ) ;
+    skos:broadMatch schema:Product .
+
+eco:FoodProduct a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Food Product" ;
+    skos:definition "A packaged food in the open catalog, identified by its barcode (Open Food Facts)." ;
+    skos:related eco:nutriScore, eco:novaGroup ;
+    rdfs:subClassOf eco:Product ;
+    owl:hasKey ( eco:gtin ) ;
+    skos:broadMatch schema:Product .
+
+eco:ProductCategory a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Product Category" ;
+    skos:definition "The catalog category a product is listed under." ;
+    skos:related eco:Product ;
+    rdfs:subClassOf skos:Concept ;
+    skos:closeMatch schema:CategoryCode .
+
+# =============================================================================== orders
+
+eco:Order a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Order" ;
+    skos:definition "A customer's purchase: one invoice, one or more order lines." ;
+    skos:related eco:OrderLine, eco:Customer ;
+    rdfs:subClassOf schema:Order ;
+    owl:hasKey ( eco:orderId ) ;
+    skos:exactMatch schema:Order .
+
+eco:Cancellation a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Cancellation" ;
+    skos:definition "An invoice whose number starts with C. Reverses earlier lines; quantities are negative." ;
+    skos:related eco:NetRevenue ;
+    rdfs:subClassOf eco:Order ;
+    skos:broadMatch schema:Order .
+
+eco:AgentOrder a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Agent Order" ;
+    skos:definition "An order an AI agent placed through the shop's UCP checkout." ;
+    skos:related eco:Order, eco:ShopCatalog ;
+    rdfs:subClassOf eco:Order ;
+    skos:broadMatch schema:Order .
+
+eco:OrderLine a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Order Line" ;
+    skos:definition "One product (or service charge) on an order, with quantity and unit price." ;
+    skos:related eco:Order ;
+    rdfs:subClassOf schema:OrderItem ;
+    skos:closeMatch schema:OrderItem .
+
+# What kind of line it is. The data has one `line_type` column; the ontology says what the kinds
+# mean, and the shapes say what each must satisfy.
+eco:SaleLine a owl:Class ;
+    rdfs:label "Sale line" ;
+    rdfs:comment "A product line on an order that was not cancelled: units sold." ;
+    rdfs:subClassOf eco:OrderLine .
+
+eco:CancellationLine a owl:Class ;
+    rdfs:label "Cancellation line" ;
+    rdfs:comment "A product line on a cancellation: units returned or never shipped." ;
+    rdfs:subClassOf eco:OrderLine .
+
+eco:StockWriteOff a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Stock Write-off" ;
+    skos:definition "Units removed from stock without a sale or a cancellation (damaged, lost, sold elsewhere): a negative quantity at a price of zero, with no customer. Earns nothing." ;
+    skos:related eco:OrderLine ;
+    rdfs:subClassOf eco:OrderLine .
+
+eco:ChargeLine a owl:Class ;
+    rdfs:label "Charge line" ;
+    rdfs:comment "A line that is not a product: postage, fees, discounts, manual adjustments, vouchers, samples, tests." ;
+    rdfs:subClassOf eco:OrderLine .
+
+eco:AgentOrderLine a owl:Class ;
+    rdfs:label "Agent order line" ;
+    rdfs:comment "One product on an order an AI agent placed in the shop." ;
+    rdfs:subClassOf eco:OrderLine .
+
+# =============================================================================== parties and places
+
+eco:Customer a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Customer" ;
+    skos:definition "A registered buyer with a customer ID. Guest orders have no customer." ;
+    skos:related eco:rfmSegment ;
+    owl:hasKey ( eco:customerId ) .
+
+eco:Market a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Market" ;
+    skos:definition "The country an order ships to." ;
+    skos:closeMatch schema:Country .
+
+eco:ShoppingAgent a owl:Class ;
+    rdfs:label "Shopping agent" ;
+    rdfs:comment "Software that buys on someone's behalf, identified by its UCP platform profile URL." ;
+    rdfs:subClassOf prov:SoftwareAgent .
+
+# =============================================================================== the shop
+
+eco:Offer a owl:Class, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Offer" ;
+    skos:definition "A product the shop offers to AI agents, at one list price." ;
+    skos:related eco:ShopCatalog, eco:listPrice ;
+    rdfs:subClassOf schema:Offer ;
+    owl:hasKey ( eco:itemOffered ) ;
+    skos:exactMatch schema:Offer .
+
+eco:ShopCatalog a skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Shop Catalog" ;
+    skos:definition "The products the shop offers to AI agents over UCP, each with one list price." ;
+    skos:related eco:Product, eco:listPrice ;
+    skos:closeMatch schema:OfferCatalog .
+
+# =============================================================================== metrics
+
+eco:Metric a owl:Class ;
+    rdfs:label "Metric" ;
+    rdfs:comment "A measure defined by the business; its definition says how it is computed." ;
+    rdfs:subClassOf skos:Concept .
+
+eco:GrossRevenue a eco:Metric, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Gross Revenue" ;
+    skos:definition "Sum of quantity × unit price over product lines of orders that were not cancelled." ;
+    skos:related eco:NetRevenue ;
+    eco:unit "GBP" .
+
+eco:NetRevenue a eco:Metric, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Net Revenue" ;
+    skos:definition "Gross revenue minus cancellations. Excludes postage, fees, discounts and adjustments." ;
+    skos:related eco:GrossRevenue, eco:Cancellation ;
+    eco:unit "GBP" .
+
+# =============================================================================== identifiers
+
+eco:identifier a owl:DatatypeProperty ;
+    rdfs:label "identifier" ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:identifier .
+
+eco:stockCode a owl:DatatypeProperty ;
+    rdfs:label "stock code" ;
+    rdfs:domain eco:SalesProduct ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf eco:identifier, schema:sku .
+
+eco:gtin a owl:DatatypeProperty ;
+    rdfs:label "GTIN (barcode)" ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf eco:identifier, schema:gtin .
+
+eco:orderId a owl:DatatypeProperty ;
+    rdfs:label "order number" ;
+    rdfs:domain eco:Order ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf eco:identifier, schema:orderNumber .
+
+eco:customerId a owl:DatatypeProperty ;
+    rdfs:label "customer ID" ;
+    rdfs:domain eco:Customer ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf eco:identifier .
+
+# =============================================================================== descriptive
+
+eco:name a owl:DatatypeProperty ;
+    rdfs:label "name" ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:name .
+
+eco:brand a owl:DatatypeProperty ;
+    rdfs:label "brand" ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:string ;
+    skos:closeMatch schema:brand .
+
+eco:netContent a owl:DatatypeProperty ;
+    rdfs:label "net content" ;
+    rdfs:comment "Package size as printed, for example 250 g." ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:string .
+
+eco:ingredients a owl:DatatypeProperty ;
+    rdfs:label "ingredients" ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:string .
+
+eco:image a owl:DatatypeProperty ;
+    rdfs:label "image" ;
+    rdfs:range xsd:anyURI ;
+    skos:closeMatch schema:image .
+
+eco:isOrganic a owl:DatatypeProperty ;
+    rdfs:label "is organic" ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:boolean .
+
+eco:nutriScore a owl:DatatypeProperty, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "Nutri-Score" ;
+    skos:definition "Front-of-pack nutrition grade, A (best) to E, from Open Food Facts." ;
+    skos:related eco:Product ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:string .
+
+eco:novaGroup a owl:DatatypeProperty, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "NOVA Group" ;
+    skos:definition "Food processing level, 1 (unprocessed) to 4 (ultra-processed)." ;
+    skos:related eco:Product ;
+    rdfs:domain eco:FoodProduct ;
+    rdfs:range xsd:integer .
+
+eco:rfmSegment a owl:DatatypeProperty, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "RFM Segment" ;
+    skos:definition "Customer segment from recency, frequency and monetary value quintiles." ;
+    skos:related eco:Customer ;
+    rdfs:domain eco:Customer ;
+    rdfs:range xsd:string .
+
+# =============================================================================== amounts and times
+
+eco:price a owl:DatatypeProperty ;
+    rdfs:label "price" ;
+    rdfs:comment "Any price. Each sub-property says its unit (eco:unit): ask for eco:price to find every price, whatever the table." .
+
+eco:unitPrice a owl:DatatypeProperty ;
+    rdfs:label "unit price" ;
+    rdfs:domain eco:OrderLine ;
+    rdfs:range xsd:decimal ;
+    eco:unit "GBP" ;
+    rdfs:subPropertyOf eco:price ;
+    skos:closeMatch schema:price .
+
+eco:unitPriceMinor a owl:DatatypeProperty ;
+    rdfs:label "unit price (minor units)" ;
+    rdfs:domain eco:AgentOrderLine ;
+    rdfs:range xsd:integer ;
+    eco:unit "GBP pence" ;
+    rdfs:subPropertyOf eco:price .
+
+eco:typicalPrice a owl:DatatypeProperty ;
+    rdfs:label "typical price" ;
+    rdfs:comment "Median positive unit price on the product's sales." ;
+    rdfs:domain eco:SalesProduct ;
+    rdfs:range xsd:decimal ;
+    eco:unit "GBP" ;
+    rdfs:subPropertyOf eco:price .
+
+eco:listPrice a owl:DatatypeProperty, skos:Concept ;
+    skos:inScheme eco:Glossary ;
+    skos:prefLabel "List Price" ;
+    skos:definition "The price the shop charges: the most common unit price on the product's sales in the last 180 days of data, in pence." ;
+    skos:related eco:ShopCatalog ;
+    rdfs:domain eco:Offer ;
+    rdfs:range xsd:integer ;
+    eco:unit "GBP pence" ;
+    rdfs:subPropertyOf eco:price .
+
+eco:priceCurrency a owl:DatatypeProperty ;
+    rdfs:label "price currency" ;
+    rdfs:comment "ISO 4217 code." ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:priceCurrency .
+
+eco:quantity a owl:DatatypeProperty ;
+    rdfs:label "quantity" ;
+    rdfs:domain eco:OrderLine ;
+    rdfs:range xsd:integer ;
+    skos:closeMatch schema:orderQuantity .
+
+eco:lineAmount a owl:DatatypeProperty ;
+    rdfs:label "line amount" ;
+    rdfs:domain eco:OrderLine ;
+    rdfs:range xsd:decimal ;
+    eco:unit "GBP" .
+
+eco:totalAmount a owl:DatatypeProperty ;
+    rdfs:label "order total" ;
+    rdfs:domain eco:Order ;
+    rdfs:range xsd:decimal ;
+    eco:unit "GBP" .
+
+eco:orderedAt a owl:DatatypeProperty ;
+    rdfs:label "ordered at" ;
+    rdfs:range xsd:dateTime ;
+    rdfs:subPropertyOf schema:orderDate .
+
+# =============================================================================== relations
+
+eco:partOfOrder a owl:ObjectProperty ;
+    rdfs:label "part of order" ;
+    rdfs:domain eco:OrderLine ;
+    rdfs:range eco:Order .
+
+eco:ofProduct a owl:ObjectProperty ;
+    rdfs:label "of product" ;
+    rdfs:domain eco:OrderLine ;
+    rdfs:range eco:Product ;
+    skos:closeMatch schema:orderedItem .
+
+eco:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by" ;
+    rdfs:domain eco:Order ;
+    rdfs:range eco:Customer ;
+    rdfs:subPropertyOf schema:customer .
+
+eco:placedByAgent a owl:ObjectProperty ;
+    rdfs:label "placed by agent" ;
+    rdfs:range eco:ShoppingAgent ;
+    rdfs:subPropertyOf schema:broker .
+
+eco:shipsTo a owl:ObjectProperty ;
+    rdfs:label "ships to" ;
+    rdfs:range eco:Market .
+
+eco:basedIn a owl:ObjectProperty ;
+    rdfs:label "based in" ;
+    rdfs:comment "The market a customer's orders most often ship to." ;
+    rdfs:domain eco:Customer ;
+    rdfs:range eco:Market .
+
+eco:inCategory a owl:ObjectProperty ;
+    rdfs:label "in category" ;
+    rdfs:domain eco:Product ;
+    rdfs:range eco:ProductCategory ;
+    rdfs:subPropertyOf schema:category .
+
+eco:itemOffered a owl:ObjectProperty ;
+    rdfs:label "item offered" ;
+    rdfs:domain eco:Offer ;
+    rdfs:range eco:Product ;
+    rdfs:subPropertyOf schema:itemOffered .
+
+# =============================================================================== catalog bridge
+# How the warehouse's tables relate to the ontology, in the exported knowledge graph. Annotation
+# properties, so RDFS reasoning over instances never infers anything from them.
+
+eco:represents a owl:AnnotationProperty ;
+    rdfs:label "represents" ;
+    rdfs:comment "A table's rows are instances of this class (the model's binding)." .
+
+eco:mapsTo a owl:AnnotationProperty ;
+    rdfs:label "maps to" ;
+    rdfs:comment "A column holds this property's values." .
+
+eco:hasColumn a owl:AnnotationProperty ;
+    rdfs:label "has column" .
+
+eco:about a owl:AnnotationProperty ;
+    rdfs:label "about" ;
+    rdfs:comment "An aggregate table summarises this concept (a class, property or metric)." .

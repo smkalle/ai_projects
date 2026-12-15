@@ -1,0 +1,73 @@
+# What the ontology's instances must satisfy (SHACL).
+#
+# The platform compiles these shapes to SQL tests on every table bound to the target class (or a
+# subclass): adp.ontology.compile. The tests run with the warehouse build, land in the manifest
+# and OpenMetadata like any other test, and count for the trust rule. So "trusted" also means
+# "conforms to the ontology". `adp-ontology validate` checks the same shapes with a SHACL engine
+# (pyshacl) on the exported knowledge graph, which is how the compiler itself is tested.
+#
+# Supported in the compiler: sh:minCount 1, sh:in, sh:pattern, sh:minInclusive, sh:minExclusive,
+# sh:maxInclusive, sh:maxExclusive, on a property path of one predicate. Anything else is reported
+# by `adp-ontology lint` rather than silently ignored.
+
+@prefix eco: <https://ontology.adp.example/ecommerce#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+eco:SalesProductShape a sh:NodeShape ;
+    sh:targetClass eco:SalesProduct ;
+    sh:property [ sh:path eco:stockCode ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:name ; sh:minCount 1 ;
+                  sh:message "A product needs a name to be listed or reported." ] .
+
+eco:FoodProductShape a sh:NodeShape ;
+    sh:targetClass eco:FoodProduct ;
+    sh:property [ sh:path eco:gtin ; sh:minCount 1 ; sh:pattern "^[0-9]{8}([0-9]{4,6})?$" ;
+                  sh:message "A barcode is a GTIN: 8, 12, 13 or 14 digits." ] ;
+    sh:property [ sh:path eco:name ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:nutriScore ; sh:in ( "A" "B" "C" "D" "E" ) ] ;
+    sh:property [ sh:path eco:novaGroup ; sh:in ( 1 2 3 4 ) ] ;
+    sh:property [ sh:path eco:inCategory ; sh:minCount 1 ] .
+
+eco:OrderShape a sh:NodeShape ;
+    sh:targetClass eco:Order ;
+    sh:property [ sh:path eco:orderId ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:orderedAt ; sh:minCount 1 ] .
+
+eco:OrderLineShape a sh:NodeShape ;
+    sh:targetClass eco:OrderLine ;
+    sh:property [ sh:path eco:quantity ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:orderedAt ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:partOfOrder ; sh:minCount 1 ] .
+
+eco:SaleLineShape a sh:NodeShape ;
+    sh:targetClass eco:SaleLine ;
+    sh:property [ sh:path eco:quantity ; sh:minExclusive 0 ;
+                  sh:message "A sale sells a positive number of units." ] ;
+    sh:property [ sh:path eco:unitPrice ; sh:minCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path eco:ofProduct ; sh:minCount 1 ] .
+
+eco:CancellationLineShape a sh:NodeShape ;
+    sh:targetClass eco:CancellationLine ;
+    sh:property [ sh:path eco:quantity ; sh:maxExclusive 0 ;
+                  sh:message "A cancellation line takes units back: its quantity is negative." ] ;
+    sh:property [ sh:path eco:ofProduct ; sh:minCount 1 ] .
+
+eco:AgentOrderLineShape a sh:NodeShape ;
+    sh:targetClass eco:AgentOrderLine ;
+    sh:property [ sh:path eco:quantity ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path eco:unitPriceMinor ; sh:minCount 1 ; sh:minExclusive 0 ;
+                  sh:message "The shop never sells for nothing." ] ;
+    sh:property [ sh:path eco:ofProduct ; sh:minCount 1 ] .
+
+eco:CustomerShape a sh:NodeShape ;
+    sh:targetClass eco:Customer ;
+    sh:property [ sh:path eco:customerId ; sh:minCount 1 ] .
+
+eco:OfferShape a sh:NodeShape ;
+    sh:targetClass eco:Offer ;
+    sh:property [ sh:path eco:name ; sh:minCount 1 ] ;
+    sh:property [ sh:path eco:listPrice ; sh:minCount 1 ; sh:minExclusive 0 ;
+                  sh:message "An offer has a positive price in whole minor units." ] ;
+    sh:property [ sh:path eco:priceCurrency ; sh:minCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path eco:itemOffered ; sh:minCount 1 ] .

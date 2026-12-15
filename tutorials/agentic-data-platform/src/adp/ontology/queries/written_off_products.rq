@@ -1,0 +1,12 @@
+# Products with the most stock written off: product lines with negative quantity, price 0 and no
+# customer, which the binding classes as eco:StockWriteOff instead of sales or cancellations.
+# (The offline sample has none; the real Online Retail II data has about 3,400.)
+PREFIX eco: <https://ontology.adp.example/ecommerce#>
+SELECT ?product ?name (COUNT(?line) AS ?write_offs) (SUM(-?qty) AS ?units)
+WHERE {
+  ?line a eco:StockWriteOff ; eco:ofProduct ?product ; eco:quantity ?qty .
+  OPTIONAL { ?product eco:stockCode ?code ; eco:name ?name }
+}
+GROUP BY ?product ?name
+ORDER BY DESC(?units)
+LIMIT 10
