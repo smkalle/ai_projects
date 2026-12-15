@@ -10,6 +10,12 @@ Request bodies follow the OpenMetadata 2.1.1 JSON schemas (openmetadata-spec, ta
 They have not been run against a live server in this tutorial's CI. Run with `--dry-run` first:
 it writes every request to a JSON file instead of sending it.
 
+With a `shop_base_url`, the UCP merchant shop (adp.shop) is registered too: an API service
+`adp_shop` (`createApiService`, type Rest), a collection `ucp`, one API endpoint per UCP operation,
+and lineage from mart.shop_catalog to the endpoints that read it and from complete_checkout to
+raw.shop_order_lines, which the agent orders land in. So OpenMetadata shows who sells the
+warehouse's data to agents, and where agent orders come from.
+
 Report checks (`inputs_trusted`) stay local: OpenMetadata test cases attach to tables only.
 """
 
@@ -23,6 +29,20 @@ import httpx
 
 from .catalog import DASHBOARD_SERVICE, DATABASE, SERVICE
 
+API_SERVICE, API_COLLECTION = "adp_shop", "ucp"
+SHOP_CATALOG, SHOP_ORDERS = "mart.shop_catalog", "raw.shop_order_lines"
+# (operation, method, path under /ucp, reads the catalog, writes orders)
+SHOP_ENDPOINTS = (
+    ("search_catalog", "POST", "/catalog/search", True, False),
+    ("lookup_catalog", "POST", "/catalog/lookup", True, False),
+    ("get_product", "POST", "/catalog/product", True, False),
+    ("create_checkout", "POST", "/checkout-sessions", True, False),
+    ("get_checkout", "GET", "/checkout-sessions/{id}", False, False),
+    ("update_checkout", "PUT", "/checkout-sessions/{id}", True, False),
+    ("complete_checkout", "POST", "/checkout-sessions/{id}/complete", True, True),
+    ("cancel_checkout", "POST", "/checkout-sessions/{id}/cancel", False, False),
+)
+
 _COLUMN_FIELDS = ("name", "dataType", "dataLength", "arrayDataType", "dataTypeDisplay", "description", "tags")
 
 
@@ -30,6 +50,7 @@ _COLUMN_FIELDS = ("name", "dataType", "dataLength", "arrayDataType", "dataTypeDi
 class Publisher:
     http: httpx.Client | None  # None: dry run
     report_base_url: str = "http://localhost:8000/"
+    shop_base_url: str | None = None
     requests: list[dict] = field(default_factory=list)
     ids: dict[str, str] = field(default_factory=dict)  # "type:fqn" -> server id
 
@@ -120,6 +141,8 @@ class Publisher:
                 "fromEntity": self.ref(f"{ft}:{ff}", ft), "toEntity": self.ref(f"{tt}:{tf}", tt),
                 "lineageDetails": details}})
         log(f"  {len(manifest['lineage'])} lineage edges")
+        if self.shop_base_url:
+            self.publish_shop(manifest, log)
 
         published = skipped = 0
         for tc in manifest["testCases"]:
@@ -141,14 +164,51 @@ class Publisher:
         log(f"  {published} test cases with results ({skipped} report checks kept local)")
         return {"requests": len(self.requests), "testCases": published}
 
+    def publish_shop(self, manifest: dict, log=print) -> None:
+        tables = {t["fullyQualifiedName"].split(".", 2)[2]: t for t in manifest["tables"]}
+        if SHOP_CATALOG not in tables:
+            log("  shop: mart.shop_catalog is not in the manifest; skipped")
+            return
+        base = self.shop_base_url.rstrip("/")
+        owner = [self.ref(f"team:{o['name']}", "team") for o in tables[SHOP_CATALOG]["owners"]]
+        domains = [d["fullyQualifiedName"] for d in tables[SHOP_CATALOG]["domains"]]
+        self.send("PUT", "/v1/services/apiServices", {
+            "name": API_SERVICE, "serviceType": "Rest", "owners": owner, "domains": domains,
+            "description": f"UCP merchant shop selling mart.shop_catalog to AI agents. Discovery: "
+                           f"{base}/.well-known/ucp; MCP: {base}/ucp/mcp."}, f"apiService:{API_SERVICE}")
+        coll = f"{API_SERVICE}.{API_COLLECTION}"
+        self.send("PUT", "/v1/apiCollections", {
+            "name": API_COLLECTION, "service": API_SERVICE, "endpointURL": f"{base}/ucp",
+            "owners": owner, "domains": domains,
+            "description": "Universal Commerce Protocol 2026-04-08, shopping service (REST binding; the MCP "
+                           "binding exposes the same operations as tools)."}, f"apiCollection:{coll}")
+        for op, method, path, reads, writes in SHOP_ENDPOINTS:
+            fqn = f"{coll}.{op}"
+            self.send("PUT", "/v1/apiEndpoints", {
+                "name": op, "apiCollection": coll, "endpointURL": f"{base}/ucp{path}", "requestMethod": method,
+                "owners": owner, "domains": domains,
+                "description": f"UCP {op} ({method} /ucp{path}; MCP tool {op})."}, f"apiEndpoint:{fqn}")
+            if reads:
+                self.send("PUT", "/v1/lineage", {"edge": {
+                    "fromEntity": self.ref(f"table:{tables[SHOP_CATALOG]['fullyQualifiedName']}", "table"),
+                    "toEntity": self.ref(f"apiEndpoint:{fqn}", "apiEndpoint"),
+                    "lineageDetails": {"source": "Manual", "description": "prices and titles come from the catalog"}}})
+            if writes and SHOP_ORDERS in tables:
+                self.send("PUT", "/v1/lineage", {"edge": {
+                    "fromEntity": self.ref(f"apiEndpoint:{fqn}", "apiEndpoint"),
+                    "toEntity": self.ref(f"table:{tables[SHOP_ORDERS]['fullyQualifiedName']}", "table"),
+                    "lineageDetails": {"source": "Manual",
+                                       "description": "completed orders, exported by adp-shop on each build"}}})
+        log(f"  shop: API service {API_SERVICE}, {len(SHOP_ENDPOINTS)} UCP endpoints, with lineage")
+
 
 def publish(manifest: dict, dry_run: bool = False, report_base_url: str = "http://localhost:8000/",
-            dump_to=None, log=print) -> Publisher:
+            dump_to=None, log=print, shop_base_url: str | None = "http://127.0.0.1:8182") -> Publisher:
     http = None
     if not dry_run:
         from ..semantic_graph.openmetadata import OpenMetadata
         http = OpenMetadata().http
-    p = Publisher(http, report_base_url)
+    p = Publisher(http, report_base_url, shop_base_url)
     try:
         p.publish(manifest, log)
     finally:

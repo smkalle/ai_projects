@@ -12,7 +12,7 @@ from pathlib import Path
 from ..semantic_graph import SemanticGraph, catalog_to_rows
 from . import astra_load, catalog, openmetadata_publish, report, warehouse
 from .paths import DataDir
-from .sources import online_retail, openfoodfacts, sample
+from .sources import online_retail, openfoodfacts, sample, shop_orders
 
 SOURCES = ("online-retail", "openfoodfacts")
 
@@ -38,6 +38,8 @@ def fetch(d: DataDir, source: str = "all", verify: bool = True, categories=None,
 
 
 def build(d: DataDir, log=print) -> dict:
+    path, n = shop_orders.export(d.shop_db, d.raw)  # agent orders from the UCP shop are a source too
+    log(f"  exported {n:,} shop order lines to {path.name}")
     con = warehouse.connect(d.warehouse)
     try:
         runs, results = warehouse.build(con, d.raw, log=log)
@@ -54,7 +56,9 @@ def graph(d: DataDir, log=print) -> SemanticGraph:
         manifest = catalog.build_manifest(con)
     finally:
         con.close()
-    d.manifest.write_text(json.dumps(manifest, indent=1, default=str))
+    tmp = d.manifest.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(manifest, indent=1, default=str))
+    tmp.replace(d.manifest)  # atomic, so a running shop never reads half a manifest
     g = SemanticGraph(str(d.root / "graph.duckdb"))
     g.load(catalog_to_rows(manifest))
     untrusted = [r.fqn for r in g.trust_report() if not r.trusted]

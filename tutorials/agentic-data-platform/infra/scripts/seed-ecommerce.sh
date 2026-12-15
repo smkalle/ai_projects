@@ -5,6 +5,7 @@
 #   infra/scripts/seed-ecommerce.sh            # UCI Online Retail II + Open Food Facts (~2 min first run)
 #   infra/scripts/seed-ecommerce.sh --live     # also publish to OpenMetadata and load Astra DB
 #   infra/scripts/seed-ecommerce.sh --serve    # then serve the reports on http://localhost:8000
+#   infra/scripts/seed-ecommerce.sh --shop     # then open the UCP merchant shop on http://127.0.0.1:8182
 #
 # Creates .venv (Python 3.11+) with the package and its demo extras, loads .env when present,
 # and writes everything under $ADP_DATA_DIR (default data/ecommerce, git-ignored).
@@ -16,13 +17,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 cd "$root"
 
-sample=false live=false serve=false
+sample=false live=false serve=false shop=false
 for arg in "$@"; do
   case "$arg" in
     --sample) sample=true ;;
     --live) live=true ;;
     --serve) serve=true ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --shop) shop=true ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -40,7 +42,9 @@ if [[ ! -x .venv/bin/python ]]; then
   "$py" -m venv .venv
 fi
 .venv/bin/python -m pip install --quiet --upgrade pip
-.venv/bin/python -m pip install --quiet -e '.[demo]'
+extras=demo
+$shop && extras=demo,shop
+.venv/bin/python -m pip install --quiet -e ".[$extras]"
 
 args=(demo)
 $sample && args+=(--sample)
@@ -61,6 +65,15 @@ fi
 
 .venv/bin/adp-ecommerce "${args[@]}"
 
+if $shop && $serve; then
+  echo "--shop and --serve both run a server: pick one" >&2
+  exit 2
+fi
+if $shop; then
+  echo "Agents: discovery http://127.0.0.1:8182/.well-known/ucp, MCP http://127.0.0.1:8182/ucp/mcp"
+  echo "Try it: .venv/bin/adp-shop agent --query lantern   (in another terminal)"
+  exec .venv/bin/adp-shop serve
+fi
 if $serve; then
   dir="${ADP_DATA_DIR:-$root/data/ecommerce}/reports"
   echo "Serving $dir on http://localhost:8000 (Ctrl-C to stop)"

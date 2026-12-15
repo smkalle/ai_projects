@@ -45,6 +45,11 @@ class DataDir:
     def manifest(self) -> Path:
         return self.root / "catalog.json"
 
+    @property
+    def shop_db(self) -> Path:
+        """The merchant shop's operational database (checkouts, orders, stock)."""
+        return self.root / "shop.db"
+
     def ensure(self) -> DataDir:
         for p in (self.cache, self.raw, self.reports):
             p.mkdir(parents=True, exist_ok=True)

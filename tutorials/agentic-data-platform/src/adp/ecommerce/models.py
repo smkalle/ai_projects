@@ -33,16 +33,23 @@ TERMS: dict[str, tuple[str, list[str]]] = {
     "RFM Segment": ("Customer segment from recency, frequency and monetary value quintiles.", ["Customer"]),
     "Nutri-Score": ("Front-of-pack nutrition grade, A (best) to E, from Open Food Facts.", ["Product"]),
     "NOVA Group": ("Food processing level, 1 (unprocessed) to 4 (ultra-processed).", ["Product"]),
+    "Shop Catalog": ("The products the shop offers to AI agents over UCP, each with one list price.",
+                     ["Product", "List Price"]),
+    "List Price": ("The price the shop charges: the most common unit price on the product's sales in "
+                   "the last 180 days of data, in pence.", ["Shop Catalog"]),
+    "Agent Order": ("An order an AI agent placed through the shop's UCP checkout.", ["Order", "Shop Catalog"]),
 }
 
 TEAMS = {
     "data-platform": "Owns ingestion and the raw layer.",
     "sales-analytics": "Owns sales models and reports.",
     "catalog-team": "Owns the product catalog models and reports.",
+    "commerce-team": "Owns the agent-facing shop: its catalog, checkout and agent orders.",
 }
 DOMAINS = {
     "Sales": "Orders, revenue and customers (UCI Online Retail II).",
     "Catalog": "Product catalog (Open Food Facts).",
+    "Commerce": "The UCP merchant shop: the catalog it sells to agents, and the orders agents place.",
 }
 
 SCHEMAS = ("raw", "stg", "core", "mart")
@@ -185,6 +192,30 @@ MODELS: tuple[Model, ...] = (
             nova_group="NOVA processing group 1-4.", search_category="Category the product was fetched for.",
         ),
         tests=(row_count(1), not_null("code"), unique("code")),
+    ),
+    Model(
+        "raw.shop_order_lines",
+        "SELECT * FROM read_parquet('{raw_dir}/shop_order_lines.parquet')",
+        "Order lines placed by AI agents through the shop's UCP checkout, exported from the shop's "
+        "operational store (shop.db). Empty until an agent buys something.",
+        "commerce-team", "Commerce", ("Agent Order",), source="ucp_shop",
+        columns=_cols(
+            order_id=("Order ID the shop returned to the agent.", ("Agent Order",)),
+            checkout_id="UCP checkout session the order came from.",
+            line_item_id="Line item ID within the checkout.",
+            sku=("Product SKU (stock code).", ("Product",)),
+            title="Product title at the time of the order.",
+            quantity="Units ordered.",
+            unit_price_minor=("Unit price charged, in pence.", ("List Price",)),
+            line_total_minor="quantity × unit price, in pence.",
+            currency="ISO 4217 currency code.",
+            ordered_at="When the checkout completed (UTC).",
+            agent_profile="Profile URL of the agent platform that placed the order (UCP-Agent).",
+            ship_country="Country of the shipping destination.",
+            fulfillment_minor="Shipping charged on the order, in pence.",
+            order_total_minor="Order total, in pence.",
+        ),
+        tests=(not_null("order_id"), not_null("sku"), unique("order_id", "line_item_id")),
     ),
     # ---------------------------------------------------------------- staging
     Model(
@@ -519,6 +550,84 @@ MODELS: tuple[Model, ...] = (
             avg_nova_group=("Average NOVA group.", ("NOVA Group",)), share_organic="Share labelled organic.",
         ),
         tests=(unique("category"), row_count(1)),
+    ),
+    # ---------------------------------------------------------------- commerce (the UCP shop)
+    Model(
+        "mart.shop_catalog",
+        """
+        WITH recent AS (
+            -- what actually sold in the last 180 days of data: product lines, not cancelled, priced in
+            -- whole pence (the real data sells "PADS TO MATCH ALL CUSHIONS" at £0.001, which the
+            -- list_price_positive test caught: the shop cannot charge a fraction of a penny)
+            SELECT stock_code, description, unit_price, quantity, invoice
+            FROM stg.order_lines
+            WHERE line_type = 'product' AND NOT is_cancellation AND quantity > 0 AND unit_price >= 0.01
+              AND invoice_date > (SELECT max(invoice_date) FROM stg.order_lines) - INTERVAL 180 DAY
+        ),
+        names AS (
+            SELECT stock_code, regexp_replace(trim(description), '\\s+', ' ', 'g') AS title
+            FROM recent WHERE description IS NOT NULL AND trim(description) <> ''
+            GROUP BY 1, 2
+            QUALIFY row_number() OVER (PARTITION BY stock_code ORDER BY count(*) DESC, title) = 1
+        ),
+        prices AS (
+            SELECT stock_code, unit_price FROM recent GROUP BY 1, 2
+            QUALIFY row_number() OVER (PARTITION BY stock_code ORDER BY count(*) DESC, unit_price) = 1
+        )
+        SELECT r.stock_code AS sku, n.title,
+               CAST(round(p.unit_price * 100) AS INTEGER) AS list_price_minor, 'GBP' AS currency,
+               CAST(sum(r.quantity) AS INTEGER) AS units_sold_180d,
+               CAST(count(DISTINCT r.invoice) AS INTEGER) AS orders_180d,
+               CAST(count(DISTINCT r.unit_price) AS INTEGER) AS price_points
+        FROM recent r
+        JOIN names n USING (stock_code)
+        JOIN prices p USING (stock_code)
+        GROUP BY ALL
+        """,
+        "What the shop sells to AI agents: every product sold in the last 180 days of data, named by "
+        "its most common description and priced at its most common unit price. Built from "
+        "stg.order_lines, not stg.products, so it does not inherit that table's failing test.",
+        "commerce-team", "Commerce", ("Shop Catalog",),
+        columns=_cols(
+            sku=("Product SKU (stock code); the UCP product and variant ID.", ("Product",)),
+            title="Product title shown to agents.",
+            list_price_minor=("Price the shop charges, in pence.", ("List Price",)),
+            currency="ISO 4217 currency code (GBP).",
+            units_sold_180d="Units sold in the last 180 days of data.",
+            orders_180d="Invoices the product appeared on in that period.",
+            price_points="How many different unit prices it sold at in that period.",
+        ),
+        tests=(
+            row_count(1), unique("sku"), not_null("title"), accepted("currency", "GBP"),
+            custom("list_price_positive", "SELECT * FROM {table} WHERE list_price_minor <= 0",
+                   "Every product the shop sells has a positive price."),
+        ),
+        column_lineage={
+            "title": ("stg.order_lines.description",),
+            "list_price_minor": ("stg.order_lines.unit_price",),
+        },
+    ),
+    Model(
+        "mart.agent_sales",
+        """
+        SELECT CAST(ordered_at AS DATE) AS order_date, agent_profile,
+               CAST(count(DISTINCT order_id) AS INTEGER) AS orders,
+               CAST(sum(quantity) AS INTEGER) AS units,
+               round(sum(line_total_minor) / 100.0, 2) AS item_revenue_gbp
+        FROM raw.shop_order_lines
+        GROUP BY ALL
+        """,
+        "Sales placed by AI agents through the shop, per day and agent platform.",
+        "commerce-team", "Commerce", ("Agent Order",),
+        columns=_cols(
+            order_date="Day the orders completed (UTC).",
+            agent_profile="Agent platform profile URL.",
+            orders=("Orders placed.", ("Agent Order",)),
+            units="Units ordered.",
+            item_revenue_gbp="Item revenue in GBP, before shipping.",
+        ),
+        tests=(unique("order_date", "agent_profile"),),
+        column_lineage={"item_revenue_gbp": ("raw.shop_order_lines.line_total_minor",)},
     ),
 )
 

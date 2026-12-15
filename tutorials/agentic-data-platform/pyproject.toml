@@ -15,10 +15,13 @@ dev = ["pytest>=8"]
 demo = ["python-calamine>=0.2", "astrapy>=2.1"]
 # Running the demo as a Prefect flow.
 flows = ["prefect>=3"]
+# The UCP merchant shop: REST + MCP server, and request validation against the UCP schemas.
+shop = ["mcp>=2.3,<3", "starlette>=0.46", "uvicorn>=0.30", "jsonschema>=4.23"]
 
 [project.scripts]
 adp-graph = "adp.semantic_graph.cli:main"
 adp-ecommerce = "adp.ecommerce.cli:main"
+adp-shop = "adp.shop.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -26,6 +29,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"adp.shop" = ["ucp_spec/**/*.json", "ucp_spec/LICENSE", "ucp_spec/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
