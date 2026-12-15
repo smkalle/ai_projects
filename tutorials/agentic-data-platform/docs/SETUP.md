@@ -216,6 +216,19 @@ in the console (the disk is kept, about $5/month).
 
 ---
 
+## 3C. Seed open ecommerce data (both paths)
+
+```bash
+infra/scripts/seed-ecommerce.sh            # UCI Online Retail II + Open Food Facts, dry-run publish
+infra/scripts/seed-ecommerce.sh --live     # also publish to OpenMetadata and load Astra DB
+```
+
+`--live` needs `OPENMETADATA_JWT_TOKEN` (Settings → Bots → ingestion-bot) and the `ASTRA_DB_*`
+values from `.env`. Details, data licences and what the demo shows are in
+[`ECOMMERCE_DEMO.md`](ECOMMERCE_DEMO.md).
+
+---
+
 ## 4. First-run hardening (both paths)
 
 1. **Change the OpenMetadata admin password:** profile menu → change password.

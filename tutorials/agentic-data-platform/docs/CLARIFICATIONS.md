@@ -24,7 +24,7 @@ Checked against the current OpenMetadata and DuckDB docs (December 2026).
 
 **Q2. Format.** One long markdown tutorial with a companion code folder (like other tutorials here), a chapter-per-file book, notebooks, or a published HTML page as well?
 
-**Q3. Running example and dataset.** Pick a domain the whole tutorial uses. Options: e-commerce orders + product reviews (reviews give Astra vectors a real job), IoT sensor readings, or support tickets. Or do you have your own data?
+**Q3. Running example and dataset.** *(Proposed: open ecommerce data. UCI Online Retail II for orders, Open Food Facts for the catalog. Built in `docs/ECOMMERCE_DEMO.md`; confirm or replace.)* Pick a domain the whole tutorial uses. Options: e-commerce orders + product reviews (reviews give Astra vectors a real job), IoT sensor readings, or support tickets. Or do you have your own data?
 
 **Q4. Astra DB: real cloud or local?** Real Astra needs a free account and token per reader. A local Cassandra container keeps everything offline but loses vector/hybrid search and the Data API. Or offer both, with Astra as primary?
 

@@ -4,16 +4,21 @@ version = "0.1.0"
 description = "Agentic data platform tutorial: semantic graph and data-plane tools"
 requires-python = ">=3.11"
 dependencies = [
-  "duckdb>=1.3",
+  "duckdb>=1.3",  # 1.3+: the lambda x: ... syntax used by the ecommerce models
   "pyarrow>=15",
   "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# The ecommerce demo: reading the Online Retail II workbook, and loading Astra DB.
+demo = ["python-calamine>=0.2", "astrapy>=2.1"]
+# Running the demo as a Prefect flow.
+flows = ["prefect>=3"]
 
 [project.scripts]
 adp-graph = "adp.semantic_graph.cli:main"
+adp-ecommerce = "adp.ecommerce.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

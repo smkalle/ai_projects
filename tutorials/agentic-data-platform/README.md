@@ -18,6 +18,7 @@ generator). Every report it produces lands in the catalog with lineage back to i
 | Document | What it is |
 | --- | --- |
 | [`docs/SETUP.md`](docs/SETUP.md) | **Start here.** Terraform + Docker setup for all three planes |
+| [`docs/ECOMMERCE_DEMO.md`](docs/ECOMMERCE_DEMO.md) | **Demo:** open ecommerce data (UCI Online Retail II + Open Food Facts) through every plane |
 | [`docs/SEMANTIC_GRAPH.md`](docs/SEMANTIC_GRAPH.md) | Semantic graph: OpenMetadata's RDF graph and the local DuckDB graph for agents |
 | [`bench/README.md`](bench/README.md) | Semantic graph performance investigation, with benchmarks |
 | [`docs/presentation.md`](docs/presentation.md) | Talk track for the slide deck |
@@ -37,6 +38,13 @@ infra/local/up.sh                               # OpenMetadata :8585, Prefect :4
 
 Prefer a cloud VM for OpenMetadata + Prefect? See path B in the setup guide.
 
+Then seed it with open ecommerce data (or run this alone first, no services needed):
+
+```bash
+infra/scripts/seed-ecommerce.sh --sample       # offline, seconds
+infra/scripts/seed-ecommerce.sh --serve        # real open data → reports on http://localhost:8000
+```
+
 ## Layout
 
 ```
@@ -49,12 +57,13 @@ agentic-data-platform/
 ├── infra/                     (built, see docs/SETUP.md)
 │   ├── versions.env           pinned versions
 │   ├── local/                 Docker: OpenMetadata + Prefect (+ Fuseki for the RDF graph)
-│   ├── scripts/               healthcheck, tf-to-env, SSM tunnel
+│   ├── scripts/               healthcheck, tf-to-env, SSM tunnel, seed-ecommerce
 │   └── terraform/             modules/{astra,platform-host-aws}, stacks/{astra,aws-host}
 ├── data/
-│   └── seed/                  sample dataset (CSV/Parquet)
+│   └── ecommerce/             demo data, warehouse, reports (git-ignored; see docs/ECOMMERCE_DEMO.md)
 ├── src/adp/                   Python package (named adp: `platform` is a stdlib module)
 │   ├── semantic_graph/        built: graph store, OpenMetadata + SPARQL clients, agent tools, CLI
+│   ├── ecommerce/             built: open data sources, warehouse models + tests, reports, OM/Astra loaders, flow
 │   ├── tools/                 (to come) duckdb_query, astra_query, render_report
 │   ├── lineage/               (to come) register tables, reports, edges in OpenMetadata
 │   ├── flows/                 (to come) Prefect flows: ingest, quality, report

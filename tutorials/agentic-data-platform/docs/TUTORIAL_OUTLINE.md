@@ -11,6 +11,10 @@ the chapter worked. Chapters map to the spec's implementation phases (§7).
 - The running example: the dataset and the business question the tutorial answers (see Clarifications Q3).
 - **Checkpoint:** reader can explain which plane owns each of the five core flows (spec §4).
 
+**Running example:** open ecommerce data, real orders from UCI Online Retail II (CC BY 4.0) and
+an open product catalog from Open Food Facts (ODbL). See `docs/ECOMMERCE_DEMO.md`; the chapters
+below use it.
+
 ## Part 1: Foundation (Phase 1)
 
 ### Ch 1. Stand up the control and orchestration planes
