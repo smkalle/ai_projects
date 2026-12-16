@@ -4,7 +4,7 @@
 
 Source for the deck is in [`presentation/`](presentation/): `deck.json` (order and sections), `deck.css` (shared styles) and one HTML file per slide.
 
-About 35 minutes; 23 slides. Every number comes from the ecommerce demo ([ECOMMERCE_DEMO.md](ECOMMERCE_DEMO.md)) the ontology ([ONTOLOGY.md](ONTOLOGY.md)) and the semantic-graph benchmarks ([bench/README.md](../bench/README.md)). The talk track below comes from each slide's speaker notes.
+About 36 minutes; 24 slides. Every number comes from the ecommerce demo ([ECOMMERCE_DEMO.md](ECOMMERCE_DEMO.md)), the merchant shop ([MERCHANT_SHOP.md](MERCHANT_SHOP.md)), the ontology ([ONTOLOGY.md](ONTOLOGY.md)) and the semantic-graph benchmarks ([bench/README.md](../bench/README.md)). The talk track below comes from each slide's speaker notes.
 
 ## 1. Building an open ecommerce data platform
 
@@ -70,30 +70,34 @@ Treat 2x as a hypothesis, not a target. Several plausible ideas did nothing, and
 
 Every step is also a CLI command: fetch, build, graph, report, publish-openmetadata, load-astra, search. Publishing and loading both support a dry run that prints exactly what would be sent.
 
-## 17. One script, three modes
+## 17. AI agents buy only what the platform trusts
+
+The shop speaks the Universal Commerce Protocol, release 2026-04-08, over MCP and REST, so any MCP client, Claude Code included, can shop in it. Before every search and checkout it asks the control plane whether mart.shop_catalog is trusted, by the same rule the reports use; if not, searches return nothing and checkouts are refused with a message naming the failing table. On its first run against the real data it refused to open: one product sold at £0.001, which rounds to 0p. Agent orders flow back into the warehouse on the next build. Honest status: live agent runs on the sample and real data, and every response is validated against the UCP schemas; UCP's official conformance suite has not been run, and there is no request signing or agent authentication yet. Details in docs/MERCHANT_SHOP.md.
+
+## 18. One script, three modes
 
 The script creates a virtual environment, installs the demo extras and runs the five demo steps. For the live mode, stand up OpenMetadata and Astra first with docs/SETUP.md.
 
-## 18. Fix it, and watch the gate open
+## 19. Fix it, and watch the gate open
 
 Checked against the real data. The product performance report renders after the fix. The point for the audience: the fix is a change of meaning, a new line type, not deleting rows to make a test pass. The ontology adds a finer answer: most of these lines are stock write-offs, see the write-off slide.
 
-## 19. Two ways to stand it up
+## 20. Two ways to stand it up
 
 The two Terraform stacks are separate on purpose: path A never needs AWS credentials. Destroy the VM between sessions to keep path B cheap.
 
-## 20. Least privilege at every layer
+## 21. Least privilege at every layer
 
 Two things to call out to the audience: change the OpenMetadata admin password on first login, and move Terraform state to an encrypted S3 backend before sharing the environment.
 
-## 21. What has run, and what has not
+## 22. What has run, and what has not
 
 Say this out loud. The last two need live servers that were not available while building the demo. The ontology's SQL-versus-SHACL comparison ran on the sample (with planted errors); on the real data we ran the export, 10.8 million triples, but not SHACL, which is too big for an in-memory engine. The request bodies are checked against the OpenMetadata 2.1.1 schemas, but the first live run may still turn up differences.
 
-## 22. What we still need to decide
+## 23. What we still need to decide
 
 The full list of open questions is in docs/CLARIFICATIONS.md. The infrastructure is built on the working defaults; chapters will wait for these answers.
 
-## 23. Define it. Test it. Trust it. Then let agents use it.
+## 24. Define it. Test it. Trust it. Then let agents use it.
 
 Everything is in the repository folder tutorials/agentic-data-platform. Start with the sample mode, then switch to real data.

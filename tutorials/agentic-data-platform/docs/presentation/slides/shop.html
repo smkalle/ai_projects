@@ -1,0 +1,17 @@
+<section id="shop" class="dark" style="gap:32px">
+<div class="head">
+<p class="eyebrow">The agentic shop · UCP over MCP</p>
+<h2>AI agents buy only what the platform trusts</h2>
+</div>
+<div class="flow">
+<div class="card in" style="--i:0"><p class="tag">CATALOG</p><h3>Governed model</h3><p class="small">mart.shop_catalog: 3,442 products that sold in the last 180 days, with owner, terms and tests.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:1"><p class="tag">TRUST GATE</p><h3>Checked every call</h3><p class="small">is_trusted before each search and checkout. Untrusted or unreachable: it does not sell.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:2"><p class="tag">UCP SHOP</p><h3>MCP + REST</h3><p class="small">Catalog, checkout, shipping, test payments; every request checked against the UCP schemas.</p></div>
+<x-connector head="end"></x-connector>
+<div class="card in" style="--i:3"><p class="tag">ORDERS</p><h3>Back as data</h3><p class="small">into raw.shop_order_lines on each build, then core.agent_orders and mart.agent_sales.</p></div>
+</div>
+<p class="code in" style="--i:4;font-size:24px"><span class="k">trust</span>&nbsp;&nbsp;&nbsp;&nbsp; mart.shop_catalog: trusted (3,442 products)<br><span class="k">search</span>&nbsp;&nbsp;&nbsp; 'lantern': 18 matches · Hanging Metal Heart Lantern £1.65<br><span class="k">complete</span>&nbsp; order ADP-068572 · total £13.25 with express delivery <span class="c"># real data, scripted agent</span></p>
+<aside>The shop speaks the Universal Commerce Protocol, release 2026-04-08, over MCP and REST, so any MCP client, Claude Code included, can shop in it. Before every search and checkout it asks the control plane whether mart.shop_catalog is trusted, by the same rule the reports use; if not, searches return nothing and checkouts are refused with a message naming the failing table. On its first run against the real data it refused to open: one product sold at £0.001, which rounds to 0p. Agent orders flow back into the warehouse on the next build. Honest status: live agent runs on the sample and real data, and every response is validated against the UCP schemas; UCP's official conformance suite has not been run, and there is no request signing or agent authentication yet. Details in docs/MERCHANT_SHOP.md.</aside>
+</section>
