@@ -1,0 +1,19 @@
+<section id="ontology" class="light" style="gap:32px">
+<div class="head">
+<p class="eyebrow">The ontology</p>
+<h2>One file says what the data is. The rest is derived.</h2>
+</div>
+<div style="display:grid;grid-template-columns:780px 1fr;gap:48px;align-items:start">
+<p class="code in" style="--i:0;font-size:23px;line-height:1.55"><span class="k">eco:Product</span> <span class="c">⊑ schema:Product</span><br>&nbsp;&nbsp;SalesProduct · FoodProduct<br><span class="k">eco:Order</span> <span class="c">⊑ schema:Order</span><br>&nbsp;&nbsp;Cancellation · AgentOrder<br><span class="k">eco:OrderLine</span> <span class="c">⊑ schema:OrderItem</span><br>&nbsp;&nbsp;SaleLine · CancellationLine<br>&nbsp;&nbsp;StockWriteOff · ChargeLine · AgentOrderLine<br><span class="k">eco:Offer</span> <span class="c">⊑ schema:Offer</span><br><span class="k">eco:price</span><br>&nbsp;&nbsp;listPrice · unitPrice · typicalPrice<br><span class="c"># OWL + SKOS glossary + SHACL shapes</span></p>
+<table class="in" style="--i:1;font-size:26px">
+<tr><th style="width:34%">Derived</th><th>What it gives</th></tr>
+<tr><td><b>Glossary</b></td><td>19 terms, with IRIs and schema.org mappings in OpenMetadata</td></tr>
+<tr><td><b>Tests</b></td><td>28 generated from the shapes</td></tr>
+<tr><td><b>Lint</b></td><td>bindings, glossary tags and column types agree</td></tr>
+<tr><td><b>Agent tool</b></td><td>find_by_concept follows the hierarchy</td></tr>
+<tr><td><b>Graph</b></td><td>the warehouse as RDF, queried with SPARQL</td></tr>
+<tr><td><b>Shop</b></td><td>schema.org JSON-LD on product pages</td></tr>
+</table>
+</div>
+<aside>The ontology is src/adp/ontology/ecommerce.ttl: OWL classes and properties, a SKOS glossary, aligned to schema.org. Each model declares a binding: what one of its rows is, and which column holds which property. Before this, meaning lived in glossary tags that nothing checked. Now the glossary, 28 of the 67 tests, the lint, an agent tool, the knowledge graph and the shop's product markup all come from the same file.</aside>
+</section>

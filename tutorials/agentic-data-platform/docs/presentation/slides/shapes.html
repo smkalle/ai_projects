@@ -1,0 +1,13 @@
+<section id="shapes" class="dark roomy" style="gap:32px">
+<div class="head">
+<p class="eyebrow">Shapes become tests</p>
+<h2>A rule written once, compiled to SQL</h2>
+</div>
+<p class="code in" style="--i:0;font-size:23px"><span class="c"># shapes.ttl: what every sale line must satisfy</span><br><span class="k">eco:SaleLineShape</span> sh:targetClass eco:SaleLine ; sh:property [ sh:path eco:quantity ; sh:minExclusive 0 ] .<br><span class="c"># compiled for stg.order_lines, whose binding types each row (product, not cancelled → SaleLine)</span><br><span class="k">onto_quantity_above_sale_line</span>: SELECT * FROM (… CASE … END AS __class FROM stg.order_lines)<br>&nbsp;&nbsp;WHERE __class = 'eco:SaleLine' AND NOT (quantity &gt; 0)</p>
+<div class="cards c3">
+<div class="card in" style="--i:1"><p class="num">28</p><p class="small">tests generated, next to 39 written by hand. Where a hand-written test already checks the rule, it is reused.</p></div>
+<div class="card in" style="--i:2"><p class="num">65 / 67</p><p class="small">pass on the real data: the same two deliberate failures. The shop catalog stays trusted.</p></div>
+<div class="card in" style="--i:3"><p class="num">= SHACL</p><p class="small">pyshacl flags the same shapes as the SQL, on the sample and on planted errors.</p></div>
+</div>
+<aside>SHACL is the W3C language for "what valid data looks like". The compiler turns each rule into the platform's ordinary test kinds where it can (not_null, accepted_values), so OpenMetadata shows them as usual, and into a query for the rest. A rule for some rows only, like sale lines but not cancellations, uses the binding's row types. A SHACL engine, pyshacl, is the reference: on the same data, the shapes it reports must be the ones whose SQL tests fail.</aside>
+</section>
